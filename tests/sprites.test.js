@@ -4,6 +4,7 @@ import { validateSprite, spritePixels } from '../js/render/sprites.js';
 import { CHAR_ART } from '../js/render/art-characters.js';
 import { MONSTER_ART } from '../js/render/art-monsters.js';
 import { CHARACTERS } from '../js/data/characters.js';
+import { REGIONS } from '../js/data/regions.js';
 
 const ALL = { ...CHAR_ART, ...MONSTER_ART };
 
@@ -43,4 +44,10 @@ test('mirror 補上右半邊；補丁整塊蓋上去，裡面的 . 也蓋成透�
 
 test('8 個角色都有圖', () => {
   assert.deepEqual(Object.keys(CHAR_ART).sort(), CHARACTERS.map(c => c.id).sort());
+});
+
+test('每個地區的怪物、Boss、寶物都有圖', () => {
+  for (const r of REGIONS) for (const id of [...r.monsters.map(m => m.id), r.boss.id, r.treasure]) assert.ok(MONSTER_ART[id], id);
+  assert.ok(MONSTER_ART.crown);
+  for (const r of REGIONS) assert.deepEqual([MONSTER_ART[r.boss.id].w, MONSTER_ART[r.boss.id].h], [64, 64]);
 });
