@@ -1,6 +1,7 @@
 // 升級分頁（§8.3、§14）：上面切換 ×1、×10、最大；點擊一列，加上每位上場角色各一列
 import { el, put, button, pixelCanvas } from './dom.js';
 import { upgradeQuote, buyUpgrade } from '../actions.js';
+import { sfx } from '../audio.js';
 import { computeMods, tapDamage, charDamage } from '../mods.js';
 import { K } from '../formulas.js';
 import { charById } from '../data/characters.js';
@@ -48,6 +49,7 @@ function makeRow(target) {
   const cost = el('span', 'buy-cost');
   const buy = button('buy', '', () => {
     if (buyUpgrade(game.state, target, mode)) {
+      sfx('levelUp');
       game.changed();
       update(game.state);
     }

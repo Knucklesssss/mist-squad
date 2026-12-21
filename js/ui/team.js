@@ -1,5 +1,6 @@
 // 隊伍分頁和角色頁（§11、§14）。角色頁圖鑑也會用。
-import { el, button, pixelCanvas } from './dom.js';
+import { el, put, button, pixelCanvas } from './dom.js';
+import { shareCard } from '../share.js';
 import { toggleTeam } from '../actions.js';
 import { K, levelCost } from '../formulas.js';
 import { CHARACTERS, charById, ROLE_NAMES } from '../data/characters.js';
@@ -46,10 +47,21 @@ function teamSlot(id) {
 function mount(root, g) {
   game = g;
   const head = el('div', 'panel-head');
-  head.append(el('h2', 'panel-title', '上場隊伍'), el('div', 'share-slot')); // 右邊留給「炫耀卡」按鈕（Task 18）
+  const msg = el('p', 'share-msg');
+  msg.setAttribute('role', 'status');
+  const share = button('small-btn', '炫耀卡', () => {
+    put(msg, '產生圖片中…');
+    shareCard(game.state).then(
+      r => put(msg, r === 'copied' ? '已複製圖片，可以直接貼到 Discord' : '已下載圖片'),
+      () => put(msg, '圖片產生失敗，請再試一次'),
+    );
+  });
+  const slot = el('div', 'share-slot');
+  slot.append(share);
+  head.append(el('h2', 'panel-title', '上場隊伍'), slot);
   slotsEl = el('div', 'team-slots');
   gridEl = el('div', 'char-grid');
-  root.append(head, slotsEl, el('h2', 'panel-title', '角色'), gridEl);
+  root.append(head, msg, slotsEl, el('h2', 'panel-title', '角色'), gridEl);
 }
 
 function update(state) {

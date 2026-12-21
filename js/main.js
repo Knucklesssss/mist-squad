@@ -17,6 +17,7 @@ import { TIPS, nextTip } from './tutorial.js';
 import { K } from './formulas.js';
 import { charById } from './data/characters.js';
 import { formatDuration } from './format.js';
+import { sfx, unlockAudio, setSoundEnabled } from './audio.js';
 
 const SAVE_EVERY_MS = 10_000;
 const CHANGE_EVERY_MS = 250;
@@ -92,6 +93,7 @@ const game = {
   },
   replace(next) {
     state = next;
+    setSoundEnabled(state.settings.sound);
     save();
     dirty = true;
   },
@@ -185,6 +187,18 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('pagehide', stop);
 addEventListener('pageshow', e => {
   if (e.persisted) game.resume();
+});
+
+// 音效：瀏覽器要使用者操作過才能發聲，所以每次點擊、放開、按鍵都試著啟動（已經在響就什麼都不做）
+setSoundEnabled(state.settings.sound);
+for (const type of ['pointerdown', 'pointerup', 'keydown']) document.addEventListener(type, unlockAudio, true);
+game.onEvents(events => {
+  for (const e of events) {
+    if (e.t === 'hit' && e.src === 'tap') sfx(e.crit ? 'crit' : 'tap');
+    else if (e.t === 'kill') sfx(e.kind === 'normal' ? 'gold' : 'bossDown');
+    else if (e.t === 'spawn' && e.kind !== 'normal') sfx('bossAppear');
+    else if (e.t === 'fever' && e.on) sfx('feverStart');
+  }
 });
 
 if (new URLSearchParams(location.search).get('debug') === '1') globalThis.game = game;

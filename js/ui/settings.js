@@ -1,6 +1,7 @@
 // 設定分頁（§14、§16）：音效、減少動態效果、匯出／匯入存檔、重置、關於與授權
 import { el, button, ask } from './dom.js';
 import { exportSave, importSave, newState, SaveError, BROKEN_KEY } from '../state.js';
+import { setSoundEnabled, unlockAudio } from '../audio.js';
 
 const MOTION = [['跟著系統', null], ['開', true], ['關', false]];
 const RESET_MS = 5000;
@@ -75,7 +76,11 @@ function mount(root, g) {
 
   soundBox = el('input');
   soundBox.type = 'checkbox';
-  soundBox.addEventListener('change', () => saveSetting(s => (s.sound = soundBox.checked)));
+  soundBox.addEventListener('change', () => {
+    saveSetting(s => (s.sound = soundBox.checked));
+    setSoundEnabled(soundBox.checked);
+    unlockAudio(); // 打開的這一下就是使用者操作，可以直接啟動
+  });
   const sound = el('label', 'switch');
   sound.append(soundBox, el('span', '', '音效'));
 

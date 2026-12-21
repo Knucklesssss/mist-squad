@@ -4,6 +4,7 @@ import { portrait } from './team.js';
 import { pull, RATES, PITY } from '../gacha.js';
 import { CHARACTERS, charById } from '../data/characters.js';
 import { getFrame } from '../render/sprites.js';
+import { sfx } from '../audio.js';
 
 const RARITY_NAMES = { R: '白色', SR: '藍色', SSR: '金色' };
 
@@ -71,6 +72,8 @@ function doPull(count) {
   const before = structuredClone(game.state.chars);
   const results = pull(game.state, count, Math.random);
   if (!results) return;
+  const best = ['SSR', 'SR'].find(r => results.some(x => x.rarity === r)) ?? 'R';
+  sfx(`pull${best}`);
   game.save(); // 馬上存，重新整理不能重抽
   game.changed();
   showLamps(results, resultLabels(results, before));

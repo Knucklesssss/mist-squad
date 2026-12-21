@@ -511,3 +511,7 @@ dialog.confirm::backdrop { background: rgba(8, 4, 14, 0.75); }
 .report { width: 100%; max-width: 380px; padding: 18px 16px; border-radius: 14px; background: #241c33; text-align: center; }
 .report-gold { margin: 8px 0; font-size: 22px; font-weight: 700; color: #ffe08a; }
 .report .quote { text-align: left; }
+
+/* 炫耀卡 */
+.share-slot { display: flex; justify-content: flex-end; }
+.share-msg { min-height: 1.4em; margin: 2px 0 6px; font-size: 13px; color: #ffe08a; text-align: right; }
