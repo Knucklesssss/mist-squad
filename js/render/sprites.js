@@ -6,7 +6,7 @@ import { MONSTER_ART } from './art-monsters.js';
 
 const ART = { ...CHAR_ART, ...MONSTER_ART };
 const HEX = /^#[0-9a-f]{6}$/i;
-const SILHOUETTE = '#2b2238';
+const SILHOUETTE = '#54487a'; // 要比介面的深紫底色亮，剪影才看得出來
 
 // 回傳錯誤訊息，空陣列代表沒問題
 export function validateSprite(def, { maxColors }) {

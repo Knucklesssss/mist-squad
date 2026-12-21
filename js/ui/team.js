@@ -1,0 +1,170 @@
+// 隊伍分頁和角色頁（§11、§14）。角色頁圖鑑也會用。
+import { el, button, pixelCanvas } from './dom.js';
+import { toggleTeam } from '../actions.js';
+import { K, levelCost } from '../formulas.js';
+import { CHARACTERS, charById, ROLE_NAMES } from '../data/characters.js';
+import { REGIONS } from '../data/regions.js';
+import { formatNumber } from '../format.js';
+import { getFrame, getSilhouette } from '../render/sprites.js';
+
+const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
+
+// 升到下一星需要的重複數 = 目前星數（見 gacha.js）
+export const starLine = c =>
+  c.stars >= 5 ? '★5 已滿星' : `★${c.stars}（再 ${c.stars - c.copies} 隻升到 ★${c.stars + 1}）`;
+
+let game = null;
+let key = '';
+let slotsEl = null;
+let gridEl = null;
+
+function charCell(state, def) {
+  const c = state.chars[def.id];
+  if (!c) {
+    const cell = el('div', 'char-cell locked');
+    cell.append(pixelCanvas(getSilhouette(def.id)), el('span', 'char-name', '？？？'));
+    return cell;
+  }
+  const b = button('char-cell', '', () => openCharPage(game, def.id));
+  b.append(pixelCanvas(getFrame(def.id)), el('span', 'char-name', def.name), el('span', 'stars', stars(c.stars)));
+  if (state.team.includes(def.id)) b.append(el('span', 'tag', '上場中'));
+  return b;
+}
+
+function teamSlot(id) {
+  if (!id) {
+    const s = el('div', 'team-slot empty');
+    s.append(el('span', 'char-name', '空位'));
+    return s;
+  }
+  const b = button('team-slot', '', () => openCharPage(game, id));
+  b.append(pixelCanvas(getFrame(id)), el('span', 'char-name', charById(id).name));
+  return b;
+}
+
+function mount(root, g) {
+  game = g;
+  const head = el('div', 'panel-head');
+  head.append(el('h2', 'panel-title', '上場隊伍'), el('div', 'share-slot')); // 右邊留給「炫耀卡」按鈕（Task 18）
+  slotsEl = el('div', 'team-slots');
+  gridEl = el('div', 'char-grid');
+  root.append(head, slotsEl, el('h2', 'panel-title', '角色'), gridEl);
+}
+
+function update(state) {
+  const k = JSON.stringify([state.team, Object.entries(state.chars).map(([id, c]) => [id, c.stars])]);
+  if (k === key) return;
+  key = k;
+  slotsEl.replaceChildren(...Array.from({ length: K.teamSize }, (_, i) => teamSlot(state.team[i])));
+  gridEl.replaceChildren(...CHARACTERS.map(def => charCell(state, def)));
+}
+
+export const teamPanel = { mount, update };
+
+// 角色頁 ------------------------------------------------------------
+
+const noPortrait = new Set(); // 立繪載入失敗過的角色，這次遊戲不再重試
+let sheet = null;
+
+function closeCharPage() {
+  if (!sheet) return;
+  sheet.back.remove();
+  document.removeEventListener('keydown', sheet.onKey);
+  sheet.opener?.focus?.();
+  sheet = null;
+}
+
+function portrait(id) {
+  const box = el('div', 'portrait');
+  const silhouette = () => {
+    const c = pixelCanvas(getSilhouette(id), 'pixel silhouette');
+    c.setAttribute('role', 'img');
+    c.setAttribute('aria-label', '立繪準備中');
+    box.replaceChildren(c);
+  };
+  if (noPortrait.has(id)) {
+    silhouette();
+    return box;
+  }
+  const img = el('img');
+  img.alt = `${charById(id).name}的立繪`;
+  img.addEventListener('error', () => {
+    noPortrait.add(id);
+    silhouette();
+  }, { once: true });
+  img.src = `assets/portraits/${id}.png`; // 打開角色頁才載入
+  box.append(img);
+  return box;
+}
+
+function line(label, text, cls = 'char-line') {
+  const p = el('p', cls);
+  if (label) p.append(el('b', '', label));
+  p.append(text);
+  return p;
+}
+
+export function openCharPage(g, id) {
+  if (!g.state.chars[id]) return;
+  closeCharPage();
+  const def = charById(id);
+  const back = el('div', 'sheet');
+  const page = el('div', 'char-page');
+  page.setAttribute('role', 'dialog');
+  page.setAttribute('aria-modal', 'true');
+  page.setAttribute('aria-label', `${def.name}的角色頁`);
+  const close = button('close', '關閉', closeCharPage);
+  const body = el('div', 'char-body');
+  page.append(close, portrait(id), body);
+  back.append(page);
+  back.addEventListener('click', e => {
+    if (e.target === back) closeCharPage();
+  });
+  const onKey = e => {
+    if (e.key === 'Escape') closeCharPage();
+  };
+  document.addEventListener('keydown', onKey);
+  sheet = { back, onKey, opener: document.activeElement };
+
+  function render() {
+    const state = g.state;
+    const c = state.chars[id];
+    const onTeam = state.team.includes(id);
+    const full = !onTeam && state.team.length >= K.teamSize;
+
+    const meta = el('p', 'char-meta');
+    meta.append(
+      el('span', 'stars', stars(c.stars)),
+      el('span', `rarity rarity-${def.rarity}`, def.rarity),
+      el('span', '', REGIONS.find(r => r.id === def.region).name),
+      el('span', '', ROLE_NAMES[def.role]),
+    );
+    const t2 = line('天賦 II：', def.text.talent2, c.stars >= 3 ? 'char-line' : 'char-line locked');
+    if (c.stars < 3) t2.append(el('span', 'unlock', '★3 解鎖'));
+    const join = button('join', onTeam ? '下場' : '上場', () => {
+      if (toggleTeam(g.state, id)) {
+        g.changed();
+        render();
+      }
+    });
+    join.disabled = full;
+
+    body.replaceChildren(
+      el('h2', 'char-title', def.name),
+      meta,
+      line('', `Lv ${c.level}（升下一級要 ${formatNumber(levelCost('char', c.level))} 霧晶）`),
+      line('', starLine(c)),
+      line('天賦 I：', def.text.talent1),
+      t2,
+      line(`技能「${def.text.skillName}」`, `（${def.skill.charge} 秒）：${def.text.skill}`),
+      el('p', 'quote', `「${def.text.quote}」`),
+      join,
+    );
+    if (full) body.append(el('p', 'reason', `隊伍已經滿 ${K.teamSize} 人了，先讓一位下場`));
+  }
+
+  render();
+  document.body.append(back);
+  close.focus();
+}
+

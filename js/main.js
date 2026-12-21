@@ -5,6 +5,9 @@ import { loadFromStorage, saveToStorage, newState } from './state.js';
 import { settleOffline } from './actions.js';
 import { createBattleView } from './render/battle.js';
 import { createHud } from './ui/hud.js';
+import { mountTabs } from './ui/tabs.js';
+import { upgradePanel } from './ui/upgrade.js';
+import { teamPanel } from './ui/team.js';
 
 const SAVE_EVERY_MS = 10_000;
 const CHANGE_EVERY_MS = 250;
@@ -95,6 +98,8 @@ const hud = createHud(app, {
     game.changed();
   },
 });
+
+mountTabs(document.getElementById('tabs'), game, { upgrade: upgradePanel, team: teamPanel });
 
 function frame(now) {
   if (!running) return;

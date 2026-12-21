@@ -7,18 +7,7 @@ import { computeMods } from '../mods.js';
 import { canCast } from '../battle.js';
 import { formatNumber } from '../format.js';
 import { getFrame } from '../render/sprites.js';
-
-function el(tag, cls, text) {
-  const e = document.createElement(tag);
-  if (cls) e.className = cls;
-  if (text !== undefined) e.textContent = text;
-  return e;
-}
-
-// 只有內容變了才寫，避免每幀都動到 DOM
-const put = (e, text) => {
-  if (e.textContent !== text) e.textContent = text;
-};
+import { el, put } from './dom.js';
 
 function bar() {
   const outer = el('div', 'bar');
@@ -58,7 +47,7 @@ export function createHud(root, actions) {
   const skills = el('div', 'skills');
   skills.setAttribute('role', 'group');
   skills.setAttribute('aria-label', '技能');
-  const slots = [0, 1, 2, 3].map(() => {
+  const slots = Array.from({ length: K.teamSize }, () => {
     const btn = el('button', 'skill');
     btn.type = 'button';
     const ring = el('span', 'ring');

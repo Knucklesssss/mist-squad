@@ -10,7 +10,7 @@ export const K = {
   treasureMin: 60, treasureMax: 120, treasureLife: 8, treasureGoldSec: 30, treasureFever: 0.5,
   treasureOdds: [0.60, 0.20, 0.15, 0.05], // 霧晶、暴走、充能、流明石
   idleKillCap: 4, offlineRate: 0.5, offlineCapH: 8, reportAfterMs: 60000,
-  homeBonus: 0.5,
+  homeBonus: 0.5, teamSize: 4,
   prestigeStage: 50, prestigeLumen: 5, researchGrowth: 1.5,
   startLumen: 10, bossLumen: 2, regionBossLumen: 8,
 };

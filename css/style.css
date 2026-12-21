@@ -17,7 +17,8 @@ html, body {
 
 #app {
   max-width: 480px;
-  min-height: 100vh;
+  height: 100vh;
+  height: 100dvh; /* 分頁內容在裡面捲動，戰鬥區一直看得到 */
   margin: 0 auto;
   display: flex;
   flex-direction: column;
@@ -107,6 +108,154 @@ html, body {
   touch-action: manipulation;
 }
 
-.tabs { flex: 1; }
+/* 分頁：太矮的螢幕至少留 200px，整頁一起捲 */
+.tabs { flex: 1 1 auto; min-height: 200px; display: flex; flex-direction: column; border-top: 1px solid #3a3050; }
+.tab-bar { display: grid; grid-template-columns: repeat(6, 1fr); background: #18131f; }
+.tab {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: #b8aed0;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.tab[aria-selected="true"] { color: #ffffff; font-weight: 700; box-shadow: inset 0 -3px 0 #ffd34d; }
+.tab-body { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+.tab-page { padding: 10px 12px 16px; }
+.wip { margin: 32px 0; text-align: center; color: #8a80a6; }
+
+.pixel { image-rendering: pixelated; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
+.panel-title { margin: 12px 0 6px; font-size: 15px; color: #cfc4ec; }
+.panel-head .panel-title { margin: 0; }
+.share-slot { min-width: 96px; min-height: 44px; }
+
+/* 升級 */
+.modes { display: flex; gap: 6px; margin-bottom: 8px; }
+.mode {
+  flex: 1;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  background: #2a2238;
+  color: #cfc4ec;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.mode[aria-pressed="true"] { background: #ffd34d; color: #2a1a00; font-weight: 700; }
+.up-row {
+  display: grid;
+  grid-template-columns: 32px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  background: #251e33;
+}
+.up-title { display: flex; gap: 8px; align-items: baseline; }
+.up-level { font-size: 13px; color: #cfc4ec; }
+.up-sub { font-size: 12px; color: #b8aed0; }
+.buy {
+  min-width: 96px;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 8px;
+  background: #2f7a4a;
+  color: #ffffff;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.buy-cost { font-size: 12px; color: #ffe08a; }
+.buy:disabled { background: #3a3448; color: #8a80a6; cursor: default; }
+.buy:disabled .buy-cost { color: #8a80a6; }
+
+/* 隊伍 */
+.team-slots, .char-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.team-slot, .char-cell {
+  position: relative;
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: #2a2238;
+  color: #f3eefc;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.team-slot canvas, .char-cell canvas { width: 64px; height: 64px; image-rendering: pixelated; }
+.team-slot.empty { justify-content: center; border: 2px dashed #3e3456; background: none; color: #6e648a; cursor: default; }
+.char-cell.locked { color: #6e648a; cursor: default; }
+.stars { color: #ffd34d; font-size: 11px; letter-spacing: -1px; }
+.tag { position: absolute; top: 4px; right: 4px; padding: 1px 4px; border-radius: 4px; background: #c0304a; color: #ffffff; font-size: 10px; }
+
+/* 角色頁 */
+.sheet { position: fixed; inset: 0; z-index: 10; overflow-y: auto; background: rgba(8, 4, 14, 0.75); }
+.char-page { position: relative; max-width: 480px; min-height: 100%; margin: 0 auto; padding: 12px 16px 24px; background: #1d1729; }
+.close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  min-width: 64px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: #3a3050;
+  color: #ffffff;
+  font: inherit;
+  cursor: pointer;
+}
+.portrait {
+  height: 45vh;
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  background: radial-gradient(circle, #3a2d55, #1d1729 70%);
+}
+.portrait img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.portrait .silhouette { width: 192px; height: 192px; }
+.char-title { margin: 12px 0 4px; font-size: 22px; }
+.char-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; font-size: 14px; color: #cfc4ec; }
+.char-meta .stars { font-size: 14px; }
+.rarity { font-weight: 700; }
+.rarity-R { color: #e8e8f0; }
+.rarity-SR { color: #6ab4ff; }
+.rarity-SSR { color: #ffd34d; }
+.char-line { margin: 6px 0; font-size: 14px; line-height: 1.5; }
+.char-line.locked { color: #6e648a; }
+.unlock { margin-left: 8px; padding: 1px 6px; border-radius: 4px; background: #3a3050; color: #cfc4ec; font-size: 12px; }
+.quote { margin: 12px 0; color: #e8dcff; line-height: 1.5; }
+.join {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 10px;
+  background: #c0304a;
+  color: #ffffff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.join:disabled { background: #3a3448; color: #8a80a6; cursor: default; }
+.reason { margin: 6px 0 0; font-size: 13px; color: #ff8a9a; }
 
 button:focus-visible { outline: 3px solid #9ae8ff; outline-offset: 2px; }

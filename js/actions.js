@@ -29,7 +29,7 @@ export function toggleTeam(state, id) {
     state.team.splice(i, 1);
     return true;
   }
-  if (!state.chars[id] || state.team.length >= 4) return false;
+  if (!state.chars[id] || state.team.length >= K.teamSize) return false;
   state.team.push(id);
   return true;
 }

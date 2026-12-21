@@ -183,7 +183,8 @@ export function createBattleView(canvas) {
   let lastTreasure = null;
 
   function fit() {
-    const width = canvas.parentElement.clientWidth;
+    // 矮的螢幕（例如 375×667）戰鬥區最多佔 40% 高度，留位置給分頁
+    const width = Math.min(canvas.parentElement.clientWidth, Math.floor(innerHeight * 0.4 * (W / H)));
     const dpr = globalThis.devicePixelRatio || 1;
     if (`${width}:${dpr}` === fitted) return;
     fitted = `${width}:${dpr}`;
