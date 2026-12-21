@@ -26,3 +26,8 @@ export function pixelCanvas(src, cls = 'pixel') {
   c.getContext('2d').drawImage(src, 0, 0);
   return c;
 }
+
+// 減少動態效果：設定裡沒選就跟著系統（系統設定第一次用到才查，之後重複用同一個）
+let motionQuery;
+export const reducedMotion = state =>
+  state.settings.reducedMotion ?? (motionQuery ??= globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'))?.matches ?? false;

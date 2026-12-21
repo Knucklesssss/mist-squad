@@ -8,6 +8,7 @@ import { createHud } from './ui/hud.js';
 import { mountTabs } from './ui/tabs.js';
 import { upgradePanel } from './ui/upgrade.js';
 import { teamPanel } from './ui/team.js';
+import { recruitPanel } from './ui/recruit.js';
 
 const SAVE_EVERY_MS = 10_000;
 const CHANGE_EVERY_MS = 250;
@@ -99,7 +100,7 @@ const hud = createHud(app, {
   },
 });
 
-mountTabs(document.getElementById('tabs'), game, { upgrade: upgradePanel, team: teamPanel });
+mountTabs(document.getElementById('tabs'), game, { upgrade: upgradePanel, team: teamPanel, recruit: recruitPanel });
 
 function frame(now) {
   if (!running) return;

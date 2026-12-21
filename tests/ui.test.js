@@ -15,3 +15,18 @@ test('角色頁的星級說明', () => {
   assert.equal(starLine({ stars: 3, copies: 1 }), '★3（再 2 隻升到 ★4）');
   assert.equal(starLine({ stars: 5, copies: 0 }), '★5 已滿星');
 });
+
+test('抽卡結果的標籤：新角色、升星、升星進度、退還', async () => {
+  const { resultLabels } = await import('../js/ui/recruit.js');
+  const before = { felis: { stars: 1, copies: 0 }, aster: { stars: 2, copies: 1 }, kanaf: { stars: 5, copies: 0 } };
+  const results = [
+    { id: 'sagitta', isNew: true, starUp: false, refund: 0 },
+    { id: 'sagitta', isNew: false, starUp: true, refund: 0 },
+    { id: 'felis', isNew: false, starUp: true, refund: 0 },
+    { id: 'aster', isNew: false, starUp: true, refund: 0 },
+    { id: 'aster', isNew: false, starUp: false, refund: 0 },
+    { id: 'kanaf', isNew: false, starUp: false, refund: 1 },
+  ];
+  assert.deepEqual(resultLabels(results, before), ['新角色！', '★2！', '★2！', '★3！', '升星 1/3', '+1 流明石']);
+  assert.deepEqual(before.aster, { stars: 2, copies: 1 }); // 不會改到傳進來的資料
+});

@@ -7,7 +7,7 @@ import { computeMods } from '../mods.js';
 import { canCast } from '../battle.js';
 import { formatNumber } from '../format.js';
 import { getFrame } from '../render/sprites.js';
-import { el, put } from './dom.js';
+import { el, put, reducedMotion } from './dom.js';
 
 function bar() {
   const outer = el('div', 'bar');
@@ -19,7 +19,6 @@ function bar() {
 export function createHud(root, actions) {
   const top = root.querySelector('#hud-top');
   const bottom = root.querySelector('#hud-bottom');
-  const motionQuery = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
 
   const place = el('span', 'place');
   const kills = el('span', 'kills');
@@ -112,7 +111,7 @@ export function createHud(root, actions) {
 
     slots.forEach((slot, i) => updateSlot(state, slot, state.team[i]));
     challenge.hidden = !state.farming;
-    root.classList.toggle('still', state.settings.reducedMotion ?? motionQuery?.matches ?? false);
+    root.classList.toggle('still', reducedMotion(state));
   }
 
   return { update };

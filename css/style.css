@@ -258,4 +258,139 @@ html, body {
 .join:disabled { background: #3a3448; color: #8a80a6; cursor: default; }
 .reason { margin: 6px 0 0; font-size: 13px; color: #ff8a9a; }
 
+/* 招募 */
+.lumen-count { margin: 4px 0; font-size: 16px; color: #9ae8ff; }
+.pulls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+.pull {
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(#5a3fa0, #43307a);
+  color: #ffffff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.pull small { font-size: 12px; font-weight: 400; color: #9ae8ff; }
+.pull:disabled { background: #3a3448; color: #8a80a6; cursor: default; }
+.pull:disabled small { color: #8a80a6; }
+.pity { margin: 6px 0; font-weight: 700; color: #ffd34d; }
+.note { margin: 4px 0; font-size: 13px; line-height: 1.5; color: #b8aed0; }
+.rates { margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.6; }
+.rates b { display: inline-block; min-width: 72px; }
+
+/* 點燈演出 */
+.show {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px 8px;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 60%, #3a2d55 0%, #1a1226 55%, #0c0812 100%);
+}
+.show::before, .show::after {
+  content: "";
+  position: absolute;
+  left: -30%;
+  width: 160%;
+  height: 120px;
+  border-radius: 50%;
+  background: rgba(120, 90, 170, 0.22);
+  filter: blur(24px);
+  animation: fog 9s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+.show::before { top: 18%; }
+.show::after { bottom: 14%; animation-duration: 12s; animation-direction: alternate-reverse; }
+/* 5 欄要放得下 64px 的 Q 版：360px 寬的手機也夠 */
+.lamps { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px 4px; width: 100%; max-width: 440px; }
+.lamps.one { grid-template-columns: 1fr; max-width: 120px; }
+.lamp {
+  --c: #f4f1ff;
+  min-height: 104px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 0;
+  background: none;
+  color: #ffffff;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+  animation: rise 0.5s ease-out backwards;
+  animation-delay: calc(var(--i) * 80ms);
+}
+.lamp-SR { --c: #5aa8ff; }
+.lamp-SSR { --c: #ffd34d; }
+.lamp i {
+  width: 28px;
+  height: 40px;
+  border-top: 5px solid #3a2a20;
+  border-bottom: 4px solid #3a2a20;
+  border-radius: 6px 6px 10px 10px;
+  background: var(--c);
+  box-shadow: 0 0 16px 5px var(--c), inset 0 -6px 0 rgba(0, 0, 0, 0.2);
+}
+.lamp-SSR i { animation: shimmer 0.8s ease-in-out infinite alternate; }
+.lamp.open { cursor: default; }
+.lamp.open canvas { width: 64px; height: 64px; image-rendering: pixelated; filter: drop-shadow(0 0 6px var(--c)); animation: hop 0.45s ease-out; }
+.lamp .who { font-weight: 700; }
+.lamp .what { color: #ffe08a; }
+.show-actions { position: relative; display: flex; gap: 10px; }
+.show-btn {
+  min-width: 120px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: #ffd34d;
+  color: #2a1a00;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.show-btn.ghost { background: #3a3050; color: #ffffff; }
+.flash {
+  position: fixed;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  background: radial-gradient(circle, #fff8d0, rgba(255, 211, 77, 0) 70%);
+  animation: flash 0.7s ease-out forwards;
+}
+.card {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  z-index: 11;
+  width: min(440px, 100%);
+  max-height: 92%;
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: 16px 16px 0 0;
+  background: #241c33;
+  text-align: center;
+  transform: translateX(-50%);
+  animation: slide 0.35s ease-out;
+}
+.card .portrait { height: 38vh; }
+.card-new { margin: 0 0 8px; font-weight: 700; }
+.still .lamp, .still .lamp i, .still .lamp.open canvas, .still .card, .show.still::before, .show.still::after { animation: none; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes hop { 40% { transform: translateY(-14px); } }
+@keyframes shimmer { to { box-shadow: 0 0 24px 9px var(--c), inset 0 -6px 0 rgba(0, 0, 0, 0.2); } }
+@keyframes flash { from { opacity: 1; } to { opacity: 0; } }
+@keyframes slide { from { transform: translate(-50%, 100%); } }
+@keyframes fog { to { transform: translateX(18%); } }
+
 button:focus-visible { outline: 3px solid #9ae8ff; outline-offset: 2px; }

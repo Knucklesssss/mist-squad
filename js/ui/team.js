@@ -74,7 +74,8 @@ function closeCharPage() {
   sheet = null;
 }
 
-function portrait(id) {
+// 立繪：打開時才設定 src；載入失敗就換成放大的剪影（招募的立繪卡也用）
+export function portrait(id) {
   const box = el('div', 'portrait');
   const silhouette = () => {
     const c = pixelCanvas(getSilhouette(id), 'pixel silhouette');
