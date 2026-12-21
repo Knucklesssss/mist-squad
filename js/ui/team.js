@@ -18,14 +18,15 @@ let key = '';
 let slotsEl = null;
 let gridEl = null;
 
-function charCell(state, def) {
+// 角色格：有的顯示 Q 版，點了打開角色頁；沒有的顯示剪影和「？？？」（圖鑑也用）
+export function charCell(g, state, def) {
   const c = state.chars[def.id];
   if (!c) {
     const cell = el('div', 'char-cell locked');
     cell.append(pixelCanvas(getSilhouette(def.id)), el('span', 'char-name', '？？？'));
     return cell;
   }
-  const b = button('char-cell', '', () => openCharPage(game, def.id));
+  const b = button('char-cell', '', () => openCharPage(g, def.id));
   b.append(pixelCanvas(getFrame(def.id)), el('span', 'char-name', def.name), el('span', 'stars', stars(c.stars)));
   if (state.team.includes(def.id)) b.append(el('span', 'tag', '上場中'));
   return b;
@@ -56,7 +57,7 @@ function update(state) {
   if (k === key) return;
   key = k;
   slotsEl.replaceChildren(...Array.from({ length: K.teamSize }, (_, i) => teamSlot(state.team[i])));
-  gridEl.replaceChildren(...CHARACTERS.map(def => charCell(state, def)));
+  gridEl.replaceChildren(...CHARACTERS.map(def => charCell(game, state, def)));
 }
 
 export const teamPanel = { mount, update };

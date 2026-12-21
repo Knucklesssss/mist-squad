@@ -31,3 +31,25 @@ export function pixelCanvas(src, cls = 'pixel') {
 let motionQuery;
 export const reducedMotion = state =>
   state.settings.reducedMotion ?? (motionQuery ??= globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'))?.matches ?? false;
+
+// 確認視窗：原生 <dialog>（焦點和背景由瀏覽器處理）。按鈕直接處理結果，不等 close 事件：
+// 頁面沒有在畫的時候（例如切到背景），Chrome 不會發 close 事件。按「確定」回傳 true
+export function ask(title, lines, okText) {
+  return new Promise(resolve => {
+    const d = el('dialog', 'confirm');
+    const finish = value => {
+      d.close();
+      d.remove();
+      resolve(value);
+    };
+    const row = el('div', 'confirm-actions');
+    row.append(button('show-btn ghost', '取消', () => finish(false)), button('show-btn', okText, () => finish(true)));
+    d.append(el('h2', 'confirm-title', title), ...lines.map(t => el('p', 'confirm-line', t)), row);
+    d.addEventListener('cancel', e => {
+      e.preventDefault(); // Esc
+      finish(false);
+    });
+    document.body.append(d);
+    d.showModal();
+  });
+}

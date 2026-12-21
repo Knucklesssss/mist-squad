@@ -30,3 +30,14 @@ test('抽卡結果的標籤：新角色、升星、升星進度、退還', async
   assert.deepEqual(resultLabels(results, before), ['新角色！', '★2！', '★2！', '★3！', '升星 1/3', '+1 流明石']);
   assert.deepEqual(before.aster, { stars: 2, copies: 1 }); // 不會改到傳進來的資料
 });
+
+test('研究的目前效果', async () => {
+  const { researchEffect } = await import('../js/ui/research.js');
+  const { researchById } = await import('../js/data/research.js');
+  assert.equal(researchEffect(researchById('drill'), 2), '點擊傷害 +100%');
+  assert.equal(researchEffect(researchById('forage'), 3), '霧晶 +120%');
+  assert.equal(researchEffect(researchById('timer'), 0), 'Boss 限時 +0 秒');
+  assert.equal(researchEffect(researchById('sleep'), 3), '離線上限 +3 小時');
+  assert.equal(researchEffect(researchById('autocast'), 1), '已開啟');
+  assert.equal(researchEffect(researchById('autocast'), 0), '還沒開啟');
+});
