@@ -8,3 +8,13 @@ export const seq = (...values) => {
   let i = 0;
   return () => values[Math.min(i++, values.length - 1)];
 };
+
+// 假的 localStorage
+export function memoryStorage(init = {}) {
+  const data = new Map(Object.entries(init));
+  return {
+    getItem: k => (data.has(k) ? data.get(k) : null),
+    setItem: (k, v) => void data.set(k, String(v)),
+    removeItem: k => void data.delete(k),
+  };
+}
