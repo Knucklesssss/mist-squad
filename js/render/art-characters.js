@@ -1,0 +1,57 @@
+// 角色的 Q 版像素圖（§7）：32×32、最多 8 色；影格 idle2、attack、fever（漩渦眼）是蓋在基本圖上的補丁
+// 用 js/render/sprites.js 的格式：一個字元一種顏色，'.' 是透明
+export const CHAR_ART = {
+  felis: {
+    w: 32, h: 32,
+    palette: { k: '#2a1d2e', h: '#d9a86c', H: '#a8743f', s: '#ffe3cf', g: '#6cc24a', G: '#2f7a3a', w: '#fffaf0', p: '#ff8fa8' },
+    rows: [
+      '................................',
+      '................................',
+      '....k......................k....',
+      '....kk....................kk....',
+      '....khk........kk........khk....',
+      '...khphk..kkkkkhhkkkkk..khphk...',
+      '...khpphkkhhhhhhhhhhhhkkhpphk...',
+      '..khhhhhhhhhhhhhhhhhhhhhhhhhhk..',
+      '..khhhhhhhhhhhhhhhhhhhhhhhhhhk..',
+      '.khhhhhhhhhhhhhhhhhhhhhhhhhhhhk.',
+      '.khhhhhhhhhhhhhhhhhhhhhhhhhhhhk.',
+      '.khhhhhhhhhhhhhhhhhhhhhhhhhhhhk.',
+      '.khhhhhhHhhhHhhhhhhHhhhHhhhhhhk.',
+      '.khhhhhsHhhsHhhhhhhHshhHshhhhhk.',
+      '.khhhhsssHhssHhhhhHsshHssshhhhk.',
+      '.khhhsskkkHssssHHssssHkkksshhhk.',
+      '.khhhsskwgssssssssssssgwksshhhk.',
+      '.khhhsskggssssssssssssggksshhhk.',
+      '.khhhssskksssssssssssskkssshhhk.',
+      '.khhhsppssssssksskssssssppshhhk.',
+      '..khhkssssssssskkssssssssskhhkkk',
+      '...kkkkkkkkkkkkkkkkkkkkkkkkkkkwk',
+      '......kGGggggggGGggggggGGk...khk',
+      '.....kGgGgggGggGGggGgggGgGk..khk',
+      '.....kGgkkkggggggggggkkkgGk..khk',
+      '.....kGkwwwkggggggggkwwwkGk.khHk',
+      '.....kgkpwpkggggggggkpwpkgk.kHk.',
+      '.....kGkwpwkgggGGgggkwpwkGkkhk..',
+      '......kGkkkggggGGggggkkkGkkhk...',
+      '......kkkkkkkkkkkkkkkkkkkkkk....',
+      '.........kHHk......kHHk.........',
+      '.........kkkk......kkkk.........',
+    ],
+    frames: {
+      idle2: [
+        { x: 30, y: 20, rows: ['..', 'kk', 'wk'] },
+      ],
+      attack: [
+        { x: 7, y: 15, rows: ['kks', 'ssk', 'kks', 'sss'] },
+        { x: 22, y: 15, rows: ['skk', 'kss', 'skk', 'sss'] },
+        { x: 7, y: 22, rows: ['kwwwk', 'kpwpk', 'kwpwk', 'gkkkg', 'ggggg', 'ggggg', 'ggggg'] },
+        { x: 20, y: 22, rows: ['kwwwk', 'kpwpk', 'kwpwk', 'gkkkg', 'ggggg', 'ggggg', 'ggggg'] },
+      ],
+      fever: [
+        { x: 6, y: 16, rows: ['kssk', 'kskk', 'skss'] },
+        { x: 22, y: 16, rows: ['kssk', 'kksk', 'ssks'] },
+      ],
+    },
+  },
+};
