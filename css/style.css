@@ -465,3 +465,49 @@ dialog.confirm::backdrop { background: rgba(8, 4, 14, 0.75); }
 .confirm-title { margin: 0 0 8px; font-size: 18px; }
 .confirm-line { margin: 6px 0; font-size: 14px; line-height: 1.5; }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+/* 新手提示泡泡 */
+.tip {
+  position: fixed;
+  z-index: 20;
+  max-width: min(300px, calc(100vw - 16px));
+  padding: 10px 12px 4px;
+  border-radius: 12px;
+  background: #fff6d8;
+  color: #2a1a00;
+  font-size: 14px;
+  line-height: 1.5;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+}
+.tip p { margin: 0; }
+.tip-skip {
+  display: block;
+  min-height: 44px;
+  margin-left: auto;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #7a5a20;
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.tip-arrow {
+  position: absolute;
+  bottom: -8px;
+  left: clamp(8px, calc(var(--ax, 50%) - 8px), calc(100% - 24px));
+  border-top: 8px solid #fff6d8;
+  border-right: 8px solid transparent;
+  border-left: 8px solid transparent;
+}
+.tip.below .tip-arrow { top: -8px; bottom: auto; border-top: 0; border-bottom: 8px solid #fff6d8; }
+.tip-target { position: relative; z-index: 1; box-shadow: 0 0 0 3px #ffd34d; animation: pulse 0.9s ease-in-out infinite alternate; }
+.still .tip-target { animation: none; }
+@keyframes pulse { to { box-shadow: 0 0 0 6px rgba(255, 211, 77, 0.35); } }
+
+/* 離線報告 */
+.report-sheet { display: flex; align-items: center; justify-content: center; padding: 16px; }
+.report { width: 100%; max-width: 380px; padding: 18px 16px; border-radius: 14px; background: #241c33; text-align: center; }
+.report-gold { margin: 8px 0; font-size: 22px; font-weight: 700; color: #ffe08a; }
+.report .quote { text-align: left; }

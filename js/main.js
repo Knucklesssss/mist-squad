@@ -12,6 +12,11 @@ import { recruitPanel } from './ui/recruit.js';
 import { researchPanel } from './ui/research.js';
 import { codexPanel } from './ui/codex.js';
 import { settingsPanel } from './ui/settings.js';
+import { showTip, showReport } from './ui/overlay.js';
+import { TIPS, nextTip } from './tutorial.js';
+import { K } from './formulas.js';
+import { charById } from './data/characters.js';
+import { formatDuration } from './format.js';
 
 const SAVE_EVERY_MS = 10_000;
 const CHANGE_EVERY_MS = 250;
@@ -62,10 +67,20 @@ const game = {
   get state() {
     return state;
   },
-  // 第一次開啟和切回分頁：先照離線結算，再繼續迴圈（Task 17 在這裡加離線報告）
+  // 第一次開啟和切回分頁：先照離線結算，離開超過 1 分鐘就跳報告，再繼續迴圈
   resume() {
-    const result = settleOffline(state, Date.now() - state.savedAt);
+    const away = Date.now() - state.savedAt;
+    const result = settleOffline(state, away);
     save();
+    if (away > K.reportAfterMs) {
+      const id = state.team[Math.floor(Math.random() * state.team.length)];
+      showReport({
+        ms: away,
+        gold: result.gold,
+        line: id ? { name: charById(id).name, text: charById(id).text.away } : null,
+        capped: away > result.ms ? `離線收益最多算 ${formatDuration(result.ms)}` : '',
+      });
+    }
     dirty = true;
     if (!running) {
       running = true;
@@ -106,6 +121,22 @@ const hud = createHud(app, {
 mountTabs(document.getElementById('tabs'), game, {
   upgrade: upgradePanel, team: teamPanel, recruit: recruitPanel,
   research: researchPanel, codex: codexPanel, settings: settingsPanel,
+});
+
+// 新手提示：一次一個；有東西蓋在畫面上（角色頁、招募演出、確認視窗、離線報告）時先等
+let tipOpen = false;
+game.onChange(s => {
+  if (tipOpen || document.querySelector('.sheet, dialog[open]')) return;
+  const id = nextTip(s);
+  if (!id) return;
+  tipOpen = true;
+  showTip(TIPS.find(t => t.id === id), skipped => {
+    tipOpen = false;
+    const { tutorial } = game.state;
+    if (!tutorial.shown.includes(id)) tutorial.shown.push(id);
+    if (skipped) tutorial.skipped = true;
+    save();
+  });
 });
 
 function frame(now) {
