@@ -19,10 +19,10 @@ const hits = (s, src) => s.rt.events.filter(e => e.t === 'hit' && e.src === src)
 test('開局就出第 1 關的怪，點一下打 2.6', () => {
   const s = newState(0);
   run(s, 0.1);
-  assert.equal(s.rt.monster.maxHp, 8);
+  assert.equal(s.rt.monster.maxHp, 40);
   assert.ok(s.seen.includes(s.rt.monster.id));
   tap(s, seq(0.5));
-  assert.ok(near(s.rt.monster.hp, 5.4));
+  assert.ok(near(s.rt.monster.hp, 37.4));
 });
 
 test('打倒後 0.25 秒才出下一隻，這段時間點擊不算傷害', () => {
@@ -47,7 +47,7 @@ test('10 隻進下一關；第 5 關菁英限時 30 秒，輸了退回第 4 關�
     killOne(s);
     run(s, 0.3);
   }
-  assert.deepEqual([s.stage, s.rt.monster.kind, s.rt.monster.maxHp], [5, 'elite', 330]);
+  assert.deepEqual([s.stage, s.rt.monster.kind, s.rt.monster.maxHp], [5, 'elite', 1630]);
   run(s, 30);
   assert.deepEqual([s.stage, s.farming], [4, true]);
   for (let i = 0; i < 10; i++) {

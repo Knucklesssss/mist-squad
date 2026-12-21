@@ -3,7 +3,8 @@ import { CHARACTERS } from './data/characters.js';
 
 export const RATES = { R: 0.7, SR: 0.25, SSR: 0.05 };
 export const PITY = 50;
-const REFUND = 2; // ★5 之後再重複，每隻退還的流明石
+// ★5 之後再重複，每隻退還的流明石；要比單抽的 1 顆少或一樣，不然抽卡會無限生出流明石
+const REFUND = 1;
 
 export function rollRarity(rng) {
   const r = rng();

@@ -11,14 +11,14 @@ test('stageKind', () => {
 });
 
 test('monsterHp 和 killGold', () => {
-  assert.equal(monsterHp(1), 8);
-  assert.equal(monsterHp(2), 12);
-  assert.equal(monsterHp(10), 188);
-  assert.equal(monsterHp(5, 'elite'), 330);
+  assert.equal(monsterHp(1), 40);
+  assert.equal(monsterHp(2), 57);
+  assert.equal(monsterHp(10), 939);
+  assert.equal(monsterHp(5, 'elite'), 1630);
   assert.equal(monsterHp(25, 'boss'), monsterHp(25) * 15);
   assert.equal(killGold(1), 1);
-  assert.equal(killGold(2), 2);
-  assert.equal(killGold(5, 'elite'), 40);
+  assert.equal(killGold(10), 4);
+  assert.equal(killGold(10, 'elite'), 40);
 });
 
 test('每 25 級傷害 ×2', () => {
@@ -31,8 +31,8 @@ test('每 25 級傷害 ×2', () => {
 test('價格', () => {
   assert.equal(levelCost('tap', 1), 6);
   assert.equal(levelCost('char', 1), 11);
-  assert.equal(bulkCost('tap', 1, 3), 20);
-  assert.deepEqual(maxAffordable('tap', 1, 20), { count: 3, cost: 20 });
+  assert.equal(bulkCost('tap', 1, 3), 18);
+  assert.deepEqual(maxAffordable('tap', 1, 20), { count: 3, cost: 18 });
   assert.deepEqual(maxAffordable('tap', 1, 5), { count: 0, cost: 0 });
 });
 

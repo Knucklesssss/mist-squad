@@ -4,6 +4,7 @@ import { seq } from './helpers.js';
 import { createRng } from '../js/rng.js';
 import { newState } from '../js/state.js';
 import { rollRarity, pull } from '../js/gacha.js';
+import { CHARACTERS } from '../js/data/characters.js';
 
 test('10 萬次的機率誤差在容許範圍內', () => {
   const rng = createRng(42);
@@ -47,7 +48,7 @@ test('重複升星、★5 退還、新角色', () => {
   s.chars.felis.stars = 5;
   const before = s.lumen;
   pull(s, 1, seq(0.5, 0.0));
-  assert.equal(s.lumen, before - 1 + 2);
+  assert.equal(s.lumen, before - 1 + 1);
   assert.equal(pull(s, 1, seq(0.5, 0.34))[0].isNew, true);
   assert.deepEqual(s.chars.aster, { level: 1, stars: 1, copies: 0 });
 });
@@ -57,4 +58,12 @@ test('流明石不夠時什麼都不做', () => {
   s.lumen = 9;
   assert.equal(pull(s, 10, seq(0.5)), null);
   assert.equal(s.lumen, 9);
+});
+
+test('全部 ★5 時抽卡不會讓流明石變多', () => {
+  const s = newState(0);
+  for (const c of CHARACTERS) s.chars[c.id] = { level: 1, stars: 5, copies: 0 };
+  s.lumen = 10;
+  pull(s, 10, createRng(7));
+  assert.ok(s.lumen <= 10, String(s.lumen));
 });

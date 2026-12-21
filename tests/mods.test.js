@@ -13,16 +13,16 @@ const withChars = ids => {
 
 test('同類相加：點擊', () => {
   const s = newState(0);
-  s.research.drill = 2; // 菲莉絲 +30%、鍛鍊 +50%
-  assert.ok(near(computeMods(s).tap, 1.8));
-  assert.ok(near(tapDamage(s, computeMods(s)), 3.6));
+  s.research.drill = 2; // 菲莉絲 +30%、鍛鍊 2 級 +100%
+  assert.ok(near(computeMods(s).tap, 2.3));
+  assert.ok(near(tapDamage(s, computeMods(s)), 4.6));
 });
 
 test('同類相加：全隊；沒上場的不算', () => {
   const s = withChars(['saltatrix', 'nebula', 'aster']);
   s.team = ['saltatrix', 'nebula'];
   s.research.tactics = 1;
-  assert.ok(near(computeMods(s).team, 1.6));
+  assert.ok(near(computeMods(s).team, 1.8));
   assert.ok(near(computeMods(s).gold, 1));
 });
 
@@ -55,7 +55,7 @@ test('拉姆娜天賦 II：只在 Boss 血量低於 30% 時加全隊', () => {
 });
 
 test('idleIncome', () => {
-  assert.ok(near(idleIncome(newState(0)), 0.1875)); // min(1 × 1.5 ÷ 8, 4) × 1
+  assert.ok(near(idleIncome(newState(0)), 0.0375)); // min(1 × 1.5 ÷ 40, 4) × 1
   const s = newState(0);
   s.team = [];
   assert.equal(idleIncome(s), 0);

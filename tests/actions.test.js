@@ -22,7 +22,7 @@ test('升級點擊：×1、×10、最大', () => {
   assert.equal(s.tapLevel, 2);
   s.tapLevel = 1;
   assert.equal(buyUpgrade(s, 'tap', 'max'), true);
-  assert.deepEqual([s.tapLevel, s.gold], [4, 0]);
+  assert.deepEqual([s.tapLevel, s.gold], [4, 2]);
 });
 
 test('升級角色；沒有的角色不能升', () => {

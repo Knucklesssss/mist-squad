@@ -1,8 +1,8 @@
 // 數值公式（§13）和所有可調整的常數。節奏模擬（tools/simulate.js）只改 K 裡的數字。
 export const K = {
-  hpBase: 8, hpGrowth: 1.42, eliteHp: 10, bossHp: 15,
-  goldRate: 0.12, bossGold: 10,
-  tapCost: 5, tapGrowth: 1.10, charCost: 10, charGrowth: 1.075,
+  hpBase: 40, hpGrowth: 1.42, eliteHp: 10, bossHp: 15,
+  goldRate: 0.0042, bossGold: 10,
+  tapCost: 5, tapGrowth: 1.06, charCost: 10, charGrowth: 1.035,
   milestone: 25, starBonus: 0.5, rarityBase: { R: 1, SR: 1.5, SSR: 2.2 },
   killsPerStage: 10, spawnDelay: 0.25, bossTime: 30,
   critChance: 0.05, critMult: 5,
