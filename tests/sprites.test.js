@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { validateSprite, spritePixels } from '../js/render/sprites.js';
 import { CHAR_ART } from '../js/render/art-characters.js';
 import { MONSTER_ART } from '../js/render/art-monsters.js';
+import { CHARACTERS } from '../js/data/characters.js';
 
 const ALL = { ...CHAR_ART, ...MONSTER_ART };
 
@@ -38,4 +39,8 @@ test('mirror 補上右半邊；補丁整塊蓋上去，裡面的 . 也蓋成透�
   };
   assert.deepEqual(spritePixels(def), ['abba', '.aa.']);
   assert.deepEqual(spritePixels(def, 'idle2'), ['a.ba', '.aa.']);
+});
+
+test('8 個角色都有圖', () => {
+  assert.deepEqual(Object.keys(CHAR_ART).sort(), CHARACTERS.map(c => c.id).sort());
 });
