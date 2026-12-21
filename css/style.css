@@ -1,0 +1,112 @@
+/* 主畫面（§14）：手機直式；電腦上整個遊戲置中，最寬 480px。不用 CSS nesting（iOS 16） */
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  min-height: 100%;
+  background: #110d18;
+  color: #f3eefc;
+  font-family: system-ui, -apple-system, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  -webkit-text-size-adjust: 100%;
+  touch-action: manipulation; /* 防止雙擊縮放 */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#app {
+  max-width: 480px;
+  min-height: 100vh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: #1d1729;
+}
+
+[hidden] { display: none !important; }
+
+.notice {
+  margin: 0;
+  padding: 10px 12px;
+  background: #8a2a40;
+  color: #ffffff;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.hud-top { padding: 8px 12px 6px; display: grid; gap: 6px; }
+.hud-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 15px; }
+.where, .money { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.money { justify-content: flex-end; }
+.kills { color: #cfc4ec; }
+.gold { color: #ffe08a; }
+.lumen { color: #9ae8ff; }
+.badge { font-size: 12px; padding: 2px 6px; border-radius: 6px; background: #4a3a6a; color: #ffffff; }
+
+.timer, .fever { display: flex; align-items: center; gap: 8px; font-size: 13px; min-height: 18px; }
+.timer > span, .fever > span { min-width: 7.5em; }
+.bar { flex: 1; height: 10px; border-radius: 5px; background: #2e2640; overflow: hidden; }
+.bar > i { display: block; height: 100%; width: 0; background: #ff5a7a; }
+.fever .bar > i { background: #c86aff; }
+.fever.on > span { color: #ff8ac8; font-weight: 700; }
+.fever.on .bar > i { background: linear-gradient(90deg, #ff4fa0, #ffb02e); }
+
+.battle-wrap { display: flex; justify-content: center; background: #140c1c; }
+#battle { display: block; touch-action: none; image-rendering: pixelated; cursor: pointer; }
+
+.hud-bottom { padding: 8px 12px 10px; display: grid; gap: 8px; }
+
+.skills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.skill {
+  min-height: 44px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 2px;
+  border: 0;
+  border-radius: 10px;
+  background: #2a2238;
+  color: #f3eefc;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.2;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.skill:disabled { cursor: default; }
+.skill .ring {
+  width: 40px;
+  height: 40px;
+  padding: 4px;
+  border-radius: 50%;
+  background: conic-gradient(#ffd34d calc(var(--p, 0) * 360deg), #3e3456 0);
+}
+.skill canvas { display: block; width: 32px; height: 32px; border-radius: 50%; background: #16121f; image-rendering: pixelated; }
+.skill.ready .ring { box-shadow: 0 0 0 2px #ffd34d, 0 0 12px 2px #ffd34d; animation: glow 0.9s ease-in-out infinite alternate; }
+.skill.blocked { filter: grayscale(1); opacity: 0.55; }
+.skill.empty { opacity: 0.45; }
+.skill.empty .ring { background: #3e3456; }
+.still .skill.ready .ring { animation: none; }
+
+@keyframes glow {
+  to { box-shadow: 0 0 0 2px #ffd34d, 0 0 4px 0 #ffd34d; }
+}
+
+.challenge {
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: #c0304a;
+  color: #ffffff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.tabs { flex: 1; }
+
+button:focus-visible { outline: 3px solid #9ae8ff; outline-offset: 2px; }
