@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import { memoryStorage } from './helpers.js';
 import {
   newState, serialize, deserialize, exportSave, importSave, SaveError,
-  saveToStorage, loadFromStorage, SAVE_KEY, BROKEN_KEY,
+  saveToStorage, loadFromStorage, storedSavedAt, SAVE_KEY, BROKEN_KEY,
 } from '../js/state.js';
+import { step, TICK } from '../js/battle.js';
 
 const rawOf = s => JSON.parse(serialize(s));
 
@@ -68,4 +69,41 @@ test('localStorage 的存檔壞掉時，備份原文，原本的不動', () => {
   assert.deepEqual(loadFromStorage(storage), { state: null, broken: true });
   assert.equal(storage.getItem(BROKEN_KEY), '{oops');
   assert.equal(storage.getItem(SAVE_KEY), '{oops');
+});
+
+test('隊伍和充能裡的 Object 原型名字（toString、__proto__ 等）會被丟掉，遊戲不會當掉', () => {
+  const raw = rawOf(newState(0));
+  raw.team = ['felis', 'toString', '__proto__', 'constructor', 'hasOwnProperty'];
+  raw.charge = { felis: 2, toString: 3, constructor: 1 };
+  const s = deserialize(JSON.stringify(raw));
+  assert.deepEqual(s.team, ['felis']);
+  assert.deepEqual(s.charge, { felis: 2 });
+  assert.doesNotThrow(() => step(s, TICK, () => 0.5));
+});
+
+test('匯入也收存檔原文（「匯出壞掉的存檔備份」給的就是原文）', () => {
+  const s = newState(0);
+  s.stage = 87;
+  assert.equal(importSave(`  ${serialize(s)}\n`).stage, 87);
+});
+
+test('比較新的版本的存檔不會被這一版蓋掉', () => {
+  const storage = memoryStorage({ [SAVE_KEY]: JSON.stringify({ ...rawOf(newState(0)), stage: 87, v: 99 }) });
+  assert.equal(loadFromStorage(storage).broken, true);
+  assert.equal(saveToStorage(newState(0), storage, 1000), false);
+  assert.equal(JSON.parse(storage.getItem(SAVE_KEY)).stage, 87);
+});
+
+test('別的分頁存過檔以後，這一頁不會用舊進度蓋掉', () => {
+  const storage = memoryStorage();
+  const a = newState(0);
+  a.stage = 20;
+  assert.equal(saveToStorage(a, storage, 1000), true); // 分頁 A 切走時存檔
+  const b = loadFromStorage(storage).state;
+  b.stage = 40;
+  assert.equal(saveToStorage(b, storage, 5000, 1000), true); // 分頁 B 讀到 1000 的存檔，玩完存檔
+  assert.equal(storedSavedAt(storage), 5000);
+  assert.equal(saveToStorage(a, storage, 6000, 1000), false); // A 還以為存檔是 1000 的
+  assert.equal(loadFromStorage(storage).state.stage, 40);
+  assert.equal(saveToStorage(a, storage, 7000), true); // 沒給 expectAt（匯入、重置）就照寫
 });

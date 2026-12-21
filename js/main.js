@@ -1,7 +1,7 @@
 // 啟動與主迴圈（§8.6、§16、§19）：邏輯用固定時間步長，畫面每幀畫一次；
 // 每 10 秒、切到背景、離開頁面時存檔。其他模組不要 import 這個檔，game 用參數傳過去。
 import { step, tap, challengeBoss, castSkill, collectTreasure, drainSteps, TICK } from './battle.js';
-import { loadFromStorage, saveToStorage, newState } from './state.js';
+import { loadFromStorage, saveToStorage, storedSavedAt, newState } from './state.js';
 import { settleOffline } from './actions.js';
 import { createBattleView } from './render/battle.js';
 import { createHud } from './ui/hud.js';
@@ -31,13 +31,17 @@ function showNotice(text) {
   notice.hidden = false;
 }
 notice.addEventListener('click', () => {
-  notice.hidden = true;
+  if (paused) location.reload();
+  else notice.hidden = true;
 });
 
 let state;
+let lastSeen; // 這一頁最後一次讀到或寫入的存檔時間；存檔裡的跟它不一樣，就是別的分頁存過檔
+let paused = false; // 別的分頁（或新版本）存過檔：這一頁停下來，不再存檔
 try {
   const loaded = loadFromStorage();
   state = loaded.state ?? newState();
+  lastSeen = loaded.state?.savedAt;
   if (loaded.broken) showNotice('存檔讀取失敗，原本的資料已另外備份');
 } catch {
   state = newState();
@@ -55,11 +59,27 @@ let lastChange = -Infinity;
 let dirty = true;
 
 function save() {
+  if (!paused) write(lastSeen);
+}
+
+// expectAt 見 saveToStorage；不給就是玩家自己要覆蓋（匯入、重置）
+function write(expectAt) {
   try {
-    saveToStorage(state);
+    if (saveToStorage(state, localStorage, Date.now(), expectAt)) lastSeen = state.savedAt;
+    else pause();
   } catch {
     // 不能存檔（容量滿了、瀏覽器擋掉）時照樣可以玩
   }
+}
+
+// 不能蓋掉別的分頁（或新版本）的進度：這一頁停下來，點提示重新載入就會接手最新的存檔
+function pause() {
+  paused = true;
+  running = false;
+  cancelAnimationFrame(raf);
+  hud.update(state); // 剛載入就暫停時一幀都還沒畫，先畫一次
+  view.draw(state, [], performance.now());
+  showNotice('遊戲在別的分頁（或新版本）存過檔，這一頁先暫停。點這裡重新載入');
 }
 
 const view = createBattleView(canvas);
@@ -70,9 +90,13 @@ const game = {
   },
   // 第一次開啟和切回分頁：先照離線結算，離開超過 1 分鐘就跳報告，再繼續迴圈
   resume() {
+    // 這一頁在背景時別的分頁存過檔：重新載入，接手那邊的進度
+    if (lastSeen !== undefined && storedSavedAt() !== lastSeen) return location.reload();
+    if (paused) return;
     const away = Date.now() - state.savedAt;
     const result = settleOffline(state, away);
     save();
+    if (paused) return result;
     if (away > K.reportAfterMs) {
       const id = state.team[Math.floor(Math.random() * state.team.length)];
       showReport({
@@ -94,7 +118,7 @@ const game = {
   replace(next) {
     state = next;
     setSoundEnabled(state.settings.sound);
-    save();
+    write();
     dirty = true;
   },
   changed() {

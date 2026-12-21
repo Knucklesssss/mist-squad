@@ -91,7 +91,8 @@ export function deserialize(json) {
   s.chars = chars;
 
   const team = Array.isArray(s.team) ? s.team : [];
-  s.team = team.filter((id, i) => chars[id] && team.indexOf(id) === i).slice(0, 4);
+  // 用 hasOwn：chars['toString'] 這類名字會拿到 Object 原型上的東西
+  s.team = team.filter((id, i) => Object.hasOwn(chars, id) && team.indexOf(id) === i).slice(0, 4);
 
   const research = {};
   for (const [id, level] of Object.entries(isObj(s.research) ? s.research : {})) {
@@ -102,7 +103,7 @@ export function deserialize(json) {
 
   const charge = {};
   for (const [id, sec] of Object.entries(isObj(s.charge) ? s.charge : {})) {
-    if (chars[id]) charge[id] = num(sec, 'charge');
+    if (Object.hasOwn(chars, id)) charge[id] = num(sec, 'charge');
   }
   s.charge = charge;
 
@@ -124,18 +125,39 @@ export function deserialize(json) {
 export const exportSave = state => btoa(serialize(state));
 
 export function importSave(text) {
+  const code = String(text).trim();
+  if (code.startsWith('{')) return deserialize(code); // 「匯出壞掉的存檔備份」給的是原文
   let json;
   try {
-    json = atob(String(text).trim());
+    json = atob(code);
   } catch {
     throw new SaveError('存檔碼格式不正確');
   }
   return deserialize(json);
 }
 
-export function saveToStorage(state, storage = globalThis.localStorage, now = Date.now()) {
+// 存檔裡的 JSON 物件（不檢查內容）；沒有或讀不出來時是 null
+function peek(storage) {
+  try {
+    const raw = JSON.parse((storage ?? globalThis.localStorage).getItem(SAVE_KEY));
+    return isObj(raw) ? raw : null;
+  } catch {
+    return null;
+  }
+}
+
+// 存檔裡記錄的存檔時間；跟這一頁上次讀到或寫入的不一樣，就是別的分頁存過檔
+export const storedSavedAt = storage => peek(storage)?.savedAt;
+
+// 不覆蓋、回傳 false 的情況：
+// - 給了 expectAt（這一頁上次讀到或寫入的 savedAt），存檔裡的卻不一樣：別的分頁存過檔
+// - 存檔來自比較新的版本：新版上線後，舊版的頁面還開著或拿到快取的舊檔案
+export function saveToStorage(state, storage = globalThis.localStorage, now = Date.now(), expectAt) {
+  const old = peek(storage);
+  if (old && (old.v > SAVE_VERSION || (expectAt !== undefined && old.savedAt !== expectAt))) return false;
   state.savedAt = now;
   storage.setItem(SAVE_KEY, serialize(state));
+  return true;
 }
 
 // 讀不出來時把原文備份到 BROKEN_KEY，SAVE_KEY 原封不動
