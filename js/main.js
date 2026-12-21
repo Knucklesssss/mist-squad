@@ -41,7 +41,8 @@ let paused = false; // 別的分頁（或新版本）存過檔：這一頁停下
 try {
   const loaded = loadFromStorage();
   state = loaded.state ?? newState();
-  lastSeen = loaded.state?.savedAt;
+  // 記存檔裡原本的值，不是讀進來以後的：缺 savedAt 的存檔讀進來是 0，跟存檔比會永遠不一樣、一直重新載入
+  lastSeen = loaded.state ? storedSavedAt() : undefined;
   if (loaded.broken) showNotice('存檔讀取失敗，原本的資料已另外備份');
 } catch {
   state = newState();
