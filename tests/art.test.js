@@ -1,5 +1,5 @@
 import { test } from 'node:test';
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { svgErrors } from './helpers.js';
 import { CHAR_ART, MONSTER_ART, ITEM_ART, SCENES, artOf, artUrl, sceneSvg, statesOf, partSvg } from '../js/art/index.js';
@@ -77,4 +77,13 @@ test('8 張立繪都在、格式正確、有寬高，每張 40 KB 以下', () =>
     assert.deepEqual(svgErrors(svg), [], id);
     assert.ok(Buffer.byteLength(svg) < 40 * 1024, `${id} 有 ${Buffer.byteLength(svg)} 位元組`);
   }
+});
+
+test('第一次載入（不含立繪）1 MB 以下', () => {
+  const size = path => {
+    const file = new URL(path, import.meta.url);
+    return statSync(file).isDirectory() ? readdirSync(file).reduce((n, name) => n + size(`${path}/${name}`), 0) : statSync(file).size;
+  };
+  const total = ['../index.html', '../css', '../js'].reduce((n, path) => n + size(path), 0);
+  assert.ok(total > 100_000 && total < 1024 * 1024, `${total} 位元組`);
 });

@@ -105,7 +105,7 @@ async function drawCard(state) {
 function download(blob) {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = 'pixel-idle.png';
+  a.download = '驅霧小隊.png';
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
   return 'downloaded';

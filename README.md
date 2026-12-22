@@ -1,6 +1,6 @@
-# 像素放置（暫名）
+# 驅霧小隊（暫名）
 
-像素風、Q 版角色的放置點擊小遊戲。點怪物、升級、招募夥伴組隊，從叢林一路打到天空；打到第 50 關可以回據點，換永久加成再出發。
+日系二次元風、Q 版角色的放置點擊小遊戲。點怪物、升級、招募夥伴組隊，從叢林一路打到天空；打到第 50 關可以回據點，換永久加成再出發。
 
 純網頁，不用安裝、不用建置，手機和電腦的瀏覽器都能玩（支援 iOS 16 以上的 Safari）。
 
@@ -25,7 +25,7 @@ node tools/serve.js
 
 然後打開 http://localhost:8080 。網址加上 `?debug=1` 可以在 console 用 `game.state` 改數值測試。
 
-`tools/sprites.html`（同一個伺服器底下的 http://localhost:8080/tools/sprites.html）可以看全部的像素圖。
+看圖頁：http://localhost:8080/tools/art.html?set=chars 一次看全部角色，`set` 也可以是 `monsters`、`items`、`scenes`、`portraits`；`?id=felis&h=400` 放大看一張。
 
 ## 測試
 
@@ -38,14 +38,15 @@ node tools/simulate.js --check
 
 ## 立繪
 
-角色立繪放在 `assets/portraits/`，規格見那裡的 [README](assets/portraits/README.md)。還沒有立繪的角色，角色頁會顯示剪影。
+角色立繪放在 `assets/portraits/`，想換掉某一張，規格見那裡的 [README](assets/portraits/README.md)。檔案不見時，角色頁會顯示剪影。
 
 ## 檔案
 
 - `index.html`、`css/`、`js/`：遊戲本體（ES modules，直接給瀏覽器讀）
 - `js/formulas.js`：所有可以調整的數值都在這裡的 `K`
+- `js/art/`：Q 版角色、怪物、小圖、背景，每隻一個檔案（SVG）
 - `tests/`：`node --test` 的測試
-- `tools/`：本機伺服器、節奏模擬、像素圖預覽
+- `tools/`：本機伺服器、節奏模擬、看圖頁
 - `docs/superpowers/`：設計文件和實作計畫
 
 ## 授權
@@ -53,4 +54,4 @@ node tools/simulate.js --check
 - 程式碼：MIT，見 [LICENSE](LICENSE)
 - 角色立繪：待定（由作者決定）
 
-角色、名稱、劇情、像素圖和音效都是原創。
+角色、名稱、劇情、圖和音效都是原創。
