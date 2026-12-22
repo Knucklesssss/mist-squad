@@ -2,8 +2,7 @@
 import { MON_DEFS, GOLD, lin, linU, rad, tube, mirror, monsterFace } from './kit.js';
 
 const LINE = '#171b4c';
-const f = monsterFace({ x: [148, 292], y: 236, r: 22, mouth: [220, 600, 0], line: '#12153c' });
-const noMouth = s => s.replace(/<path d="M220 600[^>]*>/, '').replace(/<ellipse cx="220" cy="600"[^>]*>/, '');
+const f = monsterFace({ x: [148, 292], y: 236, r: 22, line: '#12153c' });
 const BODY = 'M220 128C122 128 54 190 54 278C54 362 122 414 220 414C318 414 386 362 386 278C386 190 318 128 220 128Z';
 const zig = (y0, len, n, up) => Array.from({ length: n }, (_, i) => {
   const w = 208 / n;
@@ -33,7 +32,7 @@ export const lanterna = {
   parts: [
     { pivot: [84, 284], sway: [10, 1.4], svg: fin },
     { pivot: [356, 284], sway: [-10, 1.4], svg: mirror(fin, 220) },
-    { svg: { dark: body(noMouth(f.dark), mouth), calm: body(noMouth(f.calm), mouth), hurt: body(noMouth(f.hurt), small) } },
+    { svg: { dark: body(f.dark, mouth), calm: body(f.calm, mouth), hurt: body(f.hurt, small) } },
     { svg: `${tube('M220 140C214 78 252 30 302 34C328 36 342 52 342 72', 11, '#5f73d8', LINE, 5)}<path d="M226 120C226 80 256 44 298 41" stroke="#b9c8ff" stroke-width="4" fill="none"/><path d="M198 136C206 124 234 124 242 136C238 148 202 148 198 136Z" fill="#5f73d8" stroke="${LINE}" stroke-width="5"/>` },
     {
       pivot: [342, 74],

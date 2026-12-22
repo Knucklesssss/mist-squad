@@ -1,6 +1,6 @@
 // 戰鬥區（§7、§8、§14）：高度固定當成 150 格，寬度跟著畫面比例走；canvas 是 CSS 大小的 2 倍。
 // 角色和怪物由 figure.js 畫；這裡管位置、霧、血條、數字和特效。import 時不碰 DOM（測試會 import）。
-import { drawFigure, figure, raster } from './figure.js';
+import { blinking, drawFigure, figure, raster } from './figure.js';
 import { artOf, sceneSvg } from '../art/index.js';
 import { star } from '../art/kit.js';
 import { REGIONS, regionAt, monsterInfo } from '../data/regions.js';
@@ -263,7 +263,7 @@ export function createBattleView(canvas) {
       if (fever) puff('#ff4fa0', x, TEAM_Y - 24, 25, 28, 0.5);
       drawFigure(ctx, id, {
         x, y: TEAM_Y - lift, h: TEAM_H, px: TEAM_H * s, t: mine, act,
-        state: fever ? 'fever' : mine % 4.4 > 4.2 ? 'shut' : 'open',
+        state: fever ? 'fever' : blinking(mine) ? 'shut' : 'open',
       });
     });
   }

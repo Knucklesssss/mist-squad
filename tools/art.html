@@ -18,7 +18,7 @@
 <script type="module">
   // 網址參數：?id=felis 只看一隻（h 改大小、box=x,y,w,h 放大局部）；?set=chars、monsters、items、scenes、portraits；light=1 淺色底
   import { CHAR_ART, MONSTER_ART, ITEM_ART, SCENES, artOf, artUrl, sceneSvg, toUrl, wholeSvg, statesOf } from '../js/art/index.js';
-  import { drawFigure } from '../js/render/figure.js';
+  import { blinking, drawFigure } from '../js/render/figure.js';
 
   const q = new URLSearchParams(location.search);
   const out = document.getElementById('out');
@@ -57,7 +57,7 @@
     const box = q.get('box')?.split(',').map(Number);
     const r = row(id);
     for (const state of box || q.get('state') ? [q.get('state') ?? undefined] : allStates(id)) r.append(pic(toUrl(wholeSvg(artOf(id), { state, box })), h, state));
-    if (!box) r.append(stage(id, 120), stage(id, 240));
+    if (!box) r.append(stage(id, 240));
   } else {
     const set = q.get('set') ?? 'all';
     const h = Number(q.get('h')) || 150;
@@ -90,7 +90,7 @@
       ctx.clearRect(0, 0, c.width, c.height);
       drawFigure(ctx, id, {
         x: c.width / 2, y, h, px: h, t, act: beat * 7, hit: beat * 5,
-        state: monster ? (beat < 0.12 ? 'hurt' : 'dark') : t % 4.4 > 4.2 ? 'shut' : 'open', ...opts,
+        state: monster ? (beat < 0.12 ? 'hurt' : 'dark') : blinking(t) ? 'shut' : 'open', ...opts,
       });
     }
   }

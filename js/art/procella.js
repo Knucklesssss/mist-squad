@@ -2,8 +2,7 @@
 import { MON_DEFS, GOLD, lin, linU, rad, mirror, puffs, at, monsterFace } from './kit.js';
 
 const LINE = '#232c6b';
-const f = monsterFace({ x: [172, 268], y: 196, r: 21, mouth: [220, 600, 0], line: '#1c2458' });
-const noMouth = s => s.replace(/<path d="M220 600[^>]*>/, '').replace(/<ellipse cx="220" cy="600"[^>]*>/, '');
+const f = monsterFace({ x: [172, 268], y: 196, r: 21, line: '#1c2458' });
 const BODY = 'M220 104C152 104 122 156 120 232C118 318 156 380 220 384C284 380 322 318 320 232C318 156 288 104 220 104Z';
 const wing = `<path d="M150 196C112 138 58 112 8 120C-2 136 6 152 20 160C4 166 0 184 12 196C2 206 6 224 22 230C18 246 32 260 52 256C58 278 84 288 108 276C128 284 146 274 154 254Z" fill="url(#wing)" stroke="${LINE}" stroke-width="5.5"/><path d="M20 160C52 156 82 164 106 182M12 196C46 190 78 196 104 210M22 230C54 220 82 222 108 232M52 256C74 246 94 244 116 250" stroke="#4a5cc0" stroke-width="5" fill="none"/><path d="M28 130C66 130 104 152 134 192" stroke="#cfe0ff" stroke-width="8" fill="none" opacity=".8"/>`;
 const shirt = `<path d="M-16 -16L-34 -4L-25 11L-17 6V32H17V6L25 11L34 -4L16 -16C10 -9 -10 -9 -16 -16Z" fill="#fff" stroke="#5a5f98" stroke-width="4.5"/><path d="M-16 11H16M-16 22H16" stroke="#ff6b7a" stroke-width="5"/><path d="M-4 -30H4V-8H-4Z" fill="#ffcf4d" stroke="#8a5a22" stroke-width="3"/>`;
@@ -28,7 +27,7 @@ export const procella = {
       sway: [3, 1.9],
       svg: `<g fill="url(#wing)" stroke="${LINE}" stroke-width="5"><path d="M178 122C140 104 122 72 128 38C150 58 176 70 196 104Z"/><path d="M262 122C300 104 318 72 312 38C290 58 264 70 244 104Z"/><path d="M192 116C176 78 188 40 216 14C222 48 238 74 236 116Z"/></g><path d="M206 98C200 74 204 52 212 38M150 84C142 74 138 64 136 56M290 84C298 74 302 64 304 56" stroke="#cfe0ff" stroke-width="5" fill="none" opacity=".85"/>`,
     },
-    { svg: { dark: body(noMouth(f.dark), false), calm: body(noMouth(f.calm), false), hurt: body(noMouth(f.hurt), true) } },
+    { svg: { dark: body(f.dark, false), calm: body(f.calm, false), hurt: body(f.hurt, true) } },
     {
       svg: `${puffs([[112, 402, 26], [156, 402, 30], [204, 406, 32], [252, 406, 32], [300, 400, 28], [338, 408, 20], [78, 410, 18]], 'url(#storm)', '#38356f')}<path d="M136 396C146 388 160 386 170 390M232 398C244 390 258 390 266 396M94 404C100 398 108 396 116 398" stroke="#e6e4ff" stroke-width="5" fill="none" opacity=".8"/>${[190, 250].map(x => `<path d="M-18 8C-20 -6 -9 -10 -7 0C-7 -14 7 -14 7 0C9 -10 20 -6 18 8C12 15 -12 15 -18 8Z" transform="translate(${x} 388)" fill="url(#gold)" stroke="#8a4f22" stroke-width="4.5"/>`).join('')}
 <g fill="#ffe45c" stroke="#b5702a" stroke-width="4"><path d="M122 414L104 436H116L110 456L132 428H120L128 414Z" transform="translate(0 -20)"/><path d="M318 412L300 434H312L306 454L328 426H316L324 412Z" transform="translate(0 -20)"/></g>`,

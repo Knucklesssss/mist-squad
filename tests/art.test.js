@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { svgErrors } from './helpers.js';
-import { CHAR_ART, MONSTER_ART, artOf, artUrl, statesOf, partSvg } from '../js/art/index.js';
+import { CHAR_ART, MONSTER_ART, ITEM_ART, SCENES, artOf, artUrl, sceneSvg, statesOf, partSvg } from '../js/art/index.js';
 import { CHARACTERS } from '../js/data/characters.js';
 import { REGIONS } from '../js/data/regions.js';
 
@@ -58,4 +58,11 @@ test('每個地區的怪物和 Boss 都有圖；只有 Boss 用大框', () => {
   assert.deepEqual(Object.keys(MONSTER_ART).sort(), [...small, ...bosses].sort());
   for (const id of small) assert.deepEqual(MONSTER_ART[id].box, [0, 0, 300, 300], id);
   for (const id of bosses) assert.deepEqual(MONSTER_ART[id].box, [0, 0, 440, 440], id);
+});
+
+test('每個地區都有背景和寶物；另外有王冠和點擊的圖示', () => {
+  assert.deepEqual(Object.keys(SCENES), REGIONS.map(r => r.id));
+  for (const id of Object.keys(SCENES)) assert.deepEqual(svgErrors(sceneSvg(id)), [], id);
+  for (const id of ['crown', 'spark', ...REGIONS.map(r => r.treasure)]) assert.deepEqual(svgErrors(decode(artUrl(id))), [], id);
+  assert.equal(Object.keys(ITEM_ART).length, 6);
 });

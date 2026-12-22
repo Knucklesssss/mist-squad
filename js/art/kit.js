@@ -131,21 +131,23 @@ export const MON_DEFS = rad('evil', [[0, '#ff6ad5', 0.75], [1, '#c43cff', 0]], '
 
 // x：左右眼的中心，y：高度，r：眼睛大小，mouth：[中心 x, y, 寬]
 // dark 被黑霧纏住（眼睛發光、生氣），calm 恢復原樣，hurt 被打
-export function monsterFace({ x: [x1, x2], y, r = 13, mouth: [mx, my, mw], line = '#4a3034', cheek = true, fang = false }) {
+export function monsterFace({ x: [x1, x2], y, r = 13, mouth, line = '#4a3034', cheek = true, fang = false }) {
   const each = f => f(x1, 1) + f(x2, -1);
+  const [mx, my, mw] = mouth ?? [0, 0, 0]; // 沒給 mouth＝嘴巴很特別，自己畫
   const h = mw / 2;
+  const lips = svg => (mouth ? svg : '');
   const blush = cheek ? each((x, s) => `<ellipse cx="${x - s * r * 1.7}" cy="${y + r * 1.35}" rx="${r * 1.5}" ry="${r}" fill="url(#blush)"/>`) : '';
   return {
     dark: blush + each((x, s) => `<circle cx="${x}" cy="${y}" r="${r * 2.3}" fill="url(#evil)"/><ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.25}" fill="#2b1038"/>`
         + `<ellipse cx="${x}" cy="${y + r * 0.2}" rx="${r * 0.66}" ry="${r * 0.86}" fill="#ff4fc3"/><ellipse cx="${x}" cy="${y + r * 0.35}" rx="${r * 0.34}" ry="${r * 0.5}" fill="#ffe0f8"/>`
         + `<path d="M${x - s * r * 1.5} ${y - r * 1.75}L${x + s * r * 1.1} ${y - r * 0.95}" stroke="${line}" stroke-width="${r * 0.46}" fill="none"/>`)
-      + `<path d="M${mx - h} ${my + h * 0.5}C${mx - h * 0.5} ${my - h * 0.4} ${mx + h * 0.5} ${my - h * 0.4} ${mx + h} ${my + h * 0.5}" stroke="${line}" stroke-width="4" fill="none"/>`
+      + lips(`<path d="M${mx - h} ${my + h * 0.5}C${mx - h * 0.5} ${my - h * 0.4} ${mx + h * 0.5} ${my - h * 0.4} ${mx + h} ${my + h * 0.5}" stroke="${line}" stroke-width="4" fill="none"/>`)
       + (fang ? `<path d="M${mx - h * 0.6} ${my + 1}l${h * 0.22} ${h * 0.6}l${h * 0.24} ${-h * 0.7}Z" fill="#fff" stroke="${line}" stroke-width="2"/>` : ''),
     calm: blush + each(x => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${r * 1.28}" fill="#2a2430"/><ellipse cx="${x}" cy="${y + r * 0.72}" rx="${r * 0.6}" ry="${r * 0.4}" fill="#8a6fa8"/>`
         + `<ellipse cx="${x - r * 0.35}" cy="${y - r * 0.5}" rx="${r * 0.42}" ry="${r * 0.5}" fill="#fff"/><circle cx="${x + r * 0.4}" cy="${y + r * 0.45}" r="${r * 0.2}" fill="#fff"/>`)
-      + `<path d="M${mx - h} ${my}C${mx - h * 0.7} ${my + h * 0.8} ${mx - h * 0.15} ${my + h * 0.8} ${mx} ${my + h * 0.1}C${mx + h * 0.15} ${my + h * 0.8} ${mx + h * 0.7} ${my + h * 0.8} ${mx + h} ${my}" stroke="${line}" stroke-width="4" fill="none"/>`,
+      + lips(`<path d="M${mx - h} ${my}C${mx - h * 0.7} ${my + h * 0.8} ${mx - h * 0.15} ${my + h * 0.8} ${mx} ${my + h * 0.1}C${mx + h * 0.15} ${my + h * 0.8} ${mx + h * 0.7} ${my + h * 0.8} ${mx + h} ${my}" stroke="${line}" stroke-width="4" fill="none"/>`),
     hurt: blush + each((x, s) => `<path d="M${x - s * r} ${y - r * 0.8}L${x + s * r * 0.8} ${y}L${x - s * r} ${y + r * 0.8}" stroke="${line}" stroke-width="${r * 0.42}" fill="none"/>`)
-      + `<ellipse cx="${mx}" cy="${my + h * 0.3}" rx="${h * 0.55}" ry="${h * 0.7}" fill="#a8354a" stroke="${line}" stroke-width="3.5"/>`,
+      + lips(`<ellipse cx="${mx}" cy="${my + h * 0.3}" rx="${h * 0.55}" ry="${h * 0.7}" fill="#a8354a" stroke="${line}" stroke-width="3.5"/>`),
   };
 }
 
