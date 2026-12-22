@@ -33,7 +33,7 @@ export function newState(now = Date.now()) {
     charge: {}, fever: 0, pity: 0, research: {},
     firstClears: [], seen: [], prestiges: 0,
     tutorial: { shown: [], skipped: false },
-    settings: { sound: true, reducedMotion: null },
+    settings: { sound: true, music: true, reducedMotion: null },
     rt: newRuntime(),
   };
 }
@@ -117,6 +117,7 @@ export function deserialize(json) {
   const set = isObj(s.settings) ? s.settings : {};
   s.settings = {
     sound: set.sound !== false,
+    music: typeof set.music === 'boolean' ? set.music : set.sound !== false, // 舊存檔沒有這項：關掉聲音的人也不會突然有音樂
     reducedMotion: typeof set.reducedMotion === 'boolean' ? set.reducedMotion : null,
   };
   return s;

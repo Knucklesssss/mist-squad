@@ -1,16 +1,18 @@
-// 設定分頁（§14、§16）：音效、減少動態效果、匯出／匯入存檔、重置、關於與授權
+// 設定分頁（§14、§16）：音效、背景音樂、減少動態效果、匯出／匯入存檔、重置、關於與授權
 import { el, button, ask } from './dom.js';
 import { exportSave, importSave, newState, SaveError, BROKEN_KEY } from '../state.js';
-import { setSoundEnabled, unlockAudio } from '../audio.js';
+import { setAudio, unlockAudio } from '../audio.js';
 
 const MOTION = [['跟著系統', null], ['開', true], ['關', false]];
 const RESET_MS = 5000;
+const AUDIO = [['sound', '音效'], ['music', '背景音樂']];
 
 let game = null;
-let soundBox, exportBox, exportMsg, importBox, importMsg, resetBtn;
+let exportBox, exportMsg, importBox, importMsg, resetBtn;
 let resetTimer = 0;
 let shownState = null;
 let showingBroken = false;
+const audioInputs = [];
 const motionInputs = [];
 
 function saveSetting(apply) {
@@ -74,15 +76,19 @@ function section(title, ...children) {
 function mount(root, g) {
   game = g;
 
-  soundBox = el('input');
-  soundBox.type = 'checkbox';
-  soundBox.addEventListener('change', () => {
-    saveSetting(s => (s.sound = soundBox.checked));
-    setSoundEnabled(soundBox.checked);
-    unlockAudio(); // 打開的這一下就是使用者操作，可以直接啟動
+  const audio = AUDIO.map(([key, label]) => {
+    const input = el('input');
+    input.type = 'checkbox';
+    input.addEventListener('change', () => {
+      saveSetting(s => (s[key] = input.checked));
+      setAudio(game.state.settings);
+      unlockAudio(); // 打開的這一下就是使用者操作，可以直接啟動
+    });
+    const row = el('label', 'switch');
+    row.append(input, el('span', '', label));
+    audioInputs.push([key, input]);
+    return row;
   });
-  const sound = el('label', 'switch');
-  sound.append(soundBox, el('span', '', '音效'));
 
   const motion = el('fieldset', 'choices');
   motion.append(el('legend', '', '減少動態效果'));
@@ -135,11 +141,11 @@ function mount(root, g) {
     el('p', '', '驅霧小隊（暫名）：正式名稱還沒決定。'),
     el('p', '', '程式碼：MIT 授權。'),
     el('p', '', '角色立繪：由作者另外說明。'),
-    el('p', '', '角色、怪物、地名、文字和圖都是這個遊戲原創的。'),
+    el('p', '', '角色、怪物、地名、文字、圖和音樂都是這個遊戲原創的。'),
   );
 
   root.append(
-    section('一般', sound, motion),
+    section('一般', ...audio, motion),
     section('匯出存檔', exportBox, exportBtns, exportMsg),
     section('匯入存檔', importBox, importBtns, importMsg),
     section('重置', resetBtn),
@@ -148,7 +154,7 @@ function mount(root, g) {
 }
 
 function update(state) {
-  soundBox.checked = state.settings.sound;
+  for (const [key, input] of audioInputs) input.checked = state.settings[key];
   for (const [value, input] of motionInputs) input.checked = value === state.settings.reducedMotion;
   if (state !== shownState) {
     shownState = state;

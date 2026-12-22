@@ -1,11 +1,21 @@
-// 8-bit 音效（§18）：Web Audio 即時合成（方波、三角波、一小段雜訊），不放音檔。
+// 遊戲的聲音（§18）：什麼事件放什麼聲音、現在該放哪首曲子。聲音怎麼做在 js/sound/。
 // 瀏覽器規定要使用者點過畫面才能發聲，所以 AudioContext 在 unlockAudio()（點擊時）才建立。
+import { CHARACTERS } from './data/characters.js';
+import { createBand } from './sound/band.js';
+import { createPlayer } from './sound/player.js';
+import { createSfx } from './sound/sfx.js';
+import { SONGS, notesAt, stepSec } from './sound/songs.js';
+import { createSynth } from './sound/synth.js';
+
 const TAP_GAP_MS = 50;
-const VOLUME = 0.15;
+const TEAM = new Set(CHARACTERS.map(c => c.id));
 
 let ctx = null;
-let noiseBuf = null;
-let enabled = true;
+let playSfx = null;
+let player = null;
+let soundOn = true;
+let musicOn = true;
+let scale = SONGS.nemora.scale;
 let lastTap = -Infinity;
 
 // 點擊聲每 50 毫秒最多一次，連點才不會疊成噪音
@@ -15,68 +25,78 @@ export function allowTap(now) {
   return true;
 }
 
-export function setSoundEnabled(on) {
-  enabled = on;
+export function setAudio({ sound, music }) {
+  soundOn = sound;
+  musicOn = music;
+}
+
+function start() {
+  ctx = new AudioContext();
+  const synth = createSynth(ctx);
+  const band = createBand(synth);
+  playSfx = createSfx(synth);
+  let song = null;
+  player = createPlayer({
+    now: () => ctx.currentTime,
+    fade: on => synth.music.fade(on ? 1 : 0, on ? 0.02 : 0.15),
+    note(next, step, t) {
+      const sec = stepSec(next);
+      if (next !== song) synth.tempo(sec);
+      song = next;
+      for (const n of notesAt(song, step)) band[n.inst](t + n.late * sec, { ...n, dur: n.len * sec });
+    },
+  });
 }
 
 // 每次點擊、放開、按鍵都呼叫：還沒建立就建立，被暫停了就恢復。
 // 觸控螢幕上瀏覽器只把「放開手指」算成使用者操作，所以 pointerdown 和 pointerup 都要接。
 export function unlockAudio() {
-  if (!enabled || ctx?.state === 'running' || !globalThis.AudioContext) return;
-  ctx ??= new AudioContext();
+  if (!(soundOn || musicOn) || ctx?.state === 'running' || !globalThis.AudioContext) return;
+  if (!ctx) start();
   ctx.resume();
 }
 
-// type：'square' | 'triangle'；f1 → f2 是滑音；at 是延後幾秒
-function tone(type, f1, f2, dur, at = 0, vol = VOLUME) {
-  const t = ctx.currentTime + at;
-  const o = ctx.createOscillator();
-  const g = ctx.createGain();
-  o.type = type;
-  o.frequency.setValueAtTime(f1, t);
-  if (f2 !== f1) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-  g.gain.setValueAtTime(vol, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g).connect(ctx.destination);
-  o.start(t);
-  o.stop(t + dur);
+// 切到背景就停，省電也不吵；回來接著放
+export function sleepAudio(hidden) {
+  if (hidden) ctx?.suspend();
+  else ctx?.resume();
 }
 
-function noise(dur, vol = VOLUME) {
-  if (!noiseBuf) {
-    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.2, ctx.sampleRate);
-    const data = noiseBuf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-  }
-  const t = ctx.currentTime;
-  const s = ctx.createBufferSource();
-  const g = ctx.createGain();
-  s.buffer = noiseBuf;
-  g.gain.setValueAtTime(vol, t);
-  g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  s.connect(g).connect(ctx.destination);
-  s.start(t);
-  s.stop(t + dur);
+// 每一幀呼叫：id 是現在該放的曲子。音效的音階也跟著換，關掉音樂也一樣
+export function playMusic(id) {
+  scale = SONGS[id].scale;
+  if (!ctx) return;
+  player.set(musicOn ? id : null);
+  player.pump();
 }
 
-const arpeggio = (notes, gap, dur, type = 'square') =>
-  notes.forEach((f, i) => tone(type, f, f, dur, i * gap));
-
-const SOUNDS = {
-  tap: () => { noise(0.04, 0.08); tone('square', 520, 260, 0.05, 0, 0.06); },
-  crit: () => { noise(0.08, 0.14); tone('square', 900, 300, 0.1); },
-  gold: () => { tone('square', 988, 988, 0.06, 0, 0.08); tone('square', 1319, 1319, 0.12, 0.06, 0.08); },
-  bossAppear: () => { tone('square', 196, 98, 0.35); tone('square', 185, 92, 0.35, 0.3); },
-  bossDown: () => arpeggio([523, 659, 784, 1047], 0.07, 0.12),
-  pullR: () => tone('triangle', 660, 660, 0.2),
-  pullSR: () => arpeggio([660, 990], 0.08, 0.2, 'triangle'),
-  pullSSR: () => { arpeggio([523, 659, 784, 1047, 1319], 0.07, 0.25, 'triangle'); tone('square', 2093, 2093, 0.4, 0.35, 0.05); },
-  levelUp: () => tone('square', 440, 880, 0.12, 0, 0.08),
-  feverStart: () => { tone('square', 330, 1320, 0.3); noise(0.15, 0.06); },
-};
-
-export function sfx(name) {
-  if (!enabled || ctx?.state !== 'running') return;
+export function sfx(name, quiet) {
+  if (!soundOn || ctx?.state !== 'running') return;
   if (name === 'tap' && !allowTap(performance.now())) return;
-  SOUNDS[name]();
+  playSfx(name, scale, quiet);
+}
+
+// 一幀裡的事件要放哪些聲音：[[名字, 是不是小聲版], ...]，同一種只放一次。
+// 隊員每秒同時出手，全部出聲太吵：一次只有一位小聲出聲，大家輪流；放技能才大聲
+export function createCues() {
+  let turn = 0;
+  return events => {
+    const cues = new Map();
+    const hits = [];
+    for (const e of events) {
+      if (e.t === 'hit' && e.src === 'tap') cues.set(e.crit ? 'crit' : 'tap', false);
+      else if (e.t === 'hit' && TEAM.has(e.src)) hits.push(e.src);
+      else if (e.t === 'skill') cues.set(e.id, false);
+      else if (e.t === 'kill') cues.set(e.kind === 'normal' ? 'gold' : 'bossDown', false);
+      else if (e.t === 'loot') cues.set('gold', false);
+      else if (e.t === 'spawn' && e.kind !== 'normal') cues.set('bossAppear', false);
+      else if (e.t === 'fever' && e.on) cues.set('feverStart', false);
+    }
+    if (cues.has('crit')) cues.delete('tap');
+    if (hits.length) {
+      const id = hits[turn++ % hits.length];
+      if (!cues.has(id)) cues.set(id, true);
+    }
+    return [...cues];
+  };
 }

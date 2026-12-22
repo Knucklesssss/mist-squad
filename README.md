@@ -13,7 +13,7 @@
 - **地區**：涅莫拉（叢林）、瑟魯沙（沙漠）、布托斯（海底）、夏瑪因（天空），每 25 關一個，最後有大 Boss；過了第 100 關是更深的版本
 - **回據點**：最高關卡到 50 以後可以轉生，換到觀測錄買永久研究
 - **離線收益**：離開時照掛機收益的 50% 累積霧晶，最多 8 小時
-- **其他**：圖鑑、存檔匯出匯入、8-bit 音效、炫耀卡（隊伍分頁右上角，複製圖片貼到 Discord）
+- **其他**：圖鑑、存檔匯出匯入、背景音樂和音效、炫耀卡（隊伍分頁右上角，複製圖片貼到 Discord）
 
 ## 在本機玩
 
@@ -26,6 +26,8 @@ node tools/serve.js
 然後打開 http://localhost:8080 。網址加上 `?debug=1` 可以在 console 用 `game.state` 改數值測試。
 
 看圖頁：http://localhost:8080/tools/art.html?set=chars 一次看全部角色，`set` 也可以是 `monsters`、`items`、`scenes`、`portraits`；`?id=felis&h=400` 放大看一張。
+
+試聽頁：http://localhost:8080/tools/sound.html 可以聽全部的曲子和音效，不用打到那個地區。
 
 ## 測試
 
@@ -45,8 +47,9 @@ node tools/simulate.js --check
 - `index.html`、`css/`、`js/`：遊戲本體（ES modules，直接給瀏覽器讀）
 - `js/formulas.js`：所有可以調整的數值都在這裡的 `K`
 - `js/art/`：Q 版角色、怪物、小圖、背景，每隻一個檔案（SVG）
+- `js/sound/`：即時合成的音樂和音效，沒有音檔；五首曲子的譜在 `songs.js`
 - `tests/`：`node --test` 的測試
-- `tools/`：本機伺服器、節奏模擬、看圖頁
+- `tools/`：本機伺服器、節奏模擬、看圖頁、試聽頁
 - `docs/superpowers/`：設計文件和實作計畫
 
 ## 授權
@@ -54,4 +57,4 @@ node tools/simulate.js --check
 - 程式碼：MIT，見 [LICENSE](LICENSE)
 - 角色立繪：待定（由作者決定）
 
-角色、名稱、劇情、圖和音效都是原創。
+角色、名稱、劇情、圖、音樂和音效都是原創。

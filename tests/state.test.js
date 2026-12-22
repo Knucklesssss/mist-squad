@@ -107,3 +107,12 @@ test('別的分頁存過檔以後，這一頁不會用舊進度蓋掉', () => {
   assert.equal(loadFromStorage(storage).state.stage, 40);
   assert.equal(saveToStorage(a, storage, 7000), true); // 沒給 expectAt（匯入、重置）就照寫
 });
+
+test('背景音樂預設是開的；舊存檔沒有這個設定時，跟著原本的音效開關', () => {
+  assert.equal(newState(0).settings.music, true);
+  const read = settings => deserialize(JSON.stringify({ ...rawOf(newState(0)), settings })).settings;
+  assert.equal(read({ sound: true }).music, true);
+  assert.equal(read({ sound: false }).music, false); // 關掉聲音的人，更新後不會突然有音樂
+  assert.equal(read({ sound: true, music: false }).music, false);
+  assert.equal(read({ sound: false, music: true }).music, true);
+});

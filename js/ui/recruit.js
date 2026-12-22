@@ -4,6 +4,7 @@ import { portrait } from './team.js';
 import { pull, RATES, PITY } from '../gacha.js';
 import { CHARACTERS, charById } from '../data/characters.js';
 import { sfx } from '../audio.js';
+import { REVEAL } from '../sound/sfx.js';
 
 const RARITY_NAMES = { R: '白色', SR: '藍色', SSR: '金色' };
 
@@ -75,11 +76,12 @@ function doPull(count) {
   sfx(`pull${best}`);
   game.save(); // 馬上存，重新整理不能重抽
   game.changed();
-  showLamps(results, resultLabels(results, before));
+  showLamps(results, resultLabels(results, before), REVEAL[best]);
   update(game.state);
 }
 
-function showLamps(results, labels) {
+// 燈先暗著升起來，第 lit 秒（鼓聲停、揭曉的那一刻）一起亮出顏色
+function showLamps(results, labels, lit) {
   showing = true;
   const still = reducedMotion(game.state);
   const opener = document.activeElement;
@@ -88,6 +90,7 @@ function showLamps(results, labels) {
   back.setAttribute('aria-modal', 'true');
   back.setAttribute('aria-label', '招募結果');
   const lamps = el('div', `lamps${results.length === 1 ? ' one' : ''}`);
+  lamps.style.setProperty('--lit', `${lit}s`);
   const cards = []; // 等著滑出來的新角色立繪卡
   let card = null;
 

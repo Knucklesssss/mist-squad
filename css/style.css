@@ -340,8 +340,8 @@ html, body {
   font: inherit;
   font-size: 11px;
   cursor: pointer;
-  animation: rise 0.5s ease-out backwards;
-  animation-delay: calc(var(--i) * 80ms);
+  animation: rise 0.45s ease-out backwards;
+  animation-delay: calc(var(--i) * 45ms);
 }
 .lamp-SR { --c: #5aa8ff; }
 .lamp-SSR { --c: #ffd34d; }
@@ -353,8 +353,9 @@ html, body {
   border-radius: 6px 6px 10px 10px;
   background: var(--c);
   box-shadow: 0 0 16px 5px var(--c), inset 0 -6px 0 rgba(0, 0, 0, 0.2);
+  animation: light 0.2s ease-out var(--lit) backwards;
 }
-.lamp-SSR i { animation: shimmer 0.8s ease-in-out infinite alternate; }
+.lamp-SSR i { animation: light 0.2s ease-out var(--lit) backwards, shimmer 0.8s ease-in-out var(--lit) infinite alternate; }
 .lamp.open { cursor: default; }
 .lamp.open img { width: 64px; height: 64px; filter: drop-shadow(0 0 6px var(--c)); animation: hop 0.45s ease-out; }
 .lamp .who { font-weight: 700; }
@@ -400,6 +401,7 @@ html, body {
 .still .lamp, .still .lamp i, .still .lamp.open img, .still .card, .show.still::before, .show.still::after { animation: none; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes light { from { background: #4b4360; box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.2); } }
 @keyframes hop { 40% { transform: translateY(-14px); } }
 @keyframes shimmer { to { box-shadow: 0 0 24px 9px var(--c), inset 0 -6px 0 rgba(0, 0, 0, 0.2); } }
 @keyframes flash { from { opacity: 1; } to { opacity: 0; } }
