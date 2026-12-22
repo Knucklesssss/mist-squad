@@ -80,3 +80,68 @@ export function fakeDocument() {
   };
   return { createElement };
 }
+
+// 假的 AudioContext：不會出聲，只檢查排進去的數字，記下每個聲源什麼時候開始和停止。
+// 真的瀏覽器收到 NaN 會丟錯誤，指數變化到 0 也會，這裡一樣會丟。
+export function fakeAudio() {
+  const nodes = [];
+  const sources = [];
+  const num = (...list) => {
+    for (const x of list) if (!Number.isFinite(x)) throw new TypeError(`不是數字：${x}`);
+  };
+  const param = () => {
+    let value = 0;
+    return {
+      get value() { return value; },
+      set value(v) { num(v); value = v; },
+      setValueAtTime: num,
+      linearRampToValueAtTime: num,
+      exponentialRampToValueAtTime(v, t) {
+        num(v, t);
+        if (v <= 0) throw new RangeError('指數變化的終點要大於 0');
+      },
+      setTargetAtTime: num,
+      cancelScheduledValues: num,
+    };
+  };
+  const node = (...params) => {
+    const out = new Set(); // 接到哪裡去
+    const n = {
+      out,
+      connect(to) { out.add(to); return to; },
+      disconnect() { out.clear(); },
+      ...Object.fromEntries(params.map(p => [p, param()])),
+    };
+    nodes.push(n);
+    return n;
+  };
+  const source = (...params) => {
+    const s = Object.assign(node(...params), {
+      setPeriodicWave() {},
+      start(t, offset = 0) { num(t, offset); s.from = t; },
+      stop(t) { num(t); s.to = t; },
+    });
+    sources.push(s);
+    return s;
+  };
+  return {
+    nodes,
+    sources,
+    currentTime: 0,
+    sampleRate: 8000,
+    destination: node(),
+    createGain: () => node('gain'),
+    createDynamicsCompressor: () => node('threshold', 'ratio', 'attack', 'release', 'knee'),
+    createConvolver: () => node(),
+    createDelay: () => node('delayTime'),
+    createBiquadFilter: () => node('frequency', 'Q', 'gain'),
+    createStereoPanner: () => node('pan'),
+    createOscillator: () => source('frequency', 'detune'),
+    createBufferSource: () => source('playbackRate', 'detune'),
+    createPeriodicWave: () => ({}),
+    createBuffer(channels, length) {
+      const data = Array.from({ length: channels }, () => new Float32Array(length));
+      return { length, getChannelData: ch => data[ch] };
+    },
+  };
+}
