@@ -156,8 +156,8 @@ export function createBattleView(canvas) {
           const reach = p ? p.w * 0.22 : 12;
           bursts.push({ x: mid + (Math.random() - 0.5) * 2 * reach, y: FLOOR - 24 + (Math.random() - 0.5) * 22, r: e.crit || e.src === 'skill' ? 15 : 9, t0: now });
           if (bursts.length > 6) bursts.shift();
+          flashUntil = now + 70; // 隊員的自動攻擊不閃：四個人輪流打，怪物會一直是白的
         }
-        flashUntil = now + 70;
         if (e.crit || e.src === 'skill') shakeUntil = now + 160;
       } else if (e.t === 'kill') {
         leaving.push({ id: e.id, kind: e.kind, t0: now, dir: Math.random() < 0.5 ? -1 : 1 });
