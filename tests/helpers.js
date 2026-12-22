@@ -39,7 +39,7 @@ export function svgErrors(svg) {
   const open = [];
   const ids = new Set();
   const refs = new Set();
-  const rest = svg.replace(/<(\/?)([A-Za-z]+)((?:\s+[\w:-]+="[^"<]*")*)\s*(\/?)>/g, (all, close, tag, attrs, self) => {
+  const rest = svg.replace(/<!--.*?-->/gs, '').replace(/<(\/?)([A-Za-z]+)((?:\s+[\w:-]+="[^"<]*")*)\s*(\/?)>/g, (all, close, tag, attrs, self) => {
     if (close) {
       if (open.pop() !== tag) errors.push(`</${tag}> 對不上`);
       return '';

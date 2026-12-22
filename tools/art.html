@@ -52,7 +52,9 @@
   const allStates = id => [...new Set(artOf(id).parts.flatMap(statesOf))];
 
   const id = q.get('id');
-  if (id) {
+  const portrait = q.get('portrait');
+  if (portrait) row(portrait).append(pic(`../assets/portraits/${portrait}.svg`, Number(q.get('h')) || 900));
+  else if (id) {
     const h = Number(q.get('h')) || 560;
     const box = q.get('box')?.split(',').map(Number);
     const r = row(id);

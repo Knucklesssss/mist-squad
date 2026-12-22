@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { existsSync, readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { svgErrors } from './helpers.js';
 import { CHAR_ART, MONSTER_ART, ITEM_ART, SCENES, artOf, artUrl, sceneSvg, statesOf, partSvg } from '../js/art/index.js';
@@ -65,4 +66,15 @@ test('每個地區都有背景和寶物；另外有王冠和點擊的圖示', ()
   for (const id of Object.keys(SCENES)) assert.deepEqual(svgErrors(sceneSvg(id)), [], id);
   for (const id of ['crown', 'spark', ...REGIONS.map(r => r.treasure)]) assert.deepEqual(svgErrors(decode(artUrl(id))), [], id);
   assert.equal(Object.keys(ITEM_ART).length, 6);
+});
+
+test('8 張立繪都在、格式正確、有寬高，每張 40 KB 以下', () => {
+  for (const { id } of CHARACTERS) {
+    const file = new URL(`../assets/portraits/${id}.svg`, import.meta.url);
+    assert.ok(existsSync(file), `${id} 沒有立繪`);
+    const svg = readFileSync(file, 'utf8');
+    assert.match(svg, /^<svg [^>]*width="800" height="1200"/, id); // Firefox 沒有寬高就畫不進 canvas
+    assert.deepEqual(svgErrors(svg), [], id);
+    assert.ok(Buffer.byteLength(svg) < 40 * 1024, `${id} 有 ${Buffer.byteLength(svg)} 位元組`);
+  }
 });
