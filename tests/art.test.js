@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { svgErrors } from './helpers.js';
 import { CHAR_ART, MONSTER_ART, artOf, artUrl, statesOf, partSvg } from '../js/art/index.js';
+import { CHARACTERS } from '../js/data/characters.js';
+import { REGIONS } from '../js/data/regions.js';
 
 const decode = url => decodeURIComponent(url.slice(url.indexOf(',') + 1));
 const states = art => [...new Set(art.parts.flatMap(statesOf))];
@@ -44,4 +46,8 @@ test('腳底、頭頂、頭像都在框裡', () => {
 test('沒有的圖要丟錯，不能默默畫空白', () => {
   assert.throws(() => artOf('nobody'), /nobody/);
   assert.throws(() => artOf('toString'), /toString/);
+});
+
+test('8 個角色都有圖', () => {
+  assert.deepEqual(Object.keys(CHAR_ART).sort(), CHARACTERS.map(c => c.id).sort());
 });

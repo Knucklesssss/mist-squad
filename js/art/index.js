@@ -1,16 +1,24 @@
 // 圖的名冊，和「部件 → SVG 文件 → 圖片網址」。一隻圖的欄位見 docs/superpowers/plans/2026-12-22-smooth-art.md 的任務 1
 import { felis } from './felis.js';
+import { sagitta } from './sagitta.js';
+import { saltatrix } from './saltatrix.js';
+import { aster } from './aster.js';
+import { pelagos } from './pelagos.js';
+import { lamna } from './lamna.js';
+import { kanaf } from './kanaf.js';
+import { nebula } from './nebula.js';
 import { mossball } from './mossball.js';
 import { ITEM_ART } from './items.js';
 import { SCENES, sceneSvg } from './scenes.js';
 
 export { ITEM_ART, SCENES, sceneSvg };
 
-export const CHAR_ART = { felis };
-export const MONSTER_ART = { mossball };
+export const CHAR_ART = { felis, sagitta, saltatrix, aster, pelagos, lamna, kanaf, nebula };
+export const MONSTER_ART = {
+  mossball,
+};
 
 const ART = { ...CHAR_ART, ...MONSTER_ART, ...ITEM_ART };
-/* TEMP-STUB */ for (const id of ['sagitta', 'saltatrix', 'aster', 'pelagos', 'lamna', 'kanaf', 'nebula']) ART[id] ??= felis;
 /* TEMP-STUB */ for (const id of ['vinemouse', 'fogfly', 'dryas', 'cactball', 'dunelizard', 'bonefox', 'bashmu', 'puffer', 'inkling', 'jellylamp', 'lanterna', 'cloudsheep', 'chimebird', 'sparkball', 'procella']) ART[id] ??= mossball;
 
 export function artOf(id) {
