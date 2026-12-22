@@ -1,5 +1,9 @@
 # 驅霧小隊（暫名）
 
+**[開始玩](https://knucklesssss.github.io/mist-squad/)**
+
+![叢林、沙漠、海底、天空四個地區，各站著一位 Q 版角色](preview.jpg)
+
 日系二次元風、Q 版角色的放置點擊小遊戲。點怪物、升級、招募夥伴組隊，從叢林一路打到天空；打到第 50 關可以回據點，換永久加成再出發。
 
 純網頁，不用安裝、不用建置，手機和電腦的瀏覽器都能玩（支援 iOS 16 以上的 Safari）。
@@ -28,6 +32,10 @@ node tools/serve.js
 看圖頁：http://localhost:8080/tools/art.html?set=chars 一次看全部角色，`set` 也可以是 `monsters`、`items`、`scenes`、`portraits`；`?id=felis&h=400` 放大看一張。
 
 試聽頁：http://localhost:8080/tools/sound.html 可以聽全部的曲子和音效，不用打到那個地區。
+
+## 上線
+
+網頁放在 GitHub Pages，`main` 推上 GitHub 之後過一兩分鐘就會自動更新。
 
 ## 測試
 
