@@ -52,6 +52,7 @@ export function createHud(root, actions) {
     const ring = el('span', 'ring');
     const avatar = el('img');
     avatar.alt = '';
+    avatar.draggable = false;
     ring.append(avatar);
     const name = el('span', 'name');
     btn.append(ring, name);

@@ -46,7 +46,7 @@ test('研究的目前效果', async () => {
   assert.equal(researchEffect(researchById('autocast'), 0), '還沒開啟');
 });
 
-test('立繪：背景是所屬地區；檔案不見了就換成剪影，之後不再重試', t => {
+test('立繪：背景是所屬地區；載入失敗就換成剪影，下次打開再試一次', t => {
   globalThis.document = fakeDocument();
   t.after(() => delete globalThis.document);
   const box = portrait('felis');
@@ -57,8 +57,8 @@ test('立繪：背景是所屬地區；檔案不見了就換成剪影，之後�
   img.fire('error');
   assert.equal(box.children.length, 1);
   assert.match(box.children[0].src, /^data:image\/svg/);
-  assert.equal(box.children[0].alt, '立繪準備中');
-  assert.match(portrait('felis').children[0].src, /^data:image\/svg/);
+  assert.equal(box.children[0].alt, '立繪載入失敗');
+  assert.equal(portrait('felis').children[0].src, 'assets/portraits/felis.svg'); // 可能只是網路斷了一下
 });
 
 test('有圖的分頁都畫得出來：新存檔、全部角色和怪物都有的存檔', async t => {

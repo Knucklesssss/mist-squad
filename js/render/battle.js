@@ -135,8 +135,8 @@ export function createBattleView(canvas) {
       if (e.t === 'spawn') {
         spawnAt = now;
         hitAt = -1e9;
-        if (e.kind === 'boss') pop(now, `地區大 Boss：${monsterInfo(e.id).name}`, mid, 30, '#ffd34d', 10, 1600, 0);
-        else if (e.kind === 'elite') pop(now, '菁英出現！', mid, 30, '#ffd34d', 10, 1200, 0);
+        if (e.kind === 'boss') pop(now, `地區大 Boss：${monsterInfo(e.id).name}`, mid, 37, '#ffd34d', 10, 1600, 0); // 在地區名下面，才不會疊在一起
+        else if (e.kind === 'elite') pop(now, '菁英出現！', mid, 37, '#ffd34d', 10, 1200, 0);
       } else if (e.t === 'hit') {
         const x = mid + (Math.random() - 0.5) * 30;
         const y = (p ? p.top : 60) + 2 + Math.random() * 8;

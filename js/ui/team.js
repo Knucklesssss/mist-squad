@@ -76,7 +76,6 @@ export const teamPanel = { mount, update };
 
 // 角色頁 ------------------------------------------------------------
 
-const noPortrait = new Set(); // 立繪載入失敗過的角色，這次遊戲不再重試
 let sheet = null;
 
 function closeCharPage() {
@@ -91,20 +90,12 @@ function closeCharPage() {
 export function portrait(id) {
   const box = el('div', 'portrait');
   box.style.backgroundImage = `url("${toUrl(sceneSvg(charById(id).region))}")`;
-  const silhouette = () => {
-    const img = artImg(id, SHADOW, 'silhouette');
-    img.alt = '立繪準備中';
-    box.replaceChildren(img);
-  };
-  if (noPortrait.has(id)) {
-    silhouette();
-    return box;
-  }
   const img = el('img');
   img.alt = `${charById(id).name}的立繪`;
   img.addEventListener('error', () => {
-    noPortrait.add(id);
-    silhouette();
+    const shadow = artImg(id, SHADOW, 'silhouette');
+    shadow.alt = '立繪載入失敗';
+    box.replaceChildren(shadow);
   }, { once: true });
   img.src = `assets/portraits/${id}.svg`; // 打開角色頁才載入
   box.append(img);
