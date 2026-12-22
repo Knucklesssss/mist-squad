@@ -1,160 +1,46 @@
-// 戰鬥區（§7、§8、§14）：先畫進 180×150 的低解析度 canvas，再用 pickScale 的整數倍、關掉平滑放大；
-// 傷害數字和文字放大以後才畫，用系統字型才不會有鋸齒。import 時不碰 DOM（測試會 import）。
-import { getFrame, spritePixels } from './sprites.js';
-import { MONSTER_ART } from './art-monsters.js';
-import { regionAt, monsterInfo } from '../data/regions.js';
+// 戰鬥區（§7、§8、§14）：高度固定當成 150 格，寬度跟著畫面比例走；canvas 是 CSS 大小的 2 倍。
+// 角色和怪物由 figure.js 畫；這裡管位置、霧、血條、數字和特效。import 時不碰 DOM（測試會 import）。
+import { drawFigure, figure, raster } from './figure.js';
+import { artOf, sceneSvg } from '../art/index.js';
+import { star } from '../art/kit.js';
+import { REGIONS, regionAt, monsterInfo } from '../data/regions.js';
 import { charById } from '../data/characters.js';
 import { formatNumber } from '../format.js';
 
-export const W = 180;
-export const H = 150;
-const MID = W / 2;
-const GROUND = 104; // 地面從這一列開始
-const FLOOR = 102; // 怪物腳底
-const TEAM_Y = 110; // 隊伍的上緣
+const H = 150;
+const RES = 2;
+const FLOOR = 96; // 怪物腳底
+const TEAM_Y = 147; // 隊伍腳底
+const TEAM_H = 54; // 角色的框高
+const MONSTER_H = { normal: 56, elite: 72, boss: 82 };
+const ATTACK_MS = 260;
+const HIT_MS = 340;
+const HOP_MS = 420;
 const FONT = 'system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif';
 
-export const pickScale = (cssWidth, dpr, baseW = W) => Math.max(1, Math.floor((cssWidth * dpr) / baseW));
-
-const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16));
-const mix = (a, b, t) => `#${rgb(a).map((v, i) => Math.round(v + (rgb(b)[i] - v) * t).toString(16).padStart(2, '0')).join('')}`;
-
-// 像素風的實心橢圓：一列一列填，放大後邊緣不會糊
-function disc(g, cx, cy, rx, ry = rx) {
-  const r = Math.max(1, Math.round(ry));
-  for (let dy = -r; dy <= r; dy++) {
-    const half = Math.floor(rx * Math.sqrt(1 - (dy / r) ** 2));
-    g.fillRect(Math.round(cx - half), Math.round(cy + dy), half * 2 + 1, 1);
-  }
+// 填滿寬度；矮的螢幕（例如 375×667）最多佔 40% 高度，留位置給分頁。w 是換算成格子的寬度
+export function layout(cssWidth, viewHeight) {
+  const height = Math.round(Math.min(cssWidth / 1.2, viewHeight * 0.4));
+  return { width: cssWidth, height, w: (cssWidth / height) * H };
 }
 
-// 地區背景（§6、§7）：配色都從 REGIONS 的三個顏色算出來；色帶、遠景剪影、重複的地面小圖塊
-const SCENES = {
-  nemora: ([a, b, c]) => ({ sky: [mix(a, '#000000', 0.5), mix(a, b, 0.45)], far: mix(a, '#000000', 0.3), shape: 'trees', ground: a, tile: mix(a, b, 0.4), dot: c }),
-  serusha: ([a, b, c]) => ({ sky: [mix(a, c, 0.45), mix(b, a, 0.3)], far: mix(a, c, 0.25), shape: 'dunes', ground: b, tile: mix(b, c, 0.25), dot: mix(b, '#ffffff', 0.6) }),
-  bythos: ([a, b, c]) => ({ sky: [mix(a, '#000000', 0.45), b], far: mix(a, '#000000', 0.25), shape: 'weeds', ground: mix(a, b, 0.4), tile: mix(b, c, 0.15), dot: c }),
-  shamayim: ([a, b, c]) => ({ sky: [mix(a, '#000000', 0.2), mix(a, b, 0.5)], far: b, shape: 'clouds', ground: mix(b, a, 0.12), tile: mix(b, a, 0.35), dot: c }),
+// 怪物的位置：腳底中央 (x, y)、框高 h、頭頂 (headX, top)、寬 w
+export function place(id, kind, mid) {
+  const art = artOf(id);
+  const [bx, , bw, bh] = art.box;
+  const h = MONSTER_H[kind];
+  const k = h / bh;
+  const y = FLOOR - (art.fly ?? 0) * k;
+  return { x: mid, y, h, w: bw * k, headX: mid + (art.top[0] - bx - bw / 2) * k, top: y - (art.foot - art.top[1]) * k };
+}
+
+// 每個地區飄在空中的小東西：[顏色, 每秒橫移, 每秒直移, 大小]（格）
+const MOTES = {
+  nemora: ['#eaff9a', -3, -2, 0.9],
+  serusha: ['#ffe9b8', 16, -1, 0.7],
+  bythos: ['#c4f6ff', 1, -9, 1.2],
+  shamayim: ['#ffffff', -8, 3, 1],
 };
-
-function paintScene(g, region, deep) {
-  const sc = SCENES[region.id](region.colors);
-  const bh = GROUND / 8;
-  for (let i = 0; i < 8; i++) {
-    g.fillStyle = mix(sc.sky[0], sc.sky[1], i / 7);
-    g.fillRect(0, Math.floor(i * bh), W, Math.ceil(bh));
-  }
-  let seed = 11;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  g.fillStyle = sc.dot;
-  for (let i = 0; i < 26; i++) g.fillRect(Math.floor(rnd() * W), Math.floor(rnd() * (GROUND - 24)), 1, 1);
-  g.fillStyle = sc.far;
-  if (sc.shape === 'trees') {
-    for (let x = 0; x < W + 16; x += 18) {
-      const h = 14 + ((x * 7) % 13);
-      g.fillRect(x - 1, GROUND - h, 3, h);
-      disc(g, x, GROUND - h - 4, 9, 7);
-    }
-  } else if (sc.shape === 'dunes') {
-    for (let x = 0; x < W; x++) {
-      const y = Math.round(84 + 6 * Math.sin(x / 19) + 3 * Math.sin(x / 7 + 1));
-      g.fillRect(x, y, 1, GROUND - y);
-    }
-  } else if (sc.shape === 'weeds') {
-    for (let x = 4; x < W; x += 15) {
-      for (let y = GROUND; y > 58 + ((x * 5) % 24); y--) g.fillRect(x + Math.round(2 * Math.sin(y / 5 + x)), y, 3, 1);
-    }
-  } else {
-    for (let x = 0; x < W + 20; x += 24) {
-      disc(g, x, 92, 12, 7);
-      disc(g, x + 12, 96, 10, 6);
-    }
-  }
-  g.fillStyle = sc.ground;
-  g.fillRect(0, GROUND, W, H - GROUND);
-  g.fillStyle = sc.tile;
-  for (let y = GROUND + 2; y < H; y += 8) {
-    for (let x = (y >> 3) % 2 ? 4 : 0; x < W; x += 8) {
-      g.fillRect(x + 1, y + 1, 2, 1);
-      g.fillRect(x + 5, y + 4, 1, 1);
-    }
-  }
-  g.fillStyle = mix(sc.ground, '#000000', 0.4);
-  g.fillRect(0, GROUND, W, 1);
-  if (deep) {
-    g.fillStyle = 'rgba(12, 4, 28, 0.42)';
-    g.fillRect(0, 0, W, H);
-  }
-}
-
-// 每隻怪的上下緣，和眼睛反光的位置（四周有 2 格以上描邊的白點），用來放王冠、血條和發光的眼睛
-const infoCache = new Map();
-function info(id) {
-  if (!infoCache.has(id)) {
-    const rows = spritePixels(MONSTER_ART[id]);
-    let top = rows.length;
-    let bottom = 0;
-    const eyes = [];
-    rows.forEach((row, y) => [...row].forEach((ch, x) => {
-      if (ch === '.') return;
-      top = Math.min(top, y);
-      bottom = Math.max(bottom, y);
-      const dark = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) => rows[y + dy]?.[x + dx] === 'k').length;
-      if (ch === 'w' && dark >= 2) eyes.push([x, y]);
-    }));
-    infoCache.set(id, { top, bottom, eyes });
-  }
-  return infoCache.get(id);
-}
-
-// 受擊閃白用的全白版本
-const whiteCache = new Map();
-function whiteOf(id, frame) {
-  const key = `${id}:${frame}`;
-  if (!whiteCache.has(key)) {
-    const src = getFrame(id, frame);
-    const c = document.createElement('canvas');
-    c.width = src.width;
-    c.height = src.height;
-    const x = c.getContext('2d');
-    x.drawImage(src, 0, 0);
-    x.globalCompositeOperation = 'source-in';
-    x.fillStyle = '#ffffff';
-    x.fillRect(0, 0, c.width, c.height);
-    whiteCache.set(key, c);
-  }
-  return whiteCache.get(key);
-}
-
-// 一般怪原尺寸、菁英放大兩倍、Boss 本來就是 64×64；腳底對齊 FLOOR
-function place(id, kind) {
-  const def = MONSTER_ART[id];
-  const s = kind === 'elite' ? 2 : 1;
-  const { top, bottom } = info(id);
-  const x = Math.round(MID - (def.w * s) / 2);
-  const y = FLOOR - (bottom + 1) * s;
-  return { s, x, y, w: def.w * s, h: def.h * s, top: y + top * s };
-}
-
-// 黑霧：後面一層深的、前面一層淡的，慢慢繞著轉
-function mist(g, p, t, front) {
-  const k = p.w / 32;
-  const n = front ? 3 : 6;
-  const body = FLOOR - p.top;
-  g.fillStyle = front ? 'rgba(96, 52, 150, 0.3)' : 'rgba(40, 16, 72, 0.5)';
-  for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + t * (front ? -0.8 : 0.5);
-    const cx = p.x + p.w / 2 + Math.cos(a) * p.w * 0.36;
-    const cy = p.top + body * (front ? 0.75 : 0.5) + Math.sin(a) * body * 0.3;
-    disc(g, cx, cy, (front ? 5 : 8) * k, (front ? 2.5 : 5) * k);
-  }
-}
-
-function glowEyes(g, id, p, t) {
-  g.fillStyle = `rgba(255, 60, 190, ${0.45 + 0.2 * Math.sin(t * 5)})`;
-  for (const [ex, ey] of info(id).eyes) g.fillRect(p.x + (ex - 1) * p.s, p.y + (ey - 1) * p.s, 3 * p.s, 3 * p.s);
-  g.fillStyle = '#ffb0f0';
-  for (const [ex, ey] of info(id).eyes) g.fillRect(p.x + ex * p.s, p.y + ey * p.s, p.s, p.s);
-}
 
 const LOOT_TEXT = {
   gold: e => `霧晶 +${formatNumber(e.amount)}`,
@@ -164,67 +50,97 @@ const LOOT_TEXT = {
 };
 
 export function createBattleView(canvas) {
-  const low = document.createElement('canvas');
-  low.width = W;
-  low.height = H;
-  const g = low.getContext('2d');
   const ctx = canvas.getContext('2d');
   const motionQuery = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const burst = new Path2D(star(0, 0, 1, 0.5, 8, -80));
   const scenes = new Map();
+  const puffs = new Map();
   const texts = [];
+  const bursts = [];
   const leaving = [];
   const anim = {};
-  let s = 1;
+  let w = 180; // 畫面寬幾格
+  let mid = w / 2;
+  let s = 1; // 一格是 canvas 的幾個像素
   let fitted = '';
   let spawnAt = 0;
+  let hitAt = -1e9;
+  let hurtUntil = 0;
   let flashUntil = 0;
   let shakeUntil = 0;
   let regionKey = '';
   let lastTreasure = null;
 
   function fit() {
-    // 矮的螢幕（例如 375×667）戰鬥區最多佔 40% 高度，留位置給分頁
-    const width = Math.min(canvas.parentElement.clientWidth, Math.floor(innerHeight * 0.4 * (W / H)));
-    const dpr = globalThis.devicePixelRatio || 1;
-    if (`${width}:${dpr}` === fitted) return;
-    fitted = `${width}:${dpr}`;
-    s = pickScale(width, dpr);
-    canvas.width = W * s;
-    canvas.height = H * s;
-    canvas.style.width = `${(W * s) / dpr}px`;
-    canvas.style.height = `${(H * s) / dpr}px`;
+    const l = layout(canvas.parentElement.clientWidth, innerHeight);
+    if (!l.width || `${l.width}:${l.height}` === fitted) return;
+    fitted = `${l.width}:${l.height}`;
+    w = l.w;
+    mid = w / 2;
+    canvas.width = Math.round(l.width * RES);
+    canvas.height = l.height * RES;
+    canvas.style.width = `${l.width}px`;
+    canvas.style.height = `${l.height}px`;
+    s = canvas.height / H;
   }
 
-  function scene(region, deep) {
-    const key = `${region.id}:${deep}`;
-    if (!scenes.has(key)) {
-      const c = document.createElement('canvas');
-      c.width = W;
-      c.height = H;
-      paintScene(c.getContext('2d'), region, deep);
-      scenes.set(key, c);
+  // 背景：轉好以前先用上一張（或底色）
+  function scene(id) {
+    const size = `${canvas.width}x${canvas.height}`;
+    const have = scenes.get(id);
+    if (have?.size !== size) {
+      scenes.set(id, { size, bitmap: have?.bitmap });
+      raster(sceneSvg(id, canvas.width, canvas.height), canvas.width, canvas.height).then(
+        bitmap => scenes.get(id).size === size && scenes.set(id, { size, bitmap }),
+        () => {},
+      );
     }
-    return scenes.get(key);
+    return scenes.get(id).bitmap;
   }
+
+  // 柔邊的一團霧，中心在 (x, y)
+  function puff(color, x, y, rx, ry, alpha) {
+    if (!puffs.has(color)) {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+      grad.addColorStop(0, color);
+      grad.addColorStop(0.45, `${color}b0`);
+      grad.addColorStop(1, `${color}00`);
+      g.fillStyle = grad;
+      g.fillRect(0, 0, 64, 64);
+      puffs.set(color, c);
+    }
+    const before = ctx.globalAlpha;
+    ctx.globalAlpha = before * alpha;
+    ctx.drawImage(puffs.get(color), x - rx, y - ry, rx * 2, ry * 2);
+    ctx.globalAlpha = before;
+  }
+
+  const shadow = (x, y, r) => puff('#0a0614', x, y, r, r * 0.24, 0.55);
 
   function pop(now, text, x, y, color, size = 7, dur = 700, rise = 12) {
     texts.push({ text, x, y, color, size, dur, rise, t0: now });
     if (texts.length > 40) texts.shift();
   }
 
-  const teamX = (state, i) => Math.round(MID - (state.team.length * 40 - 8) / 2 + i * 40);
+  const teamX = (state, i) => mid + (i - (state.team.length - 1) / 2) * Math.min(46, (w - 8) / state.team.length);
 
   function handle(state, events, now, still) {
     const m = state.rt.monster;
-    const top = m ? place(m.id, m.kind).top : 60;
+    const p = m && place(m.id, m.kind, mid);
     for (const e of events) {
       if (e.t === 'spawn') {
         spawnAt = now;
-        if (e.kind === 'boss') pop(now, `地區大 Boss：${monsterInfo(e.id).name}`, MID, 30, '#ffd34d', 10, 1600, 0);
-        else if (e.kind === 'elite') pop(now, '菁英出現！', MID, 30, '#ffd34d', 10, 1200, 0);
+        hitAt = -1e9;
+        if (e.kind === 'boss') pop(now, `地區大 Boss：${monsterInfo(e.id).name}`, mid, 30, '#ffd34d', 10, 1600, 0);
+        else if (e.kind === 'elite') pop(now, '菁英出現！', mid, 30, '#ffd34d', 10, 1200, 0);
       } else if (e.t === 'hit') {
-        const x = MID + (Math.random() - 0.5) * 30;
-        const y = top + 2 + Math.random() * 8;
+        const x = mid + (Math.random() - 0.5) * 30;
+        const y = (p ? p.top : 60) + 2 + Math.random() * 8;
+        const strong = e.src === 'tap' || e.src === 'skill';
         if (e.src === 'tap') {
           if (e.crit) pop(now, `暴擊 ${formatNumber(e.amount)}!`, x, y, '#ffb02e', 10, 800);
           else pop(now, formatNumber(e.amount), x, y, '#ffffff', 7);
@@ -232,96 +148,168 @@ export function createBattleView(canvas) {
           pop(now, formatNumber(e.amount), x, y, '#7af0ff', 10, 900);
         } else {
           pop(now, formatNumber(e.amount), x, y + 6, '#d8d0ff', 5.5);
-          anim[e.src] = { ...anim[e.src], lunge: now + 150 };
+          anim[e.src] = { ...anim[e.src], attack: now };
+        }
+        if (strong) {
+          if (now - hitAt > HIT_MS * 0.4) hitAt = now;
+          hurtUntil = now + 220;
+          const reach = p ? p.w * 0.22 : 12;
+          bursts.push({ x: mid + (Math.random() - 0.5) * 2 * reach, y: FLOOR - 24 + (Math.random() - 0.5) * 22, r: e.crit || e.src === 'skill' ? 15 : 9, t0: now });
+          if (bursts.length > 6) bursts.shift();
         }
         flashUntil = now + 70;
         if (e.crit || e.src === 'skill') shakeUntil = now + 160;
       } else if (e.t === 'kill') {
         leaving.push({ id: e.id, kind: e.kind, t0: now, dir: Math.random() < 0.5 ? -1 : 1 });
-        pop(now, `+${formatNumber(e.gold)}`, MID, FLOOR - 10, '#ffe066', 6.5, 900);
+        pop(now, `+${formatNumber(e.gold)}`, mid, FLOOR - 10, '#ffe066', 6.5, 900);
         if (e.kind !== 'normal') shakeUntil = now + 300;
       } else if (e.t === 'bossFail') {
-        pop(now, '時間到！退回上一關', MID, 40, '#ff8a9a', 9, 1800, 0);
+        pop(now, '時間到！退回上一關', mid, 40, '#ff8a9a', 9, 1800, 0);
       } else if (e.t === 'firstClear') {
-        pop(now, `首次擊破！流明石 +${e.lumen}`, MID, 46, '#9ae8ff', 8, 1800, 6);
+        pop(now, `首次擊破！流明石 +${e.lumen}`, mid, 46, '#9ae8ff', 8, 1800, 6);
       } else if (e.t === 'loot' && lastTreasure) {
-        pop(now, LOOT_TEXT[e.kind](e), lastTreasure.x * W, lastTreasure.y * H, '#ffe066', 7, 1200);
+        pop(now, LOOT_TEXT[e.kind](e), lastTreasure.x * w, lastTreasure.y * H, '#ffe066', 7, 1200);
       } else if (e.t === 'skill') {
         const i = state.team.indexOf(e.id);
         anim[e.id] = { ...anim[e.id], hop: now };
-        if (i >= 0) pop(now, `${charById(e.id).text.skillName}！`, teamX(state, i) + 16, TEAM_Y - 4, '#ffffff', 6.5, 1000);
+        if (i >= 0) pop(now, `${charById(e.id).text.skillName}！`, teamX(state, i), TEAM_Y - 48, '#ffffff', 6.5, 1000);
       } else if (e.t === 'fever' && e.on) {
-        pop(now, '暴走！', MID, 56, '#ff6ab0', 12, 1000, 0);
+        pop(now, '暴走！', mid, 56, '#ff6ab0', 12, 1000, 0);
       }
     }
     if (still) shakeUntil = 0;
   }
 
+  // 黑霧：後面一圈深的、前面一圈淡的，慢慢繞著轉
+  function mist(p, t, front) {
+    const n = front ? 4 : 7;
+    const body = p.y - p.top;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + t * (front ? -0.8 : 0.5);
+      const x = p.x + Math.cos(a) * p.w * (front ? 0.36 : 0.4);
+      const y = p.top + body * (front ? 0.86 : 0.5) + Math.sin(a) * body * (front ? 0.12 : 0.36);
+      puff(front ? '#7d4ac0' : '#2c1250', x, y, p.w * (front ? 0.24 : 0.34), p.w * (front ? 0.12 : 0.26), front ? 0.5 : 0.62);
+    }
+  }
+
+  const sizeOf = kind => (kind === 'boss' ? MONSTER_H.boss : MONSTER_H.elite) * s; // 一般怪和菁英共用大的那張
+
   function drawMonster(state, now, t, still) {
     const m = state.rt.monster;
     if (!m) return;
-    const p = place(m.id, m.kind);
-    const frame = Math.floor(now / 500) % 2 ? 'idle2' : 'idle1';
-    g.globalAlpha = Math.min(1, (now - spawnAt) / 150);
-    mist(g, p, t, false);
-    const img = !still && now < flashUntil ? whiteOf(m.id, frame) : getFrame(m.id, frame);
-    g.drawImage(img, p.x, p.y, p.w, p.h);
-    glowEyes(g, m.id, p, still ? 0 : t);
-    mist(g, p, t, true);
-    let barY = p.top - 6;
+    const p = place(m.id, m.kind, mid);
+    ctx.globalAlpha = Math.min(1, Math.max(0, (now - spawnAt) / 150));
+    mist(p, t, false);
+    shadow(mid, FLOOR, p.w * 0.36);
+    drawFigure(ctx, m.id, {
+      x: p.x, y: p.y, h: p.h, px: sizeOf(m.kind), t,
+      state: now < hurtUntil ? 'hurt' : 'dark',
+      hit: still ? 0 : (now - hitAt) / HIT_MS,
+      flash: !still && now < flashUntil ? 0.45 : 0,
+    });
+    mist(p, t, true);
+    let barY = p.top - 7;
     if (m.kind === 'elite') {
-      g.drawImage(getFrame('crown'), MID - 16, p.top - 22, 32, 32);
-      barY = p.top - 24;
+      drawFigure(ctx, 'crown', { x: p.headX, y: p.top + 3, h: 18, px: 18 * s });
+      barY = p.top - 18;
     }
-    g.globalAlpha = 1;
-    const w = Math.min(48, p.w);
-    const x = Math.round(MID - w / 2);
-    const y = Math.max(2, barY);
-    g.fillStyle = '#140c1c';
-    g.fillRect(x - 1, y - 1, w + 2, 5);
-    g.fillStyle = '#4a2030';
-    g.fillRect(x, y, w, 3);
-    g.fillStyle = '#ff5a7a';
-    g.fillRect(x, y, Math.ceil(w * Math.max(0, m.hp / m.maxHp)), 3);
+    const bw = Math.min(56, p.w);
+    const x = mid - bw / 2;
+    const y = Math.max(4, barY);
+    const bar = (color, dx, width, height) => {
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.roundRect(x - dx, y - dx, width + dx * 2, height + dx * 2, height / 2 + dx);
+      ctx.fill();
+    };
+    bar('#140c1c', 1.2, bw, 3.2);
+    bar('#4a2030', 0, bw, 3.2);
+    const hp = Math.min(1, Math.max(0, m.hp / m.maxHp));
+    if (hp > 0) bar('#ff5a7a', 0, Math.max(3.2, bw * hp), 3.2);
+    ctx.globalAlpha = 1;
   }
 
   // 擊倒：霧散開，怪物變回原本的樣子往旁邊跳走
   function drawLeaving(now) {
     for (let i = leaving.length - 1; i >= 0; i--) {
       const L = leaving[i];
-      const p = place(L.id, L.kind);
+      const p = place(L.id, L.kind, mid);
       const k = (now - L.t0) / 600;
       if (k >= 1) {
         leaving.splice(i, 1);
         continue;
       }
-      g.fillStyle = `rgba(70, 36, 110, ${0.5 * (1 - k)})`;
       for (let j = 0; j < 8; j++) {
         const a = (j / 8) * Math.PI * 2;
-        disc(g, p.x + p.w / 2 + Math.cos(a) * p.w * (0.2 + k * 0.6), (p.top + FLOOR) / 2 + Math.sin(a) * p.w * (0.15 + k * 0.4), 3 + 4 * k);
+        const r = p.w * (0.14 + 0.1 * k);
+        puff('#5a2f96', p.x + Math.cos(a) * p.w * (0.2 + k * 0.6), (p.top + FLOOR) / 2 + Math.sin(a) * p.w * (0.15 + k * 0.4), r, r, 0.6 * (1 - k));
       }
-      g.globalAlpha = k > 0.6 ? (1 - k) / 0.4 : 1;
-      g.drawImage(getFrame(L.id), Math.round(p.x + L.dir * 70 * k), Math.round(p.y - Math.sin(k * Math.PI) * 18), p.w, p.h);
-      g.globalAlpha = 1;
+      ctx.globalAlpha = k > 0.6 ? (1 - k) / 0.4 : 1;
+      drawFigure(ctx, L.id, { x: p.x + L.dir * 74 * k, y: p.y - Math.abs(Math.sin(k * Math.PI * 2)) * 14, h: p.h, px: sizeOf(L.kind), state: 'calm', flip: L.dir < 0 });
+      ctx.globalAlpha = 1;
     }
   }
 
-  function drawTeam(state, now, still) {
+  function drawTeam(state, now, t, still) {
     const fever = state.rt.feverLeft > 0;
     state.team.forEach((id, i) => {
       const a = anim[id] ?? {};
-      let frame = fever ? 'fever' : Math.floor((now + i * 170) / 500) % 2 ? 'idle2' : 'idle1';
-      let dy = 0;
-      if (a.lunge > now) {
-        if (!fever) frame = 'attack';
-        dy = -5;
-      }
-      if (a.hop && now - a.hop < 300) dy = -Math.round(8 * Math.sin(((now - a.hop) / 300) * Math.PI));
-      g.drawImage(getFrame(id, frame), teamX(state, i), TEAM_Y + dy);
+      const x = teamX(state, i);
+      const act = (now - (a.attack ?? -1e9)) / ATTACK_MS;
+      const hop = (now - (a.hop ?? -1e9)) / HOP_MS;
+      const lift = still ? 0 : (act < 1 ? Math.sin(act * Math.PI) * 5 : 0) + (hop < 1 ? Math.sin(hop * Math.PI) * 12 : 0);
+      const mine = still ? 0 : t + i * 1.3 + 0.01; // 每個人的呼吸、眨眼錯開
+      shadow(x, TEAM_Y, 15 - lift * 0.4);
+      if (fever) puff('#ff4fa0', x, TEAM_Y - 24, 25, 28, 0.5);
+      drawFigure(ctx, id, {
+        x, y: TEAM_Y - lift, h: TEAM_H, px: TEAM_H * s, t: mine, act,
+        state: fever ? 'fever' : mine % 4.4 > 4.2 ? 'shut' : 'open',
+      });
     });
   }
 
+  function drawBursts(now) {
+    for (let i = bursts.length - 1; i >= 0; i--) {
+      const b = bursts[i];
+      const k = (now - b.t0) / 200;
+      if (k >= 1) {
+        bursts.splice(i, 1);
+        continue;
+      }
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.scale(b.r * (0.5 + 0.6 * Math.sqrt(k)), b.r * (0.5 + 0.6 * Math.sqrt(k)));
+      ctx.globalAlpha = 1 - k * k;
+      ctx.fillStyle = '#fffbe0';
+      ctx.fill(burst);
+      ctx.lineWidth = 0.14;
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = '#ffc94a';
+      ctx.stroke(burst);
+      ctx.restore();
+    }
+  }
+
+  function drawMotes(region, t, deep) {
+    const [color, vx, vy, r] = MOTES[region.id];
+    const wrap = (n, size) => ((n % size) + size) % size;
+    for (let i = 0; i < 6; i++) {
+      const x = wrap(i * 47 + t * (4 + i * 1.6), w + 100) - 50;
+      puff('#5b3a8c', x, 62 + (i % 3) * 13, 44, 9, deep ? 0.5 : 0.24);
+    }
+    ctx.fillStyle = color;
+    for (let i = 0; i < 16; i++) {
+      ctx.globalAlpha = 0.35 + 0.45 * Math.abs(Math.sin(t * 0.9 + i * 1.7));
+      ctx.beginPath();
+      ctx.arc(wrap(i * 61.8 + vx * t * (0.7 + (i % 4) * 0.2), w), wrap(i * 37.1 + vy * t * (0.7 + (i % 3) * 0.25), 104), r * (0.6 + (i % 5) * 0.18), 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // 文字用 canvas 的像素座標畫，字才會清楚
   function drawTexts(now) {
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
@@ -333,11 +321,12 @@ export function createBattleView(canvas) {
         continue;
       }
       ctx.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1;
-      ctx.font = `bold ${Math.round(t.size * s)}px ${FONT}`;
-      const x = Math.min(W - 4, Math.max(4, t.x)) * s;
+      ctx.font = `800 ${Math.round(t.size * s)}px ${FONT}`;
+      const half = ctx.measureText(t.text).width / 2 + s * 2;
+      const x = Math.min(canvas.width - half, Math.max(half, t.x * s));
       const y = (t.y - t.rise * k) * s;
-      ctx.lineWidth = Math.max(2, s * 1.2);
-      ctx.strokeStyle = '#140c1c';
+      ctx.lineWidth = s * 1.6;
+      ctx.strokeStyle = '#2a1636';
       ctx.strokeText(t.text, x, y);
       ctx.fillStyle = t.color;
       ctx.fillText(t.text, x, y);
@@ -355,34 +344,45 @@ export function createBattleView(canvas) {
     const key = `${region.id}:${depth}`;
     if (key !== regionKey) {
       regionKey = key;
-      pop(now, depth > 0 ? `${region.name}（深層）` : region.name, MID, 22, '#ffffff', 12, 1800, 0);
+      pop(now, depth > 0 ? `${region.name}（深層）` : region.name, mid, 22, '#ffffff', 12, 1800, 0);
+      // 這個地區的圖先轉好，怪物出現時才不會慢半拍
+      const r = REGIONS.find(x => x.id === region.id);
+      for (const m of r.monsters) figure(m.id, sizeOf('normal'));
+      figure(r.boss.id, sizeOf('boss'));
     }
 
-    g.imageSmoothingEnabled = false;
-    g.drawImage(scene(region, depth > 0), 0, 0);
-    g.fillStyle = depth > 0 ? 'rgba(80, 44, 120, 0.3)' : 'rgba(80, 44, 120, 0.16)';
-    for (let i = 0; i < 5; i++) disc(g, ((i * 47 + t * (5 + i * 2)) % (W + 60)) - 30, 64 + i * 9, 26, 3);
+    const shake = now < shakeUntil ? s : 0;
+    const jolt = () => shake * (Math.random() < 0.5 ? -1 : 1);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = region.colors[0];
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(s, 0, 0, s, jolt(), jolt());
 
+    const back = scene(region.id);
+    if (back) ctx.drawImage(back, -1, -1, w + 2, H + 2); // 多畫一圈，震動時邊緣才不會露出底色
+    if (depth > 0) {
+      ctx.fillStyle = 'rgba(24, 8, 52, 0.5)';
+      ctx.fillRect(-2, -2, w + 4, H + 4);
+    }
+    drawMotes(region, t, depth > 0);
     drawLeaving(now);
     drawMonster(state, now, t, still);
-    drawTeam(state, now, still);
+    drawBursts(now);
+    drawTeam(state, now, t, still);
 
     const tr = state.rt.treasure;
     if (tr) {
       lastTreasure = tr;
       const blink = !still && tr.left < 2 && Math.floor(now / 120) % 2;
-      if (!blink) g.drawImage(getFrame(tr.kind), Math.round(tr.x * W - 8), Math.round(tr.y * H - 8 + (still ? 0 : Math.sin(now / 250) * 2)));
+      if (!blink) drawFigure(ctx, tr.kind, { x: tr.x * w, y: tr.y * H + 10 + (still ? 0 : Math.sin(now / 250) * 2), h: 22, px: 22 * s });
     }
     if (state.rt.feverLeft > 0) {
-      g.fillStyle = 'rgba(255, 70, 150, 0.16)';
-      g.fillRect(0, 0, W, H);
+      const glow = ctx.createRadialGradient(mid, H / 2, H * 0.38, mid, H / 2, H * 0.85); // 只有四周發亮，中間的顏色不變
+      glow.addColorStop(0, 'rgba(255, 60, 150, 0)');
+      glow.addColorStop(1, 'rgba(255, 60, 150, 0.75)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(-2, -2, w + 4, H + 4);
     }
-
-    ctx.imageSmoothingEnabled = false;
-    ctx.fillStyle = '#140c1c';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    const shake = now < shakeUntil ? s : 0;
-    ctx.drawImage(low, shake * (Math.random() < 0.5 ? -1 : 1), shake * (Math.random() < 0.5 ? -1 : 1), W * s, H * s);
     drawTexts(now);
   }
 
@@ -391,9 +391,9 @@ export function createBattleView(canvas) {
     const tr = state.rt.treasure;
     if (!tr) return false;
     const r = canvas.getBoundingClientRect();
-    const x = ((clientX - r.left) / r.width) * W;
+    const x = ((clientX - r.left) / r.width) * w;
     const y = ((clientY - r.top) / r.height) * H;
-    return Math.abs(x - tr.x * W) <= 14 && Math.abs(y - tr.y * H) <= 14;
+    return Math.abs(x - tr.x * w) <= 14 && Math.abs(y - tr.y * H) <= 14;
   }
 
   return { draw, hitTreasure };

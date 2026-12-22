@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>看圖頁</title>
+<style>
+  body { background: #2b2440; color: #eee; font: 13px system-ui, sans-serif; margin: 12px; }
+  h2 { font-size: 14px; margin: 16px 0 6px; color: #cfc4ec; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+  figure { margin: 0; text-align: center; }
+  img, canvas { display: block; background: #4a4168; border-radius: 8px; }
+  .light img, .light canvas { background: #dff0d0; }
+</style>
+</head>
+<body>
+<main id="out"></main>
+<script type="module">
+  // 網址參數：?id=felis 只看一隻（h 改大小、box=x,y,w,h 放大局部）；?set=chars、monsters、items、scenes、portraits；light=1 淺色底
+  import { CHAR_ART, MONSTER_ART, ITEM_ART, SCENES, artOf, artUrl, sceneSvg, toUrl, wholeSvg, statesOf } from '../js/art/index.js';
+  import { drawFigure } from '../js/render/figure.js';
+
+  const q = new URLSearchParams(location.search);
+  const out = document.getElementById('out');
+  if (q.get('light')) document.body.className = 'light';
+  const el = (tag, text) => Object.assign(document.createElement(tag), text === undefined ? {} : { textContent: text });
+  const row = title => {
+    const r = el('div');
+    r.className = 'row';
+    out.append(el('h2', title), r);
+    return r;
+  };
+  const pic = (src, h, label) => {
+    const f = el('figure');
+    const img = el('img');
+    img.style.height = `${h}px`;
+    img.src = src;
+    f.append(img);
+    if (label) f.append(el('figcaption', label));
+    return f;
+  };
+  const live = [];
+  const stage = (id, h, opts = {}) => {
+    const c = el('canvas');
+    const { box, foot } = artOf(id);
+    c.height = h * 2.3;
+    c.width = Math.round((h * 2.3 * box[2]) / box[3]);
+    c.style.height = `${h * 1.15}px`;
+    live.push({ id, c, h: h * 2, y: h * 2.2 - ((box[1] + box[3] - foot) / box[3]) * h * 2, opts });
+    return c;
+  };
+  const allStates = id => [...new Set(artOf(id).parts.flatMap(statesOf))];
+
+  const id = q.get('id');
+  if (id) {
+    const h = Number(q.get('h')) || 560;
+    const box = q.get('box')?.split(',').map(Number);
+    const r = row(id);
+    for (const state of box || q.get('state') ? [q.get('state') ?? undefined] : allStates(id)) r.append(pic(toUrl(wholeSvg(artOf(id), { state, box })), h, state));
+    if (!box) r.append(stage(id, 120), stage(id, 240));
+  } else {
+    const set = q.get('set') ?? 'all';
+    const h = Number(q.get('h')) || 150;
+    if (set === 'all' || set === 'chars') {
+      const ids = Object.keys(CHAR_ART);
+      row('角色').append(...ids.map(i => pic(artUrl(i), h, i)));
+      row('戰鬥大小（會動）').append(...ids.map(i => stage(i, 112)));
+      row('90 px、剪影、頭像').append(...ids.map(i => pic(artUrl(i), 90)), ...ids.map(i => pic(artUrl(i, { flat: '#54487a' }), 90)), ...ids.map(i => pic(artUrl(i, { crop: true }), 40)));
+      row('暴走').append(...ids.map(i => pic(artUrl(i, { state: 'fever' }), 110)));
+    }
+    if (set === 'all' || set === 'monsters') {
+      for (const [i, art] of Object.entries(MONSTER_ART)) {
+        const r = row(i);
+        const big = art.box[2] === 440 ? 1.3 : 1;
+        r.append(...['dark', 'calm', 'hurt'].map(state => pic(artUrl(i, { state }), h * big, state)), stage(i, 112 * big), pic(artUrl(i, { flat: '#54487a' }), 64));
+      }
+    }
+    if (set === 'all' || set === 'items') row('小圖').append(...Object.keys(ITEM_ART).map(i => pic(artUrl(i), 110, i)), ...Object.keys(ITEM_ART).map(i => pic(artUrl(i), 34)));
+    if (set === 'all' || set === 'scenes') row('背景').append(...Object.keys(SCENES).map(i => pic(toUrl(sceneSvg(i, 900, 600)), Number(q.get('h')) || 300, i)));
+    if (set === 'portraits') row('立繪').append(...Object.keys(CHAR_ART).map(i => pic(`../assets/portraits/${i}.svg`, Number(q.get('h')) || 420, i)));
+  }
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    for (const { id, c, h, y, opts } of live) {
+      const ctx = c.getContext('2d');
+      const beat = (now % 1800) / 1800;
+      const monster = !!artOf(id).top;
+      const t = now / 1000;
+      ctx.clearRect(0, 0, c.width, c.height);
+      drawFigure(ctx, id, {
+        x: c.width / 2, y, h, px: h, t, act: beat * 7, hit: beat * 5,
+        state: monster ? (beat < 0.12 ? 'hurt' : 'dark') : t % 4.4 > 4.2 ? 'shut' : 'open', ...opts,
+      });
+    }
+  }
+  requestAnimationFrame(frame);
+</script>
+</body>
+</html>
