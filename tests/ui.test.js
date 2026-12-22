@@ -1,7 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { milestoneIn } from '../js/ui/upgrade.js';
-import { starLine } from '../js/ui/team.js';
+import { starLine, portrait } from '../js/ui/team.js';
+import { newState } from '../js/state.js';
+import { CHARACTERS } from '../js/data/characters.js';
+import { REGIONS } from '../js/data/regions.js';
+import { fakeDocument } from './helpers.js';
 
 test('再幾級到下一個 ×2', () => {
   assert.equal(milestoneIn(1), 24);
@@ -40,4 +44,38 @@ test('研究的目前效果', async () => {
   assert.equal(researchEffect(researchById('sleep'), 3), '離線上限 +3 小時');
   assert.equal(researchEffect(researchById('autocast'), 1), '已開啟');
   assert.equal(researchEffect(researchById('autocast'), 0), '還沒開啟');
+});
+
+test('立繪：背景是所屬地區；檔案不見了就換成剪影，之後不再重試', t => {
+  globalThis.document = fakeDocument();
+  t.after(() => delete globalThis.document);
+  const box = portrait('felis');
+  const [img] = box.children;
+  assert.equal(img.src, 'assets/portraits/felis.svg');
+  assert.equal(img.alt, '菲莉絲的立繪');
+  assert.match(box.style.backgroundImage, /data:image\/svg/);
+  img.fire('error');
+  assert.equal(box.children.length, 1);
+  assert.match(box.children[0].src, /^data:image\/svg/);
+  assert.equal(box.children[0].alt, '立繪準備中');
+  assert.match(portrait('felis').children[0].src, /^data:image\/svg/);
+});
+
+test('有圖的分頁都畫得出來：新存檔、全部角色和怪物都有的存檔', async t => {
+  globalThis.document = fakeDocument();
+  t.after(() => delete globalThis.document);
+  const [{ upgradePanel }, { teamPanel }, { recruitPanel }, { codexPanel }] = await Promise.all(
+    ['upgrade', 'team', 'recruit', 'codex'].map(name => import(`../js/ui/${name}.js`)),
+  );
+  const full = newState();
+  for (const c of CHARACTERS) full.chars[c.id] = { level: 1, stars: 3, copies: 0 };
+  full.team = CHARACTERS.slice(4).map(c => c.id);
+  full.seen = REGIONS.flatMap(r => [...r.monsters, r.boss]).map(m => m.id);
+  for (const panel of [upgradePanel, teamPanel, recruitPanel, codexPanel]) {
+    const game = { state: newState() };
+    panel.mount(document.createElement('div'), game);
+    panel.update(game.state);
+    game.state = full;
+    panel.update(full);
+  }
 });

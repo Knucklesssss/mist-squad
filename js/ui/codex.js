@@ -1,9 +1,8 @@
 // 圖鑑分頁（§14）：角色 8 格；怪物依地區分組，遇過才顯示圖、名字和介紹
-import { el, put, pixelCanvas } from './dom.js';
+import { el, put, artImg, SHADOW } from './dom.js';
 import { charCell } from './team.js';
 import { CHARACTERS } from '../data/characters.js';
 import { REGIONS } from '../data/regions.js';
-import { getFrame, getSilhouette } from '../render/sprites.js';
 
 const TOTAL = REGIONS.reduce((n, r) => n + r.monsters.length + 1, 0);
 
@@ -19,7 +18,7 @@ function monsterRow(m, seen, isBoss) {
   info.append(title);
   if (seen) info.append(el('div', 'up-sub', m.blurb));
   const row = el('div', seen ? 'mon-row' : 'mon-row locked');
-  row.append(pixelCanvas(seen ? getFrame(m.id) : getSilhouette(m.id), 'pixel mon-art'), info);
+  row.append(artImg(m.id, seen ? {} : SHADOW, 'mon-art'), info);
   return row;
 }
 

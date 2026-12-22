@@ -6,7 +6,7 @@ import { K, stageKind } from '../formulas.js';
 import { computeMods } from '../mods.js';
 import { canCast } from '../battle.js';
 import { formatNumber } from '../format.js';
-import { getFrame } from '../render/sprites.js';
+import { artUrl } from '../art/index.js';
 import { el, put, reducedMotion } from './dom.js';
 
 function bar() {
@@ -50,9 +50,8 @@ export function createHud(root, actions) {
     const btn = el('button', 'skill');
     btn.type = 'button';
     const ring = el('span', 'ring');
-    const avatar = el('canvas');
-    avatar.width = 32;
-    avatar.height = 32;
+    const avatar = el('img');
+    avatar.alt = '';
     ring.append(avatar);
     const name = el('span', 'name');
     btn.append(ring, name);
@@ -72,9 +71,8 @@ export function createHud(root, actions) {
   function updateSlot(state, slot, id = '') {
     if (slot.id !== id) {
       slot.id = id;
-      const c = slot.avatar.getContext('2d');
-      c.clearRect(0, 0, 32, 32);
-      if (id) c.drawImage(getFrame(id), 0, 0);
+      slot.avatar.hidden = !id;
+      if (id) slot.avatar.src = artUrl(id, { crop: true });
       const label = id ? charById(id).text.skillName : '空位';
       put(slot.name, label);
       slot.btn.setAttribute('aria-label', id ? `施放技能：${label}` : '空位');

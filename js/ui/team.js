@@ -1,12 +1,12 @@
 // 隊伍分頁和角色頁（§11、§14）。角色頁圖鑑也會用。
-import { el, put, button, pixelCanvas } from './dom.js';
+import { el, put, button, artImg, reducedMotion, SHADOW } from './dom.js';
 import { shareCard } from '../share.js';
 import { toggleTeam } from '../actions.js';
 import { K, levelCost } from '../formulas.js';
 import { CHARACTERS, charById, ROLE_NAMES } from '../data/characters.js';
 import { REGIONS } from '../data/regions.js';
 import { formatNumber } from '../format.js';
-import { getFrame, getSilhouette } from '../render/sprites.js';
+import { sceneSvg, toUrl } from '../art/index.js';
 
 const stars = n => '★'.repeat(n) + '☆'.repeat(5 - n);
 
@@ -24,11 +24,11 @@ export function charCell(g, state, def) {
   const c = state.chars[def.id];
   if (!c) {
     const cell = el('div', 'char-cell locked');
-    cell.append(pixelCanvas(getSilhouette(def.id)), el('span', 'char-name', '？？？'));
+    cell.append(artImg(def.id, SHADOW), el('span', 'char-name', '？？？'));
     return cell;
   }
   const b = button('char-cell', '', () => openCharPage(g, def.id));
-  b.append(pixelCanvas(getFrame(def.id)), el('span', 'char-name', def.name), el('span', 'stars', stars(c.stars)));
+  b.append(artImg(def.id), el('span', 'char-name', def.name), el('span', 'stars', stars(c.stars)));
   if (state.team.includes(def.id)) b.append(el('span', 'tag', '上場中'));
   return b;
 }
@@ -40,7 +40,7 @@ function teamSlot(id) {
     return s;
   }
   const b = button('team-slot', '', () => openCharPage(game, id));
-  b.append(pixelCanvas(getFrame(id)), el('span', 'char-name', charById(id).name));
+  b.append(artImg(id), el('span', 'char-name', charById(id).name));
   return b;
 }
 
@@ -87,14 +87,14 @@ function closeCharPage() {
   sheet = null;
 }
 
-// 立繪：打開時才設定 src；載入失敗就換成放大的剪影（招募的立繪卡也用）
+// 立繪：站在所屬地區的背景前面。打開時才設定 src；載入失敗就換成放大的剪影（招募的立繪卡也用）
 export function portrait(id) {
   const box = el('div', 'portrait');
+  box.style.backgroundImage = `url("${toUrl(sceneSvg(charById(id).region))}")`;
   const silhouette = () => {
-    const c = pixelCanvas(getSilhouette(id), 'pixel silhouette');
-    c.setAttribute('role', 'img');
-    c.setAttribute('aria-label', '立繪準備中');
-    box.replaceChildren(c);
+    const img = artImg(id, SHADOW, 'silhouette');
+    img.alt = '立繪準備中';
+    box.replaceChildren(img);
   };
   if (noPortrait.has(id)) {
     silhouette();
@@ -106,7 +106,7 @@ export function portrait(id) {
     noPortrait.add(id);
     silhouette();
   }, { once: true });
-  img.src = `assets/portraits/${id}.png`; // 打開角色頁才載入
+  img.src = `assets/portraits/${id}.svg`; // 打開角色頁才載入
   box.append(img);
   return box;
 }
@@ -122,7 +122,7 @@ export function openCharPage(g, id) {
   if (!g.state.chars[id]) return;
   closeCharPage();
   const def = charById(id);
-  const back = el('div', 'sheet');
+  const back = el('div', `sheet${reducedMotion(g.state) ? ' still' : ''}`);
   const page = el('div', 'char-page');
   page.setAttribute('role', 'dialog');
   page.setAttribute('aria-modal', 'true');

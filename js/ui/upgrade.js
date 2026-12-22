@@ -1,33 +1,16 @@
 // 升級分頁（§8.3、§14）：上面切換 ×1、×10、最大；點擊一列，加上每位上場角色各一列
-import { el, put, button, pixelCanvas } from './dom.js';
+import { el, put, button, artImg } from './dom.js';
 import { upgradeQuote, buyUpgrade } from '../actions.js';
 import { sfx } from '../audio.js';
 import { computeMods, tapDamage, charDamage } from '../mods.js';
 import { K } from '../formulas.js';
 import { charById } from '../data/characters.js';
 import { formatNumber } from '../format.js';
-import { getFrame } from '../render/sprites.js';
 
 const MODES = [[1, '×1'], [10, '×10'], ['max', '最大']];
 
 // 再幾級傷害 ×2（每 K.milestone 級一次）
 export const milestoneIn = level => K.milestone - (level % K.milestone);
-
-// 點擊那一列的圖示：小小的像素火花
-const SPARK = ['...k...', '..kyk..', '.kyyyk.', 'kyywyyk', '.kyyyk.', '..kyk..', '...k...'];
-const SPARK_COLORS = { k: '#5a3410', y: '#ffd34d', w: '#ffffff' };
-function sparkIcon() {
-  const c = el('canvas', 'pixel');
-  c.width = 32;
-  c.height = 32;
-  const g = c.getContext('2d');
-  SPARK.forEach((row, y) => [...row].forEach((ch, x) => {
-    if (ch === '.') return;
-    g.fillStyle = SPARK_COLORS[ch];
-    g.fillRect(2 + x * 4, 2 + y * 4, 4, 4);
-  }));
-  return c;
-}
 
 let game = null;
 let mode = 1;
@@ -56,7 +39,7 @@ function makeRow(target) {
   });
   buy.append(count, cost);
   const row = el('div', 'up-row');
-  row.append(tap ? sparkIcon() : pixelCanvas(getFrame(target)), info, buy);
+  row.append(tap ? artImg('spark') : artImg(target, { crop: true }), info, buy);
   return { target, row, level, dmg, next, buy, count, cost };
 }
 

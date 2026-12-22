@@ -64,3 +64,19 @@ export function svgErrors(svg) {
   for (const ref of refs) if (!ids.has(ref)) errors.push(`找不到 #${ref}`);
   return errors;
 }
+
+// 假的 document：只有 js/ui 的小元件會用到的那幾樣
+export function fakeDocument() {
+  const createElement = tag => {
+    const on = {};
+    return {
+      tag, children: [], style: {}, attrs: {},
+      append(...kids) { this.children.push(...kids); },
+      replaceChildren(...kids) { this.children = kids; },
+      setAttribute(k, v) { this.attrs[k] = v; },
+      addEventListener(type, fn) { on[type] = fn; },
+      fire(type) { on[type]?.({}); },
+    };
+  };
+  return { createElement };
+}

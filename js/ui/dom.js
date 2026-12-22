@@ -1,4 +1,6 @@
 // UI 共用的小工具。文字一律用 textContent 放進畫面。
+import { artUrl } from '../art/index.js';
+
 export function el(tag, cls, text) {
   const e = document.createElement(tag);
   if (cls) e.className = cls;
@@ -18,14 +20,16 @@ export function button(cls, text, onClick) {
   return b;
 }
 
-// 快取裡的像素圖不能同時放在兩個地方，複製一份；放大交給 CSS（整數倍 + pixelated）
-export function pixelCanvas(src, cls = 'pixel') {
-  const c = el('canvas', cls);
-  c.width = src.width;
-  c.height = src.height;
-  c.getContext('2d').drawImage(src, 0, 0);
-  return c;
+// 角色、怪物、小圖。名字都寫在旁邊，所以 alt 留空；opts 見 artUrl
+export function artImg(id, opts, cls) {
+  const img = el('img', cls);
+  img.alt = '';
+  img.draggable = false;
+  img.src = artUrl(id, opts);
+  return img;
 }
+
+export const SHADOW = { flat: '#54487a' }; // 還沒拿到的角色、還沒遇過的怪物：只看得到影子
 
 // 減少動態效果：設定裡沒選就跟著系統（系統設定第一次用到才查，之後重複用同一個）
 let motionQuery;

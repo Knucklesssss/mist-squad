@@ -54,7 +54,7 @@ html, body {
 .fever.on .bar > i { background: linear-gradient(90deg, #ff4fa0, #ffb02e); }
 
 .battle-wrap { display: flex; justify-content: center; background: #140c1c; }
-#battle { display: block; touch-action: none; image-rendering: pixelated; cursor: pointer; }
+#battle { display: block; touch-action: none; cursor: pointer; }
 
 .hud-bottom { padding: 8px 12px 10px; display: grid; gap: 8px; }
 
@@ -84,11 +84,11 @@ html, body {
   border-radius: 50%;
   background: conic-gradient(#ffd34d calc(var(--p, 0) * 360deg), #3e3456 0);
 }
-.skill canvas { display: block; width: 32px; height: 32px; border-radius: 50%; background: #16121f; image-rendering: pixelated; }
+.skill img { display: block; width: 32px; height: 32px; border-radius: 50%; background: #16121f; }
 .skill.ready .ring { box-shadow: 0 0 0 2px #ffd34d, 0 0 12px 2px #ffd34d; animation: glow 0.9s ease-in-out infinite alternate; }
 .skill.blocked { filter: grayscale(1); opacity: 0.55; }
 .skill.empty { opacity: 0.45; }
-.skill.empty .ring { background: #3e3456; }
+.skill.empty .ring { background: radial-gradient(#16121f 16px, #3e3456 0); }
 .still .skill.ready .ring { animation: none; }
 
 @keyframes glow {
@@ -126,7 +126,6 @@ html, body {
 .tab-page { padding: 10px 12px 16px; }
 .wip { margin: 32px 0; text-align: center; color: #8a80a6; }
 
-.pixel { image-rendering: pixelated; }
 .panel-head { display: flex; justify-content: space-between; align-items: center; min-height: 44px; }
 .panel-title { margin: 12px 0 6px; font-size: 15px; color: #cfc4ec; }
 .panel-head .panel-title { margin: 0; }
@@ -148,7 +147,7 @@ html, body {
 .mode[aria-pressed="true"] { background: #ffd34d; color: #2a1a00; font-weight: 700; }
 .up-row {
   display: grid;
-  grid-template-columns: 32px 1fr auto;
+  grid-template-columns: 40px 1fr auto;
   gap: 10px;
   align-items: center;
   margin-bottom: 6px;
@@ -156,6 +155,7 @@ html, body {
   border-radius: 10px;
   background: #251e33;
 }
+.up-row img { display: block; width: 40px; height: 40px; border-radius: 10px; background: #16121f; }
 .up-title { display: flex; gap: 8px; align-items: baseline; }
 .up-level { font-size: 13px; color: #cfc4ec; }
 .up-sub { font-size: 12px; color: #b8aed0; }
@@ -198,7 +198,7 @@ html, body {
   cursor: pointer;
   touch-action: manipulation;
 }
-.team-slot canvas, .char-cell canvas { width: 64px; height: 64px; image-rendering: pixelated; }
+.team-slot img, .char-cell img { width: 72px; height: 72px; }
 .team-slot.empty { justify-content: center; border: 2px dashed #3e3456; background: none; color: #6e648a; cursor: default; }
 .char-cell.locked { color: #6e648a; cursor: default; }
 .stars { color: #ffd34d; font-size: 11px; letter-spacing: -1px; }
@@ -206,12 +206,12 @@ html, body {
 
 /* 角色頁 */
 .sheet { position: fixed; inset: 0; z-index: 10; overflow-y: auto; background: rgba(8, 4, 14, 0.75); }
-.char-page { position: relative; max-width: 480px; min-height: 100%; margin: 0 auto; padding: 12px 16px 24px; background: #1d1729; }
+.char-page { position: relative; max-width: 480px; min-height: 100%; margin: 0 auto; padding: 0 16px 24px; background: #1d1729; }
 .close {
   position: absolute;
   top: 8px;
   right: 8px;
-  z-index: 1;
+  z-index: 2;
   min-width: 64px;
   min-height: 44px;
   border: 0;
@@ -221,17 +221,30 @@ html, body {
   font: inherit;
   cursor: pointer;
 }
+/* 立繪區 --ph 高，鋪滿整個寬度；圖（2:3）大約露到膝蓋，寬度最多比螢幕多一點，兩邊的東西才不會被切掉太多 */
 .portrait {
-  height: 45vh;
-  min-height: 200px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-  background: radial-gradient(circle, #3a2d55, #1d1729 70%);
+  --ph: 60vh;
+  --ih: min(var(--ph) * 1.21, 156vw);
+  position: relative;
+  height: var(--ph);
+  margin: 0 -16px;
+  overflow: hidden;
+  background: #1d1729 50% 100% / cover;
 }
-.portrait img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.portrait .silhouette { width: 192px; height: 192px; }
+.portrait img {
+  position: absolute;
+  top: 2%;
+  left: 50%;
+  width: calc(var(--ih) / 1.5);
+  height: var(--ih);
+  margin-left: calc(var(--ih) / -3);
+  animation: float 3.6s ease-in-out infinite;
+}
+.portrait .silhouette { top: 16%; width: 260px; height: 260px; margin-left: -130px; animation: none; }
+.char-body { position: relative; z-index: 1; margin: -22px -16px 0; padding: 4px 16px 0; border-radius: 18px 18px 0 0; background: #1d1729; }
+.still .portrait img { animation: none; }
+@keyframes float { 50% { transform: translateY(-6px); } }
+@media (max-height: 700px) { .portrait { --ph: 50vh; } } /* 矮的手機：「上場」按鈕不用捲太多 */
 .char-title { margin: 12px 0 4px; font-size: 22px; }
 .char-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 8px; font-size: 14px; color: #cfc4ec; }
 .char-meta .stars { font-size: 14px; }
@@ -343,7 +356,7 @@ html, body {
 }
 .lamp-SSR i { animation: shimmer 0.8s ease-in-out infinite alternate; }
 .lamp.open { cursor: default; }
-.lamp.open canvas { width: 64px; height: 64px; image-rendering: pixelated; filter: drop-shadow(0 0 6px var(--c)); animation: hop 0.45s ease-out; }
+.lamp.open img { width: 64px; height: 64px; filter: drop-shadow(0 0 6px var(--c)); animation: hop 0.45s ease-out; }
 .lamp .who { font-weight: 700; }
 .lamp .what { color: #ffe08a; }
 .show-actions { position: relative; display: flex; gap: 10px; }
@@ -382,9 +395,9 @@ html, body {
   transform: translateX(-50%);
   animation: slide 0.35s ease-out;
 }
-.card .portrait { height: 38vh; }
+.card .portrait { --ph: 44vh; }
 .card-new { margin: 0 0 8px; font-weight: 700; }
-.still .lamp, .still .lamp i, .still .lamp.open canvas, .still .card, .show.still::before, .show.still::after { animation: none; }
+.still .lamp, .still .lamp i, .still .lamp.open img, .still .card, .show.still::before, .show.still::after { animation: none; }
 
 @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
 @keyframes hop { 40% { transform: translateY(-14px); } }

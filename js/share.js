@@ -1,7 +1,7 @@
 // 炫耀卡（§17）：畫一張圖，先試著複製到剪貼簿，不行就下載 PNG
 import { charById } from './data/characters.js';
 import { formatNumber } from './format.js';
-import { getFrame } from './render/sprites.js';
+import { artOf, sceneSvg, toUrl, wholeSvg } from './art/index.js';
 
 const RANK = { R: 0, SR: 1, SSR: 2 };
 const score = (chars, id) => RANK[charById(id).rarity] * 10 + chars[id].stars;
@@ -12,27 +12,26 @@ export const rarest = chars =>
 
 const W = 640;
 const H = 360;
+const RES = 2; // 存成 2 倍大，貼到 Discord 放大看也清楚
 
-function loadPortrait(id) {
+// 載入失敗回傳 null，那一張就不畫
+function load(src) {
   return new Promise(resolve => {
     const img = new Image();
     img.onload = () => resolve(img);
     img.onerror = () => resolve(null);
-    img.src = `assets/portraits/${id}.png`;
+    img.src = src;
   });
 }
 
-// 像素圖一律整數倍放大、不平滑
-function pixel(g, src, x, y, scale) {
-  g.imageSmoothingEnabled = false;
-  g.drawImage(src, x, y, src.width * scale, src.height * scale);
-}
+const chibi = (id, size) => load(toUrl(wholeSvg(artOf(id), { w: size * RES, h: size * RES })));
 
 async function drawCard(state) {
   const c = document.createElement('canvas');
-  c.width = W;
-  c.height = H;
+  c.width = W * RES;
+  c.height = H * RES;
   const g = c.getContext('2d');
+  g.scale(RES, RES);
   const font = getComputedStyle(document.body).fontFamily;
 
   g.fillStyle = '#2a2238';
@@ -45,38 +44,50 @@ async function drawCard(state) {
   g.font = `700 28px ${font}`;
   g.fillText(document.title, 28, 52);
 
-  // 左邊：最稀有的角色（有立繪用立繪，沒有就用 Q 版）
+  // 左邊：最稀有的角色站在她的地區前面（立繪載入失敗就用 Q 版）
   const best = rarest(state.chars);
   g.fillStyle = '#1d1728';
   g.fillRect(24, 72, 168, 264);
   if (best) {
     const def = charById(best);
-    const art = await loadPortrait(best);
+    const [scene, art] = await Promise.all([
+      load(toUrl(sceneSvg(def.region, 168 * RES, 264 * RES))),
+      load(`assets/portraits/${best}.svg`),
+    ]);
+    g.save();
+    g.beginPath();
+    g.rect(24, 72, 168, 264);
+    g.clip();
+    if (scene) g.drawImage(scene, 24, 72, 168, 264);
     if (art) {
-      const k = Math.min(152 / art.width, 200 / art.height);
-      g.imageSmoothingEnabled = true;
-      g.drawImage(art, 108 - (art.width * k) / 2, 80, art.width * k, art.height * k);
+      g.drawImage(art, 14, 74, 188, 282);
     } else {
-      const f = getFrame(best);
-      const k = Math.floor(152 / f.width);
-      pixel(g, f, 108 - (f.width * k) / 2, 96, k);
+      const small = await chibi(best, 160);
+      if (small) g.drawImage(small, 28, 104, 160, 160);
     }
+    const dim = g.createLinearGradient(0, 262, 0, 306);
+    dim.addColorStop(0, 'rgba(20, 12, 28, 0)');
+    dim.addColorStop(1, 'rgba(20, 12, 28, 0.85)');
+    g.fillStyle = dim;
+    g.fillRect(24, 262, 168, 74);
+    g.restore();
     g.textAlign = 'center';
     g.fillStyle = '#fff';
     g.font = `700 18px ${font}`;
-    g.fillText(`${def.rarity} ${def.name}`, 108, 300);
+    g.fillText(`${def.rarity} ${def.name}`, 108, 304);
     g.fillStyle = '#ffd34d';
     g.font = `16px ${font}`;
-    g.fillText('★'.repeat(state.chars[best].stars), 108, 324);
+    g.fillText('★'.repeat(state.chars[best].stars), 108, 326);
     g.textAlign = 'start';
   }
 
-  // 右邊：隊伍的 Q 版（3 倍）和成績
+  // 右邊：隊伍的 Q 版和成績
   g.fillStyle = '#cfc4ec';
   g.font = `15px ${font}`;
   g.fillText('上場隊伍', 212, 92);
   if (state.team.length === 0) g.fillText('（還沒有隊員）', 212, 150);
-  state.team.forEach((id, i) => pixel(g, getFrame(id), 212 + i * 102, 104, 3));
+  const team = await Promise.all(state.team.map(id => chibi(id, 104)));
+  team.forEach((img, i) => img && g.drawImage(img, 206 + i * 102, 102, 104, 104));
 
   const stat = (label, value, x) => {
     g.fillStyle = '#cfc4ec';

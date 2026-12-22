@@ -1,9 +1,8 @@
 // 招募分頁和點燈演出（§10）：霧裡舉起燈，光色是稀有度（白 R、藍 SR、金 SSR），點開跳出 Q 版
-import { el, put, button, pixelCanvas, reducedMotion } from './dom.js';
+import { el, put, button, artImg, reducedMotion } from './dom.js';
 import { portrait } from './team.js';
 import { pull, RATES, PITY } from '../gacha.js';
 import { CHARACTERS, charById } from '../data/characters.js';
-import { getFrame } from '../render/sprites.js';
 import { sfx } from '../audio.js';
 
 const RARITY_NAMES = { R: '白色', SR: '藍色', SSR: '金色' };
@@ -115,7 +114,7 @@ function showLamps(results, labels) {
     it.opened = true;
     const def = charById(it.r.id);
     it.lamp.classList.add('open');
-    it.lamp.replaceChildren(pixelCanvas(getFrame(it.r.id)), el('span', 'who', def.name), el('span', 'what', it.label));
+    it.lamp.replaceChildren(artImg(it.r.id), el('span', 'who', def.name), el('span', 'what', it.label));
     it.lamp.setAttribute('aria-label', `${def.name}，${it.label}`);
     if (it.r.rarity === 'SSR' && withCard && !still) {
       const flash = el('div', 'flash');
