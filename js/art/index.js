@@ -8,6 +8,21 @@ import { lamna } from './lamna.js';
 import { kanaf } from './kanaf.js';
 import { nebula } from './nebula.js';
 import { mossball } from './mossball.js';
+import { vinemouse } from './vinemouse.js';
+import { fogfly } from './fogfly.js';
+import { dryas } from './dryas.js';
+import { cactball } from './cactball.js';
+import { dunelizard } from './dunelizard.js';
+import { bonefox } from './bonefox.js';
+import { bashmu } from './bashmu.js';
+import { puffer } from './puffer.js';
+import { inkling } from './inkling.js';
+import { jellylamp } from './jellylamp.js';
+import { lanterna } from './lanterna.js';
+import { cloudsheep } from './cloudsheep.js';
+import { chimebird } from './chimebird.js';
+import { sparkball } from './sparkball.js';
+import { procella } from './procella.js';
 import { ITEM_ART } from './items.js';
 import { SCENES, sceneSvg } from './scenes.js';
 
@@ -15,11 +30,10 @@ export { ITEM_ART, SCENES, sceneSvg };
 
 export const CHAR_ART = { felis, sagitta, saltatrix, aster, pelagos, lamna, kanaf, nebula };
 export const MONSTER_ART = {
-  mossball,
+  mossball, vinemouse, fogfly, dryas, cactball, dunelizard, bonefox, bashmu, puffer, inkling, jellylamp, lanterna, cloudsheep, chimebird, sparkball, procella,
 };
 
 const ART = { ...CHAR_ART, ...MONSTER_ART, ...ITEM_ART };
-/* TEMP-STUB */ for (const id of ['vinemouse', 'fogfly', 'dryas', 'cactball', 'dunelizard', 'bonefox', 'bashmu', 'puffer', 'inkling', 'jellylamp', 'lanterna', 'cloudsheep', 'chimebird', 'sparkball', 'procella']) ART[id] ??= mossball;
 
 export function artOf(id) {
   if (!Object.hasOwn(ART, id)) throw new Error(`沒有這張圖：${id}`);

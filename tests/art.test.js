@@ -51,3 +51,11 @@ test('沒有的圖要丟錯，不能默默畫空白', () => {
 test('8 個角色都有圖', () => {
   assert.deepEqual(Object.keys(CHAR_ART).sort(), CHARACTERS.map(c => c.id).sort());
 });
+
+test('每個地區的怪物和 Boss 都有圖；只有 Boss 用大框', () => {
+  const small = REGIONS.flatMap(r => r.monsters.map(m => m.id));
+  const bosses = REGIONS.map(r => r.boss.id);
+  assert.deepEqual(Object.keys(MONSTER_ART).sort(), [...small, ...bosses].sort());
+  for (const id of small) assert.deepEqual(MONSTER_ART[id].box, [0, 0, 300, 300], id);
+  for (const id of bosses) assert.deepEqual(MONSTER_ART[id].box, [0, 0, 440, 440], id);
+});
