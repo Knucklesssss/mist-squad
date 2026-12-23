@@ -14,6 +14,20 @@ export const ART = {
   crown: '..............|..............|y.....yy.....y|yy....yy....yy|yyy..yyyy..yyy|yyyyyyyyyyyyyy|ywyyyyyyyyyyyo|ywyyrryyyybbyo|ywyyrryyyybbyo|yyyyyyyyyyyyyo|yooooooooooooo|yoyoyoyoyoyoyo|..............|..............',
   fire: '......o.......|.....oo....o..|.....ooo...o..|..o..oyo..oo..|..oo.oyyo.oo..|..oyooyyoooo..|.ooyyyyyyyoo..|.oyyyyyyyyyoo.|.oyyywwyyyyyo.|.oyywwwwyyyyo.|.oyywwwwwyyoo.|..oyywwwwyyo..|...ooyyyyoo...|..............', // 不是寶物：灼燒
   piggy: '......yy......|......yy......|..............|...p......p...|..pppppppppp..|.ppppppkkpppp.|.ppkpppppppppp|ppppppppppppp.|rkrppppppppppp|rrrpppppppppp.|.pppppppppppp.|..pppppppppp..|..ppp....ppp..|..ppp....ppp..',
+  // 營地商店的寶物
+  matchbox: '..o....o....o.|.oyo..oyo..oyo|.oyo..oyo..oyo|..r....r....r.|..t....t....t.|.wwwwwwwwwwww.|.wttwwttwwttw.|rrrrrrrrrrrrrr|ryyyyyyyyyyyyr|ryooyyooyyooyr|ryyyyyyyyyyyyr|rrrrrrrrrrrrrr|kkkkkkkkkkkkkk|..............',
+  snack: '.........yyy..|........yy....|..c..c..yy....|...c..c..yyy..|..c..c........|..............|.tttwttttwttt.|rrrrrrrrrrrrrr|rwrwrwrwrwrwrr|.rrrrrrrrrrrr.|.rrrrrrrrrrrr.|..rrrrrrrrrr..|....nnnnnn....|..............',
+  roadblock: '..............|..yy......yy..|..yy......yy..|.wwwwwwwwwwww.|.rrwwrrwwrrww.|.rwwrrwwrrwwr.|.wwwwwwwwwwww.|..ss......ss..|.wwwwwwwwwwww.|.rrwwrrwwrrww.|.rwwrrwwrrwwr.|.wwwwwwwwwwww.|..ss......ss..|.ssss....ssss.',
+  sticker: '.wwwwwwwwwwww.|wwwwwwwwwwwwww|wwwwwwyywwwwww|wwwwwwyywwwwww|wwwwwyyyywwwww|wwyyyyyyyyyyww|wwwyyyyyyyywww|wwwwyyyyyywwww|wwwwyyyyyywwww|wwwyyywwyyywww|wwwyywwwwyywll|wwwwwwwwwwwlls|.wwwwwwwwwwls.|..............',
+  // 不是寶物：星核、霧晶、天賦
+  core: '......pp......|......pp......|.....pwwp.....|.....pwwp.....|pppppwwwwppppp|.pwwwwwwwwwvp.|..pwwwwwwwvp..|...pwwwwwvp...|...pwwwwwvp...|..pwwwppwwvp..|..pwwp..pwvp..|.pwpp....ppvp.|.pp........pp.|..............',
+  dust: '......c.......|.....cwc......|.....cwcb.....|..c..cwcb.....|.cwc.cwcb..c..|.cwb.cwcb.cwc.|.cwb.cwcb.cwb.|.cwb.cwcb.cwb.|.cwbccwcbbcwb.|.ccbccccbbccb.|..vvvvvvvvvv..|...vvvvvvvv...|..............|..............',
+  market: '......yy......|..y..yyyy..y..|....yyyyyy....|...yyyyyyyy...|rrwwrrwwrrwwrr|rrwwrrwwrrwwrr|rrwwrrwwrrwwrr|.n..........n.|.n.gg.oo.rr.n.|.n.gg.oo.rr.n.|.nnnnnnnnnnnn.|.nttttttttttn.|.nttttttttttn.|.nnnnnnnnnnnn.',
+  friend: '..............|..rrr....rrr..|.rpprr..rrrrr.|.rpprrrrrrrrr.|.rprrrrrrrrrr.|.rrrrrrrrrrrr.|..rrrrrrrrrr..|..rrrrrrrrrr..|...rrrrrrrr...|....rrrrrr....|.....rrrr.....|......rr......|..............|..............',
+  hike: '......gg......|.....gggg.....|....gggggg....|...gggggggg...|..gggggggggg..|.....gggg.....|.....gggg.....|.....gggg.....|.nnnnnnnnnnnn.|.nttttttttttn.|.nnnnnnnnnnnn.|..kk......kk..|.kllk....kllk.|..kk......kk..',
+  spare: '......yyy.....|......yy......|......r.......|.....rrr......|.....rrrr.....|....rrrrr.....|....rrkrrr....|...rrkkkrr....|...rrkkkrrr...|..rrkkkkkrr...|..rrkkkkkrrr..|.rrkkkkkkkrr..|nnnnnnnnnnnnnn|..............',
+  pocket: '....nn..nn....|.....nnnn.....|....oooooo....|.....tttt.....|....tttttt....|..tttttttttt..|.tttwtttttttt.|.ttwttyyttttt.|.ttwtyyyytttt.|.tttttyyttttt.|.ttttttttttnn.|.tttttttttnnn.|..nnnnnnnnnn..|..............',
+  early: '......yy......|......yy......|.yyyyyyyyyyyy.|..yyywyywyyy..|...yyyyyyyy...|..yyyyyyyyyy..|..yyy....yyy..|..y...gg...y..|..gg..gg..gg..|.gggg.gg.gggg.|..gggggggggg..|....gggggg....|......gg......|......gg......',
 };
 const made = new Map();
 export function relicIcon(id) { // 16×16 的圖，放大用 image-rendering: pixelated

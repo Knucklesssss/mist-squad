@@ -1,6 +1,7 @@
-// 守路試玩版的畫面、操作和聲音。規則在 sim.js。圖和共用程式借用 ../squad/js/，刪掉 squad 之前要先搬過來。用完就丟：只存「最遠守到第幾波」，不碰正式版的存檔。
-import { BOSSES, COLS, DT, FOES, KINDS, MAPS, REGIONS, RELICS, NEED, ROWS, SOAKS, T, TIMED, UNITS, betterPlan, blockOf, bonuses, buy, canTake, cellAt, createFight, createRun, cutOf, fieldMax, finish, foeName, foeStats, goOn, isPath, isTwin, keep, mapAt, move, nextWave, onBench, onField, optOf, posOf, powerOf, prepare, rangeOf, reach, relicText, reroll, sell, sellPrice, spotAt, step, takeGift, takeRelic, topUnit, xy } from './sim.js';
+// 守路試玩版的畫面、操作和聲音。規則在 sim.js。圖和共用程式借用 ../squad/js/，刪掉 squad 之前要先搬過來。用完就丟：只存「最遠守到第幾波」和營地（霧晶、天賦、買過的東西），不碰正式版的存檔。
+import { BOSSES, COLS, DT, FOES, KINDS, MAPS, NEED, REGIONS, RELICS, ROWS, SOAKS, T, TIMED, UNITS, betterPlan, blockOf, bonuses, buy, canFight, canTake, cellAt, createFight, createRun, cutOf, fieldMax, finish, foeName, foeStats, goOn, isPath, isTwin, keep, levelCost, levelDue, levelUp, mapAt, move, nextWave, onBench, onField, optOf, posOf, powerOf, prepare, rangeOf, reach, relicText, reroll, rollCost, sell, sellPrice, shine, spotAt, step, takeGift, takeRelic, topUnit, xy } from './sim.js';
 import { relicIcon } from './relics.js';
+import * as home from './camp.js';
 import { peek, sleep, song, sound, turn, unlock } from './sound.js';
 import { CHAR_IDS, isBoss } from '../squad/js/art/index.js';
 import { drawHero, warm } from '../squad/js/render/figure.js';
@@ -52,6 +53,25 @@ const spot = c => spotAt(c, map.waves[0]);
 const onPath = (x, y) => isPath(x, y, map.waves[0]);
 const has = id => Boolean(run?.relics.includes(id));
 const trick = () => map.trick?.name;
+
+// 營地存檔 --------------------------------------------------------------
+
+const CAMP = 'mist-guard-camp';
+let saved = home.parse(null);
+function readCamp() { // 瀏覽器不給存就用這一次開著的
+  try {
+    saved = home.parse(localStorage.getItem(CAMP));
+  } catch { /* 無痕模式之類的 */ }
+}
+function change(fn) { // 改之前先讀一次：開兩個分頁也不會互相蓋掉
+  readCamp();
+  const ok = fn(saved);
+  try {
+    if (ok) localStorage.setItem(CAMP, JSON.stringify(saved));
+  } catch { /* 同上 */ }
+  return ok;
+}
+readCamp();
 
 // 小工具 ----------------------------------------------------------------
 
@@ -155,12 +175,24 @@ function poly(points, color) {
   stroke(p, '#22123a', 4);
   fill(p, color);
 }
+function tentOn(g, x, y, id) { // 戰場和商店的預覽都用它
+  const [cloth, door, flag, stars] = home.TENTS[id].paint;
+  for (const [points, color] of [[[[-32, 0], [-2, -44], [28, 0]], cloth], [[[-12, 0], [-2, -30], [8, 0]], door], [[[-2, -44], [-2, -60], [14, -54]], flag]]) {
+    const p = new Path2D();
+    for (const [a, b] of points) p.lineTo(x + a, y + b);
+    p.closePath();
+    Object.assign(g, { lineCap: 'round', lineJoin: 'round', lineWidth: 4, strokeStyle: '#22123a', fillStyle: color });
+    g.stroke(p);
+    g.fill(p);
+  }
+  if (!stars) return;
+  g.fillStyle = stars;
+  for (const [a, b] of [[-21, -8], [-15, -19], [-6, -34], [2, -33], [10, -20], [17, -8]]) g.fillRect(x + a, y + b, 3, 3);
+}
 function camp(t) { // 要保護的營地：帳篷和燈
   const [x, y] = footOf(0, 2);
   fill(oval(x, y + 2, 34, 0.28), 'rgba(16, 10, 34, .3)');
-  poly([[x - 32, y], [x - 2, y - 44], [x + 28, y]], '#e8637c');
-  poly([[x - 12, y], [x - 2, y - 30], [x + 8, y]], '#7a2c4c');
-  poly([[x - 2, y - 44], [x - 2, y - 60], [x + 14, y - 54]], '#ffd34d');
+  tentOn(ctx, x, y, saved.tent);
   ball(x + 30, y - 12, 13 + Math.sin(t * 5) * 1.5, 'rgba(255, 214, 110, .35)');
   poly([[x + 25, y], [x + 25, y - 16], [x + 35, y - 16], [x + 35, y]], '#ffe27a');
 }
@@ -286,6 +318,7 @@ const topOf = (id, look) => (hero(id) ? 82 : mobBox(spriteOf(id), look).top);
 const FLY = 20; // 會飛的怪再抬高幾格
 const CROWN = relicIcon('crown');
 const later = []; // 數字和名字要疊在最上面，等戰場放大後才畫
+const canShine = u => Boolean(run?.cores) && u.star > 2 && !u.shine;
 const lookAt = uid => {
   if (!looks.has(uid)) looks.set(uid, {});
   return looks.get(uid);
@@ -303,6 +336,39 @@ function bar(x, y, k, color, w = 40) {
   ctx.fillRect(Math.round(x - w / 2) - 1, Math.round(y) - 1, w + 2, 6);
   ctx.fillStyle = color;
   ctx.fillRect(Math.round(x - w / 2), Math.round(y), Math.max(1, Math.round(w * Math.max(0, Math.min(1, k)))), 4);
+}
+const rays = new Map();
+function rayOf(color, i) { // 光芒先畫好 12 個角度，之後輪流貼（每一格現畫的話，手機會吃力）
+  const key = color + i;
+  if (!rays.has(key)) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 124;
+    const g = c.getContext('2d');
+    for (const [grow, dark] of [[3, true], [0, false]]) for (let k = 0; k < 10; k++) { // 外面一圈深色才壓得住亮的地板
+      const a = (k + i / 6) * 0.62832;
+      const [r, w] = [(k % 2 ? 46 : 56) + grow, 0.17 + grow * 0.022];
+      g.fillStyle = dark ? '#7a4a1c' : k % 2 ? color : '#ffd34d';
+      g.fill(new Path2D(`M62 62L${62 + Math.cos(a - w) * r} ${62 + Math.sin(a - w) * r}L${62 + Math.cos(a + w) * r} ${62 + Math.sin(a + w) * r}Z`));
+    }
+    g.fillStyle = '#fff3b0';
+    g.fill(oval(62, 62, 31));
+    rays.set(key, c);
+  }
+  return rays.get(key);
+}
+function glory(x, y, t, color) { // 閃耀的夥伴：背後的光芒和往上飄的星星
+  ctx.globalAlpha = 0.9;
+  ctx.drawImage(rayOf(color, Math.floor(t * 5) % 12), Math.round(x - 62), Math.round(y - 104));
+  for (let i = 0; i < 9; i++) {
+    const k = (t * 0.45 + i / 9) % 1;
+    const [a, b, r] = [Math.round(x + Math.sin(i * 2.4 + t) * 31), Math.round(y - 4 - k * 100), k < 0.75 ? 4 : 2];
+    ctx.globalAlpha = Math.min(1, (1 - k) * 2);
+    ctx.fillStyle = i % 2 ? '#ffffff' : '#ffe27a';
+    ctx.fillRect(a - r, b, r * 2 + 1, 1);
+    ctx.fillRect(a, b - r, 1, r * 2 + 1);
+    ctx.fillRect(a - 1, b - 1, 3, 3);
+  }
+  ctx.globalAlpha = 1;
 }
 // 夥伴：u 是隊伍裡的（買東西時）或 f.friends 裡的（打架時）
 function drawFriend(u, t, x, y, { dim = 1, hp = null, crown = u.crown, fast = u.haste > 1 } = {}) {
@@ -325,7 +391,8 @@ function drawFriend(u, t, x, y, { dim = 1, hp = null, crown = u.crown, fast = u.
   const flashing = since(v, 'grew') < 160 || since(v, 'healed') < 100 ? 0.45 : 0; // 被打不閃白，看動作就知道
   ctx.globalAlpha = alpha;
   fill(oval(x + dx, y, 20, 0.28), 'rgba(16, 10, 34, .32)');
-  if (hero(u.id) && u.star > 1) stroke(oval(x + dx, y, 25 + Math.sin(t * 4) * 1.5, 0.3), u.star > 2 ? '#ff9cf0' : '#ffd34d', 2.5);
+  if (u.shine) stroke(oval(x + dx, y, 28, 0.3), `hsl(${(t * 90 + u.uid * 50) % 360}, 95%, 72%)`, 4);
+  else if (hero(u.id) && u.star > 1) stroke(oval(x + dx, y, 25 + Math.sin(t * 4) * 1.5, 0.3), u.star > 2 ? '#ff9cf0' : '#ffd34d', 2.5);
   const at = { x: x + dx, y: y + dy, flash: flashing };
   const sway = calm ? 0 : t + u.uid * 0.7;
   if (hero(u.id)) {
@@ -348,11 +415,18 @@ function drawFriend(u, t, x, y, { dim = 1, hp = null, crown = u.crown, fast = u.
     ctx.globalAlpha = 1;
   }
   later.push(() => {
-    for (let i = 0; i < u.star && u.star > 1; i++) star5(x + dx + (i - (u.star - 1) / 2) * 12, y + (hp === null ? 8 : 18) - camY, 5.5, u.star > 2 ? '#ff9cf0' : '#ffd34d');
+    for (let i = 0; i < u.star && u.star > 1; i++) star5(x + dx + (i - (u.star - 1) / 2) * 12, y + (hp === null ? 8 : 18) - camY, u.shine ? 6.5 : 5.5, u.shine ? `hsl(${(t * 90 + i * 40) % 360}, 95%, 75%)` : u.star > 2 ? '#ff9cf0' : '#ffd34d');
+    if (!fight && canShine(u)) label('可以變閃耀！', x, top - camY - 6 - (calm ? 0 : Math.abs(Math.sin(t * 3)) * 5), '#ffd0f6', 14);
     if (u.shield > 0) label(`棉被${u.shield > 1 ? `×${u.shield}` : ''}`, x, top - camY - 3, '#dcecff', 11);
     if (u.stun > 0) label('看呆了', x, top - camY - 4, '#ffe27a', 11);
     if (since(v, 'said') < 900) label(v.say, x, top - camY - (u.shield > 0 ? 17 : 5) - Math.min(8, since(v, 'said') / 20), v.color, 14);
   });
+}
+function vine(x, y, h, d) { // 一根藤：從地上往上捲
+  const p = new Path2D(`M${x} ${y}C${x - 12 * d} ${y - h * 0.35} ${x + 13 * d} ${y - h * 0.6} ${x + 2 * d} ${y - h}`);
+  stroke(p, '#22401f', 6);
+  stroke(p, '#6fc552', 3);
+  for (const [k, e] of [[0.35, -1], [0.7, 1]]) fill(oval(x + 6 * e * d, y - h * k, 4.5, 0.6), '#a5e86f');
 }
 function drawEnemy(o, t) {
   const v = lookAt(o.uid);
@@ -389,12 +463,15 @@ function drawEnemy(o, t) {
   fill(oval(x, y, o.boss ? 48 : 17, 0.28), 'rgba(16, 10, 34, .32)');
   if (o.slowT > 0 && !o.out) stroke(oval(x, y, o.boss ? 44 : 22, 0.34), '#8df09a', 3);
   const free = leaving && !o.leaked;
+  const stuck = (o.root > 0 || o.dizzy > 0) && !o.out;
   drawMob(ctx, {
     x, y: y - lift, ...look, id: o.id, state: free ? 'calm' : 'dark', flip: !o.boss && !free,
-    walking: !o.held && !free, t: calm ? 0 : t + o.uid * 0.37, pace: o.boss ? 1 : Math.min(1.5, o.speed + 0.25) * (o.slowT > 0 || o.sunk ? 0.6 : 1),
+    walking: !o.held && !free && !stuck, t: calm ? 0 : t + o.uid * 0.37, pace: o.boss ? 1 : Math.min(1.5, o.speed + 0.25) * (o.slowT > 0 || o.sunk ? 0.6 : 1),
     hit: free ? 1e9 : hit, squash: free || calm ? 1e9 : since(v, 'squash'),
   });
   const top = y - lift - topOf(o.id, look);
+  if (o.root > 0 && !o.out) for (const d of [-1, 0, 1]) vine(x + d * (o.boss ? 34 : 13), y + 5 + Math.abs(d), o.boss ? 58 : 30, d || 0.5);
+  if (o.dizzy > 0 && !o.out) for (let i = 0; i < 3; i++) ball(x + Math.cos(t * 6 + i * 2.1) * 16, top + 5 + Math.sin(t * 6 + i * 2.1) * 5, 3, '#ffe27a');
   if (o.wet > 0 && !o.out) for (let i = 0; i < 3; i++) {
     const k = (t * 1.2 + i / 3) % 1;
     ball(x + (i - 1) * 13, top + 10 + k * (y - lift - top - 14), 2.4 * (1 - k * 0.5), '#8fdcff');
@@ -405,7 +482,7 @@ function drawEnemy(o, t) {
   if (o.out) return;
   bar(x, top - 8, o.hp / o.max, '#ff6b88', o.boss ? 110 : 34);
   later.push(() => {
-    const tags = [o.burn > 0 && [hot ? '滿' : String(o.burn), hot ? '#ff9ad6' : '#ffc46a', flame(0, hot).img], o.wet > 0 && [`濕${o.wet}`, '#8fdcff'], o.slowT > 0 && ['慢', '#8df09a']].filter(Boolean);
+    const tags = [o.burn > 0 && [hot ? '滿' : String(o.burn), hot ? '#ff9ad6' : '#ffc46a', flame(0, hot).img], o.wet > 0 && [`濕${o.wet}`, '#8fdcff'], o.root > 0 ? ['纏住', '#8df09a'] : o.dizzy > 0 ? ['暈', '#ffe27a'] : o.slowT > 0 && ['慢', '#8df09a']].filter(Boolean);
     tags.forEach(([s, c, icon], i) => {
       const at = x + (i - (tags.length - 1) / 2) * 28;
       if (icon) out.drawImage(icon, Math.round((at - 11) * view.z), Math.round((top - camY - 24) * view.z), icon.width * view.z, icon.height * view.z);
@@ -560,17 +637,18 @@ const ON = {
     const land = () => {
       struck(e.uid, o.boss ? 900 : SQUASH);
       if (e.how === 'zap') play('kanaf', { vol: 0.5 }, 400);
-      else if (!['claw', 'splash', 'bolt', 'pop'].includes(e.how)) play(HIT[u.id] ?? 'bump', { rate: u.id === 'sagitta' ? 1.5 : e.weak ? 0.8 : 1 }, 100);
+      else if (!['claw', 'splash', 'bolt', 'pop', 'ult'].includes(e.how)) play(HIT[u.id] ?? 'bump', { rate: u.id === 'sagitta' ? 1.5 : e.weak ? 0.8 : 1 }, 100);
       const [x, y] = midE(o);
-      const big = ['bolt', 'claw', 'splash'].includes(e.how);
-      const kind = e.weak ? 'hard' : { bolt: 'zap', zap: 'zap', thorn: 'thorn', splash: 'wet', claw: 'big' }[e.how] ?? 'hit';
+      const big = ['bolt', 'claw', 'splash', 'ult'].includes(e.how);
+      const zap = e.how === 'bolt' || (e.how === 'ult' && UNITS[u.id].region === 'shamayim');
+      const kind = e.weak ? 'hard' : { bolt: 'zap', zap: 'zap', thorn: 'thorn', splash: 'wet', claw: 'big', ult: zap ? 'zap' : 'big' }[e.how] ?? 'hit';
       pop(e.uid, e.n, kind, x, headE(o) - 11, big);
       impact(x, y, big);
       if (e.weak && since(lookAt(e.uid), 'told') > 1300) { // 灰色數字是什麼意思
         lookAt(e.uid).told = now;
         text('硬', x + 26, headE(o) + 4, '#cbc4d8', 12, 700, 8);
       }
-      if (e.how === 'bolt') lightning(x, y);
+      if (zap) lightning(x, y);
       if (e.how === 'claw') add(200, k => {
         ctx.globalAlpha = 1 - k * k;
         for (const d of [-9, 0, 9]) {
@@ -799,6 +877,77 @@ const ON = {
       }
     });
   },
+  ult(e) { // 閃耀的大招：一眼就看得出是哪一招
+    const u = friend(e.uid);
+    const [x, y] = cellFoot(u.cell);
+    const { color, ult } = REGIONS[e.region];
+    const [R, flat] = [T.shine.range * TW, TH / TW];
+    lookAt(e.uid).cast = now;
+    chip(e.uid);
+    text(`${ult.name}！`, x, y - 96, '#fff6c4', 24, 1300, 16);
+    flare('255, 246, 214', 0.22, 300);
+    shake(260, 3);
+    ring(x, y - 8, R, '#ffffff', 460, 5, flat);
+    ring(x, y - 8, R, color, 640, 11, flat);
+    const around = (n, r) => Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2 + 0.3; return [x + Math.cos(a) * r, y - 8 + Math.sin(a) * r * flat, i]; });
+    if (e.region === 'nemora') {
+      play('sprout', { rate: 0.7, big: 1.2 });
+      for (const [a, b, i] of [...around(7, R * 0.5), ...around(11, R * 0.88)]) add(900, k => {
+        ctx.globalAlpha = Math.min(1, (1 - k) * 3);
+        vine(a, b + 6, 52 * Math.min(1, k * 4), i % 2 ? 1 : -1);
+      }, i * 18);
+    } else if (e.region === 'serusha') {
+      play('spell', { rate: 0.6, big: 1.2 });
+      add(900, k => { // 頭上升起一顆太陽
+        const r = 26 * Math.min(1, k * 5);
+        ctx.globalAlpha = Math.min(1, (1 - k) * 3);
+        for (let i = 0; i < 12; i++) {
+          const a = i * 0.5236 + k * 1.4;
+          stroke(new Path2D(`M${x + Math.cos(a) * (r + 6)} ${y - 118 + Math.sin(a) * (r + 6)}L${x + Math.cos(a) * (r + 20)} ${y - 118 + Math.sin(a) * (r + 20)}`), '#ffb347', 5);
+        }
+        ball(x, y - 118, r + 3, '#c2541c');
+        ball(x, y - 118, r, '#ffd34d');
+        ball(x - 6, y - 124, r * 0.45, '#fff6c4');
+      });
+      for (const [a, b, i] of [...around(6, R * 0.45), ...around(12, R * 0.86)]) add(620, k => {
+        ctx.globalAlpha = Math.min(1, (1 - k) * 2.5);
+        blit(ctx, blaze(Math.floor(k * 9 + i), i % 2 === 0), a, b + 8);
+      }, 90 + i * 22);
+    } else if (e.region === 'bythos') {
+      play('splash', { rate: 0.65, big: 1.3 });
+      for (const wait of [0, 130, 260]) add(620, k => { // 一圈一圈往外推的浪
+        ctx.globalAlpha = 1 - k * k;
+        const r = R * (0.25 + 0.75 * Math.sqrt(k));
+        stroke(oval(x, y - 8, r, flat), '#2f78c4', 13);
+        stroke(oval(x, y - 10, r, flat), '#8fdcff', 6);
+        for (const [a, b, i] of around(16, r)) ball(a, b - 6 - Math.sin(k * 9 + i) * 4, 5.5 * (1 - k * 0.5), '#ffffff');
+      }, wait);
+    } else {
+      play('kanaf', { rate: 0.8, big: 1.2 });
+      for (const [a, b, i] of [...around(3, R * 0.3), ...around(6, R * 0.8)]) {
+        add(800, k => {
+          ctx.globalAlpha = Math.min(1, k * 8, (1 - k) * 3) * 0.95;
+          ball(a - 15, b - 86, 13, '#4a4f86');
+          ball(a + 15, b - 86, 13, '#4a4f86');
+          ball(a, b - 92, 17, '#6a72b4');
+        });
+        if (i % 2) setTimeout(() => fight && lightning(a, b), 140 + i * 60);
+      }
+    }
+  },
+  spread(e) { // 火柴盒：火跳到旁邊
+    const [x, y] = midE(enemy(e.uid));
+    play('spell', { vol: 0.5, rate: 1.3 }, 200);
+    add(420, k => {
+      ctx.globalAlpha = Math.min(1, (1 - k) * 2);
+      for (let i = 0; i < 6; i++) blit(ctx, blaze(Math.floor(k * 8 + i), i % 2 === 0), x + Math.cos(i * 1.05) * 78 * k, y + 14 + Math.sin(i * 1.05) * 36 * k - Math.sin(k * Math.PI) * 24);
+    });
+  },
+  dizzy(e) {
+    const o = enemy(e.uid);
+    text('撞暈了', midE(o)[0], headE(o) - 6, '#ffe27a', 13, 800, 12);
+    play('bump', { rate: 0.7 }, 120);
+  },
   fog() { say('霧越來越濃', '敵人越打越痛', '#d8b8ff', 1800); },
   stun() {},
   end() {},
@@ -887,12 +1036,20 @@ function render() {
   renderRelics();
   trickText();
   $('gold').replaceChildren(document.createTextNode(String(run.gold)), el('small', '', '金幣'));
-  $('roll').disabled = run.gold < 1;
+  $('roll').disabled = run.gold < rollCost(run);
+  $('roll').classList.toggle('free', !rollCost(run));
+  put($('roll').lastChild, rollCost(run) ? '1 金幣（R）' : '這次免費（R）');
+  const price = levelCost(run);
+  $('level').hidden = price === null;
+  $('level').disabled = run.gold < price;
+  $('level').classList.toggle('free', price === 0);
+  put($('level').firstChild, `營地升 ${run.level + 1} 級`);
+  put($('level').lastChild, price ? `${price} 金幣（E）` : '免費（E）');
   $('gift').hidden = !run.gifts.length;
   const [n, max] = [onField(run).length, fieldMax(run.no)];
   put($('cap'), `上場 ${n}／${max}${has('emptychair') && n < max ? `　空椅子 +${Math.round((max - n) * RELICS.emptychair.n * 100)}%` : ''}`);
   $('cap').className = n < max && onBench(run).length ? 'room' : '';
-  $('fight').disabled = !n;
+  $('fight').disabled = !canFight(run);
   $('offers').replaceChildren(...run.offers.map((o, i) => {
     if (!o) return el('div', 'gone');
     const slot = el('div', 'slot');
@@ -933,7 +1090,11 @@ function render() {
   hint();
 }
 function renderRelics() {
-  $('relics').replaceChildren(...run.relics.map(id => {
+  const core = button('dark relic core');
+  core.dataset.core = '1';
+  core.append(relicIcon('core'), el('span', '', String(run.cores)));
+  core.setAttribute('aria-label', `星核 ${run.cores} 顆`);
+  $('relics').replaceChildren(...(run.cores ? [core] : []), ...run.relics.map(id => {
     const b = button('dark relic');
     b.dataset.relic = id;
     b.append(relicIcon(id), el('span', '', id === 'photo' ? `${new Set(onField(run).map(u => UNITS[u.id].region)).size}/4` : ''));
@@ -944,7 +1105,7 @@ function renderRelics() {
 function renderBench() {
   const seats = Array.from({ length: T.bench }, (_, i) => {
     const u = onBench(run).find(o => o.seat === i);
-    const b = button(`seat${u ? ' full' : ''}${u && u.uid === selected ? ' sel' : ''}`);
+    const b = button(`seat${u ? ' full' : ''}${u?.shine ? ' shine' : u && canShine(u) ? ' ready' : ''}${u && u.uid === selected ? ' sel' : ''}`);
     b.dataset.seat = i;
     if (!u) {
       b.setAttribute('aria-label', `待機區第 ${i + 1} 格：空的`);
@@ -1026,11 +1187,19 @@ function tipUnit(u, mine) {
   const d = UNITS[u.id];
   const live = fight && friend(u.uid);
   const top = el('div');
-  top.append(el('strong', '', `${d.name}${u.star > 1 ? ` ${'★'.repeat(u.star)}` : ''}`), tagOf(u.id));
+  top.append(el('strong', '', `${u.shine ? '閃耀' : ''}${d.name}${u.star > 1 ? ` ${'★'.repeat(u.star)}` : ''}`), tagOf(u.id));
   const road = d.spot === 'road';
   const extra = road ? (blockOf(u.id, run.relics) > d.block ? '（大鐵鍋 +1）' : '') : rangeOf(u.id, run.relics) > d.range ? '（長釣竿：大一圈）' : '';
   const nodes = [top, el('p', '', `「${d.shout}」${d.text(u.star)}`), statBox(live ? live.power : powerOf(u, onField(run), run.no, optOf(run)), live), el('small', '', `${road ? `站路上，一次擋 ${blockOf(u.id, run.relics)} 隻` : `站高台，${farOf(d)}`}${extra}`)];
   if (u.star < 3 && !fight) nodes.push(el('small', '', `三個一樣的升 ${'★'.repeat(u.star + 1)}：${d.text(u.star + 1)}`));
+  const { ult } = REGIONS[d.region];
+  if (u.shine) nodes.splice(2, 0, el('p', 'ult', `大招「${ult.name}」：${ult.text}。每 ${T.shine.every} 秒一次`));
+  else if (u.star > 2 && !fight) {
+    nodes.push(el('small', '', `變閃耀：攻擊和血 +${T.shine.n * 100}%，多一個大招「${ult.name}」：${ult.text}`));
+    if (!run.cores) nodes.push(el('small', '', '要 1 顆星核：第 6 波開始，打贏 Boss 會掉'));
+    else if (mine) nodes.push(button('shiny', '變閃耀（用 1 顆星核）', () => doShine(u.uid)));
+    else nodes.push(el('small', 'got-it', '你有星核：點他一下，就能變閃耀'));
+  }
   if (mine) nodes.push(button('', `賣掉 +${sellPrice(u)} 金幣`, () => doSell(u.uid)));
   tip(nodes, mine);
 }
@@ -1060,6 +1229,20 @@ function tipRelic(id) {
   top.append(el('strong', '', RELICS[id].name), el('small', '', '寶物，這一輪都有用'));
   tip([top, el('p', '', relicText(id)), fight && el('small', '', `這一波：${RELICS[id].saw(fight.relics[id] ?? 0)}`)].filter(Boolean));
 }
+function tipLevel() { // 營地升級：會開放誰、什麼時候免費
+  const [cost, next] = [levelCost(run), run.level + 1];
+  learned.level = next;
+  const who = el('div', 'who');
+  who.append(...Object.keys(UNITS).filter(id => UNITS[id].tier === next).map(id => {
+    const d = el('div', 'on');
+    d.append(face(id), el('span', '', UNITS[id].name));
+    return d;
+  }));
+  tip([el('strong', '', `營地升到 ${next} 級`), el('p', '', '開放這些夥伴，升星送的也更好'), who, el('small', '', cost ? `現在要 ${cost} 金幣，每過一波便宜 ${cost / (levelDue(run) - run.no)}，第 ${levelDue(run)} 波就免費` : '現在免費'), el('small', '', '先不升也可以：賣的種類少，比較好湊三個一樣的')]);
+}
+function tipCore() {
+  tip([el('strong', '', `星核 ×${run.cores}`), el('p', '', `讓一個三星夥伴變閃耀：攻擊和血 +${T.shine.n * 100}%，還多一個大招。點他就會看到按鈕`)]);
+}
 function tip(nodes, hold) {
   const box = $('tip');
   box.hidden = !nodes;
@@ -1075,6 +1258,8 @@ function showTip(target) {
   const relic = target?.closest?.('[data-relic]');
   const perk = target?.closest?.('[data-perk]');
   hover = 0;
+  if (target?.closest?.('#level')) return tipLevel();
+  if (target?.closest?.('[data-core]')) return tipCore();
   if (perk) return tipPerk(perk.dataset.perk);
   if (relic) return tipRelic(relic.dataset.relic);
   if (target?.closest?.('#trick')) return tip([el('strong', '', trick()), el('p', '', map.trick.text)]);
@@ -1101,7 +1286,7 @@ let warned = 0;
 function hint() {
   if (now < warned) return;
   const [n, max] = [onField(run).length, fieldMax(run.no)];
-  const say = busy || fight ? '' : fresh ? '換地圖了：夥伴先站到最近的格子，記得調整' : !run.units.length ? '點下面的牌買夥伴，會先放到待機區' : !n ? '把待機區的夥伴拖到地圖上：路上擋怪，高台遠攻' : n < max && onBench(run).length ? `還能再上場 ${max - n} 個` : run.no < 3 && !learned.foe ? '滑鼠指到右邊的怪，看牠有什麼本事' : run.no < 4 && !learned.look ? '滑鼠指到夥伴，會亮出他打得到的地方' : '';
+  const say = busy || fight ? '' : fresh ? '換地圖了：夥伴先站到最近的格子，記得調整' : !run.units.length ? '點下面的牌買夥伴，會先放到待機區' : !n ? '把待機區的夥伴拖到地圖上：路上擋怪，高台遠攻' : run.units.some(canShine) ? '你有星核：點三星的夥伴，讓他變閃耀' : n < max && onBench(run).length ? `還能再上場 ${max - n} 個` : levelCost(run) === 0 && learned.level !== run.level + 1 ? '營地可以免費升級了：開放新的夥伴' : run.no < 3 && !learned.foe ? '滑鼠指到右邊的怪，看牠有什麼本事' : run.no < 4 && !learned.look ? '滑鼠指到夥伴，會亮出他打得到的地方' : '';
   $('hint').hidden = !say;
   $('hint').className = '';
   put($('hint'), say);
@@ -1148,6 +1333,32 @@ function settle({ unit, made }) { // 新夥伴進來之後：升星、送夥伴�
   render();
   if (run.gifts.length) gift();
 }
+function doLevel() {
+  if (!canShop()) return;
+  if (!run.units.length && levelCost(run) && run.gold - levelCost(run) < T.price) return warn(`先留 ${T.price} 金幣買一個夥伴`);
+  if (!levelUp(run)) return;
+  const n = Object.values(UNITS).filter(u => u.tier === run.level).length;
+  play('levelUp', { big: 1 });
+  flare('255, 236, 170', 0.3, 400);
+  say(`營地 ${run.level} 級`, `開放 ${n} 個新夥伴`, '#ffe27a', 1800);
+  tip(null);
+  render();
+}
+function doShine(uid) {
+  const why = shine(run, uid);
+  if (why) return warn(why);
+  const u = unitOf(uid);
+  const [x, y] = u.cell == null ? [view.w / 2, 330] : cellFoot(u.cell);
+  play('pullSSR', { big: 1.6 });
+  flare('255, 255, 255', 0.75, 700);
+  shake(420, 3);
+  for (let i = 0; i < 5; i++) ring(x, y - 30, 60 + i * 34, `hsl(${i * 72}, 95%, 72%)`, 700 + i * 90, 8, 1);
+  for (const wait of [0, 160, 320]) add(760, k => bits(x, y - 40, 130, 26, k, wait === 160 ? '#ffffff' : '#ffe27a', 10), wait);
+  say(`閃耀${UNITS[u.id].name}！`, `大招「${REGIONS[UNITS[u.id].region].ult.name}」：${REGIONS[UNITS[u.id].region].ult.text}`, '#ffd0f6', 3200);
+  selected = 0;
+  tip(null);
+  render();
+}
 function doSell(uid) {
   if (!sell(run, uid)) return;
   selected = hover = 0;
@@ -1189,14 +1400,14 @@ const seatUnder = e => {
 ui.addEventListener('pointerdown', e => {
   unlock();
   if (e.target.closest('.go, .lock, .tool, .plainbtn, #speed button')) play('click');
-  if (fight && e.target.closest('[data-relic], [data-perk], [data-chip], #trick')) return showTip(e.target);
+  if (fight && e.target.closest('[data-relic], [data-core], [data-perk], [data-chip], #trick')) return showTip(e.target);
   if (!canShop() || e.button) return;
   const o = e.target.closest('[data-offer]');
   const own = e.target.closest('[data-uid]');
   if (o) drag = { offer: Number(o.dataset.offer), id: run.offers[o.dataset.offer].id };
   else if (own) drag = { uid: Number(own.dataset.uid), id: unitOf(Number(own.dataset.uid)).id };
   else {
-    if (e.target.closest('[data-foe], [data-relic], [data-perk], #trick')) return showTip(e.target); // 手機沒有滑鼠，點一下看說明
+    if (e.target.closest('[data-foe], [data-relic], [data-core], [data-perk], #trick')) return showTip(e.target); // 手機沒有滑鼠，點一下看說明
     const spot = e.target.closest('[data-cell], [data-seat]');
     if (selected && spot) doMove(selected, spot.dataset.cell ? { cell: Number(spot.dataset.cell) } : { seat: Number(spot.dataset.seat) });
     else if (selected && !e.target.closest('#tip, button')) {
@@ -1276,6 +1487,7 @@ function roll() {
 }
 $('roll').addEventListener('click', roll);
 $('gift').addEventListener('click', () => gift());
+$('level').addEventListener('click', doLevel);
 $('fight').addEventListener('click', startFight);
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
@@ -1288,6 +1500,7 @@ addEventListener('keydown', e => {
     return;
   }
   if (e.code === 'KeyR') roll();
+  else if (e.code === 'KeyE') doLevel();
   else if (n >= 0 && canShop()) doBuy(n);
 });
 
@@ -1295,7 +1508,7 @@ addEventListener('keydown', e => {
 
 let fought = null;
 function startFight() {
-  if (!canShop() || !onField(run).length) return;
+  if (!canShop() || !canFight(run)) return;
   selected = hover = 0;
   tip(null);
   busy = true;
@@ -1320,7 +1533,7 @@ function startFight() {
   $('battle').hidden = false;
   $('hint').hidden = true;
   $('crew').replaceChildren(...fight.friends.map(u => {
-    const c = el('div', 'chip');
+    const c = el('div', `chip${u.shine ? ' shine' : ''}`);
     c.dataset.chip = u.uid;
     c.style.setProperty('--c', colorOf(u.id));
     c.append(face(u.id), el('b'), el('div'));
@@ -1334,7 +1547,7 @@ const doneText = u => { // 這個人這一波做了什麼，用一句話講完
   const n = u.did.casts;
   const extra = Math.round(u.did.extra);
   const heal = Math.round(u.did.heal);
-  return [u.did.held && `擋了 ${u.did.held} 隻`, n && `${u.d.shout} ${n} 次`, extra && `多打 ${extra}`, heal && `補 ${heal} 血`].filter(Boolean).join('，') || (u.did.dmg ? '' : '沒碰到怪，換個位置吧');
+  return [u.did.ults && `${REGIONS[u.d.region].ult.name} ${u.did.ults} 次`, u.did.held && `擋了 ${u.did.held} 隻`, n && `${u.d.shout} ${n} 次`, extra && `多打 ${extra}`, heal && `補 ${heal} 血`].filter(Boolean).join('，') || (u.did.dmg ? '' : '沒碰到怪，換個位置吧');
 };
 function crew() {
   for (const c of $('crew').children) {
@@ -1474,13 +1687,21 @@ function endFight() {
   const f = fight;
   const no = run.no;
   const wave = run.wave;
-  const { earn } = finish(run, f);
+  const { earn, core, dust } = finish(run, f);
+  run.dust = (run.dust ?? 0) + dust;
+  if (dust) change(c => (c.dust += dust));
   $('battle').hidden = true;
   tip(null);
   hearts(run.hearts);
   if (run.phase !== 'result') return finale(f);
   const go = button('go', run.treasure ? '打開 Boss 的寶箱' : '下一波', () => (run.treasure ? treasure() : next()));
-  const money = el('p', '', `下一波 +${T.gold} 金幣${earn ? `，夥伴多賺 ${earn}` : ''}`);
+  const money = el('div', 'loot-line');
+  const got = (icon, str, cls) => {
+    const d = el('span', cls);
+    d.append(...(icon ? [relicIcon(icon)] : []), document.createTextNode(str));
+    return d;
+  };
+  money.append(got('', `下一波 +${T.gold} 金幣${earn ? `，夥伴多賺 ${earn}` : ''}`), got('dust', `霧晶 +${dust}`), ...(core ? [got('core', run.units.some(canShine) ? '星核 +1：三星的夥伴可以變閃耀了' : '星核 +1：有三星的夥伴就能變閃耀', 'core')] : []));
   if (earn) play('pay');
   if (!f.leaks) {
     play('levelUp', { big: 1 });
@@ -1533,6 +1754,10 @@ function fits(id) { // 這個寶物跟現在的隊伍合不合
     clock: `場上 ${f.filter(u => TIMED.includes(u.id)).length} 個有這種招式`,
     crown: f.length ? `現在會戴在${UNITS[topUnit(f).id].name}頭上` : '',
     piggy: `手上有 ${run.gold} 金幣`,
+    matchbox: bonuses(run.units).serusha.level ? '你的隊伍會點火' : '要有灼燒羈絆才用得上',
+    snack: `現在剩 ${run.gold} 金幣`,
+    roadblock: `場上 ${roads} 個擋路的`,
+    sticker: `場上 ${f.filter(u => u.star === 1).length} 個一星的`,
   }[id] ?? '什麼隊伍都用得上';
 }
 function treasure() {
@@ -1567,7 +1792,7 @@ function finale(f) {
   const old = record(run.no);
   const nums = el('div', 'nums');
   const min = Math.floor((now - run.began) / 60000);
-  for (const [n, name] of [[`第 ${run.no} 波`, won ? `通關，還有 ${run.hearts} 顆心` : run.no > old && old ? '新紀錄！' : '停在'], [`第 ${Math.max(old, run.no)} 波`, '最遠紀錄'], [run.stats.perfect, '全擋住的波數'], [run.stats.stars, '升星次數'], [`${min} 分`, '花的時間']]) {
+  for (const [n, name] of [[`第 ${run.no} 波`, won ? `通關，還有 ${run.hearts} 顆心` : run.no > old && old ? '新紀錄！' : '停在'], [`第 ${Math.max(old, run.no)} 波`, '最遠紀錄'], [run.stats.perfect, '全擋住的波數'], [run.stats.stars, '升星次數'], [`${min} 分`, '花的時間'], [`+${run.dust ?? 0}`, `霧晶（共 ${saved.dust}）`]]) {
     const d = el('div');
     d.append(el('b', '', String(n)), document.createTextNode(name));
     nums.append(d);
@@ -1577,7 +1802,7 @@ function finale(f) {
     if (goOn(run)) run.treasure ? treasure() : next();
   });
   const title = won ? '黑霧全散了！' : run.no > T.waves ? `守到第 ${run.no} 波！` : '營地被霧蓋住了';
-  open(false, el('h1', '', title), won && el('p', '', `同一隊可以繼續守：四張地圖輪流來，怪一波比一波強，每三波一隻 Boss。看你能守到第幾波`), report(f), relicReport(f), nums, on, again);
+  open(false, el('h1', '', title), won && el('p', '', `同一隊可以繼續守：四張地圖輪流來，怪一波比一波強，每三波一隻 Boss。看你能守到第幾波`), report(f), relicReport(f), nums, on, pair(again, campButton()));
 }
 function gift() {
   const row = el('div', 'row');
@@ -1591,17 +1816,20 @@ function gift() {
     play('shine');
     settle(got);
   }));
-  open(true, el('h1', '', '升星！選一個送你'), row, canTake(run, run.gifts[0][0]) ? null : button('plainbtn', '待機區滿了，等一下再領', () => { sheet.hidden = true; }));
+  open(true, el('h1', '', run.stats.stars ? '升星！選一個送你' : '老朋友來了！選一個跟你走'), row, canTake(run, run.gifts[0][0]) ? null : button('plainbtn', '待機區滿了，等一下再領', () => { sheet.hidden = true; }));
 }
 
 const WAR = { nemora: 'fight-1', serusha: 'fight-2', bythos: 'fight-3', shamayim: 'fight-2' }; // 沒有 Boss 的那幾波放的曲子
 function start() {
-  run = createRun();
+  readCamp();
+  run = createRun(Math.random, home.loadout(saved));
   run.began = now;
   learned = {};
   fight = fought = null;
   busy = false;
   selected = hover = 0;
+  fx.length = texts.length = nums.length = 0; // 上一輪的字和特效不要留著
+  banner = null;
   looks = new Map();
   map = mapAt(1);
   fresh = false;
@@ -1609,6 +1837,99 @@ function start() {
   $('shop').classList.remove('away');
   $('battle').hidden = true;
   render();
+  if (run.gifts.length) gift();
+}
+
+// 營地：天賦和商店 ------------------------------------------------------------
+
+function campButton(back) { // 開始畫面和結束畫面都有；從營地回來時數字會更新
+  const b = button('plainbtn tocamp', undefined, () => openCamp(back ?? b.fresh));
+  b.fresh = () => {
+    readCamp();
+    b.replaceChildren(relicIcon('dust'), document.createTextNode(`營地：天賦和商店（霧晶 ${saved.dust}）`));
+    b.classList.toggle('free', home.canSpend(saved));
+  };
+  b.fresh();
+  return b;
+}
+function openCamp(back) {
+  const [old, cls] = [[...sheet.childNodes], sheet.className];
+  const act = (fn, name) => {
+    if (!change(fn)) return play('no');
+    play(name, { big: 1 });
+    show();
+  };
+  const priced = (cost, word, fn, key) => { // 買的按鈕：買不起就說還差多少（帳篷的按鈕窄，只寫價錢）
+    const b = button('price', saved.dust < cost && !word ? `${cost} 霧晶` : saved.dust < cost ? `${cost} 霧晶（還差 ${cost - saved.dust}）` : `${word || '買'}　${cost} 霧晶`, () => act(fn, 'pullSR'));
+    b.disabled = saved.dust < cost;
+    b.dataset.key = key;
+    return b;
+  };
+  function show() {
+    const key = document.activeElement?.dataset?.key;
+    const head = el('div', 'camp-head');
+    const purse = el('div', 'dark purse');
+    purse.append(relicIcon('dust'), el('b', '', String(saved.dust)), document.createTextNode('霧晶'));
+    head.append(el('h1', '', '營地'), purse, el('p', '', '每守住一波 +1，打贏 Boss 再 +2。這裡只多給選擇，不會讓夥伴變強'));
+    const perks = el('section', 'dark');
+    perks.append(el('h2', '', '天賦'), el('small', '', '一排帶一個，隨時可以換，下一輪開始有用'));
+    home.ROWS.forEach((r, i) => {
+      const open = i < saved.rows;
+      const top = el('div', 'row-top');
+      top.append(el('b', '', r.name));
+      if (!open) top.append(i === saved.rows ? priced(r.cost, '打開這一排', home.openRow, `row${i}`) : el('span', '', `先打開上一排（${r.cost} 霧晶）`));
+      const two = el('div', 'pick');
+      two.append(...r.pick.map(id => {
+        const on = open && saved.on[i] === id;
+        const b = button(`talent${on ? ' on' : ''}`, undefined, () => act(c => home.choose(c, i, id), 'place'));
+        const words = el('div');
+        words.append(el('b', '', home.TALENTS[id].name), el('p', '', home.TALENTS[id].text));
+        b.append(relicIcon(id), words, ...(on ? [el('em', '', '帶著')] : []));
+        b.disabled = !open;
+        b.dataset.key = id;
+        b.setAttribute('aria-pressed', String(on));
+        return b;
+      }));
+      perks.append(top, two);
+    });
+    const shop = el('section', 'dark');
+    shop.append(el('h2', '', '商店'), el('small', '', '買過的寶物，之後會出現在 Boss 的寶箱裡'));
+    const goods = el('div', 'goods');
+    goods.append(...home.GOODS.map(id => {
+      const have = saved.goods.includes(id);
+      const d = el('div', `good${have ? ' have' : ''}`);
+      const words = el('div');
+      words.append(el('b', '', RELICS[id].name), el('p', '', relicText(id)));
+      d.append(relicIcon(id), words, have ? el('span', 'have-it', '買過了') : priced(RELICS[id].cost, '買', c => home.buyGood(c, id), id));
+      return d;
+    }));
+    const tents = el('div', 'tents');
+    tents.append(...Object.entries(home.TENTS).map(([id, t]) => {
+      const d = el('div', `good${saved.tent === id ? ' have' : ''}`);
+      const c = document.createElement('canvas');
+      c.width = 76;
+      c.height = 70;
+      tentOn(c.getContext('2d'), 38, 66, id);
+      let b = el('span', 'have-it', '用著');
+      if (saved.tent !== id) {
+        const own = saved.tents.includes(id);
+        b = own ? button('price', '換上', () => act(x => home.buyTent(x, id), 'place')) : priced(t.cost, '', x => home.buyTent(x, id), id);
+        b.dataset.key = id;
+      }
+      d.append(c, el('b', '', t.name), b);
+      return d;
+    }));
+    shop.append(goods, el('h3', '', '帳篷顏色'), tents);
+    const two = el('div', 'camp');
+    two.append(perks, shop);
+    open(false, head, two, button('go', '回去', () => {
+      sheet.className = cls;
+      sheet.replaceChildren(...old);
+      back();
+    }));
+    if (key) sheet.querySelector(`[data-key="${key}"]`)?.focus({ preventScroll: true });
+  }
+  show();
 }
 function title() {
   const how = el('div', 'how');
@@ -1617,10 +1938,14 @@ function title() {
     d.append(el('b', '', name), document.createTextNode(t));
     how.append(d);
   }
+  const level = el('div', 'dark');
+  level.append(el('b', '', '升級營地'), document.createTextNode('開放更多夥伴。早點升要花金幣，等久一點就免費'));
+  how.append(level);
+  const bring = home.loadout(saved).talents.map(id => home.TALENTS[id].name).join('、');
   open(false, el('h1', '', '收夥伴，守住營地'), el('p', '', `撐過 ${T.waves} 波就通關，還可以繼續守。漏掉一隻扣 1 顆心，漏掉 Boss 扣 ${T.bossLeak} 顆`), how, button('go', '開始', () => {
     unlock();
     start();
-  }));
+  }), campButton(title), bring && el('p', 'bring', `這一輪帶著：${bring}`));
 }
 
 // 主迴圈 ------------------------------------------------------------------
@@ -1684,6 +2009,7 @@ function draw() {
     list.push({ y, draw: () => drawFriend(u, t, x, y, { dim: drag?.moved && drag.uid === u.uid ? 0.3 : 1, crown: has('crown') && topUnit(onField(run)) === u, fast: has('sleepbag') && isTwin(u, onField(run)) }) });
   }
   mist(t);
+  if (run) for (const u of fight ? fight.friends : onField(run)) if (u.shine && !u.down) glory(...cellFoot(u.cell), calm ? 0 : t + u.uid, colorOf(u.id)); // 先畫光再畫人，才不會蓋到旁邊的夥伴
   for (const x of list.sort((a, b) => a.y - b.y)) x.draw();
   if (run) fires(calm ? 0 : t);
   for (let i = fx.length - 1; i >= 0; i--) {
@@ -1718,8 +2044,9 @@ function draw() {
     if (k >= 1) banner = null;
     else {
       out.globalAlpha = k > 0.8 ? (1 - k) / 0.2 : Math.min(1, k * 12);
-      label(banner.title, view.w / 2, 82, banner.color, 34 * (k < 0.08 ? 1.4 - k * 5 : 1));
-      if (banner.sub) label(banner.sub, view.w / 2, 108, '#ffffff', 16);
+      const y = fight ? 82 : 116; // 買東西時讓開上面的提示
+      label(banner.title, view.w / 2, y, banner.color, 34 * (k < 0.08 ? 1.4 - k * 5 : 1));
+      if (banner.sub) label(banner.sub, view.w / 2, y + 26, '#ffffff', 16);
     }
   }
   out.globalAlpha = 1;

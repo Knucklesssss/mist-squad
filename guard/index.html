@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>驅霧小隊・守路試玩版</title>
-<meta name="description" content="買夥伴、升星、擺位置，擋住沿路走來的怪物。四張地圖各有機關，打贏 Boss 選一個寶物，撐過 10 波就通關，還能一直守下去。">
+<meta name="description" content="買夥伴、升星、擺位置，擋住沿路走來的怪物。四張地圖各有機關，打贏 Boss 選一個寶物，撐過 10 波就通關，還能一直守下去。賺到的霧晶可以換天賦和新寶物。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://knucklesssss.github.io/mist-squad/guard/">
 <meta property="og:title" content="驅霧小隊・守路試玩版">
-<meta property="og:description" content="買夥伴、升星、擺位置，擋住沿路走來的怪物。四張地圖各有機關，打贏 Boss 選一個寶物，撐過 10 波就通關，還能一直守下去。建議用電腦玩。">
+<meta property="og:description" content="買夥伴、升星、擺位置，擋住沿路走來的怪物。四張地圖各有機關，打贏 Boss 選一個寶物，撐過 10 波就通關，還能一直守下去。賺到的霧晶可以換天賦和新寶物。建議用電腦玩。">
 <link rel="icon" href="data:,">
 <style>
 * { box-sizing: border-box; }
@@ -118,6 +118,56 @@ button:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
 .spark + .spark { right: -3px; top: 4px; animation-delay: calc(var(--at) - .3s); }
 .spark + .spark + .spark { right: auto; top: auto; left: 26px; bottom: -5px; animation-delay: calc(var(--at) - .6s); }
 .spark + .spark + .spark + .spark { left: auto; right: 2px; bottom: 34px; animation-delay: calc(var(--at) - .9s); }
+#level, #roll { padding: 8px 6px; font-size: 17px; }
+#level { background: #2f6a52; }
+#level.free, #roll.free, .tocamp.free { background: linear-gradient(#ffe88a, #ffc23c); color: #7a1c10; box-shadow: 0 0 16px 4px #ffb52e; }
+.relic.core { box-shadow: inset 0 0 0 2px #ff9cf0; }
+.seat.shine { border-color: #ff9cf0; background: linear-gradient(135deg, #a03a7a, #8a6a1c 50%, #2f6a8a); }
+.seat.shine span, .seat.ready span { color: #ffd0f6; }
+.seat.ready { border-color: #ff9cf0; box-shadow: 0 0 12px 4px #ff7ae0; }
+.chip.shine { border-color: #ff9cf0; background: linear-gradient(135deg, rgba(160, 58, 122, .9), rgba(138, 106, 28, .9) 50%, rgba(47, 106, 138, .9)); }
+#tip .shiny { background: linear-gradient(90deg, #d8469a, #c98a12, #2f86c0); font-size: 17px; padding: 8px 16px; margin-right: 8px; }
+#tip .ult { margin: 6px 0 2px; padding: 5px 9px; border-radius: 9px; background: linear-gradient(90deg, #ffd9f2, #fff0b8, #cfeeff); font-weight: 800; }
+.loot-line { display: flex; gap: 22px; align-items: center; font-size: 18px; font-weight: 700; color: #e2d8f2; }
+.loot-line span { display: flex; gap: 7px; align-items: center; }
+.loot-line img { width: 32px; height: 32px; }
+.loot-line .core { color: #ffd0f6; }
+.tocamp { display: flex; gap: 8px; align-items: center; font-size: 17px; }
+.tocamp img { width: 32px; height: 32px; }
+#sheet .bring { font-size: 15px; }
+.camp-head { display: flex; gap: 20px; align-items: center; }
+.purse { display: flex; gap: 8px; align-items: center; padding: 5px 16px; font-size: 17px; font-weight: 700; color: #cfeeff; }
+.purse b { font-size: 28px; line-height: 1; color: #fff; }
+.purse img { width: 32px; height: 32px; }
+#sheet .camp-head p { font-size: 15px; }
+.camp { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; width: 1150px; text-align: left; }
+.camp section { padding: 12px 16px 14px; }
+.camp h2 { display: inline; margin: 0 12px 0 0; font-size: 24px; color: #ffd34d; }
+.camp h3 { margin: 10px 0 4px; font-size: 17px; }
+.camp small { color: #cbbce6; font-size: 14px; }
+#sheet .camp p { font-size: 14.5px; line-height: 1.35; text-wrap: balance; }
+.row-top { display: flex; justify-content: space-between; align-items: center; min-height: 32px; margin: 10px 0 5px; font-size: 17px; }
+.row-top span { font-size: 14px; color: #a99ac4; }
+.pick, .goods { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.talent { position: relative; display: flex; gap: 10px; align-items: center; min-height: 92px; padding: 8px 10px; border-radius: 13px; border: 3px solid #4b3a72; background: #37285a; text-align: left; }
+.talent img, .goods img { width: 48px; height: 48px; flex: none; }
+.talent b, .good b { font-size: 18px; }
+.talent:hover:enabled { border-color: #fff; }
+.talent.on { border-color: #ffd34d; background: linear-gradient(#7a5420, #4a2f55); }
+.talent:disabled { opacity: .5; cursor: default; }
+.talent em { position: absolute; right: -3px; top: -3px; padding: 1px 10px; border-radius: 0 12px 0 10px; background: #ffd34d; color: #3b2208; font: 900 13px/1.5 system-ui; }
+.good { display: grid; grid-template-columns: 48px 1fr; gap: 4px 10px; align-items: center; min-height: 128px; padding: 9px 10px; border-radius: 13px; background: #37285a; border: 3px solid #4b3a72; }
+.good.have { border-color: #7fe0a0; background: #2d4a50; }
+.price, .have-it { grid-column: 1 / -1; padding: 5px 12px; border-radius: 9px; font-weight: 900; font-size: 15px; text-align: center; }
+.price { background: #9fe0ff; color: #12304a; }
+.price:hover:enabled { filter: brightness(1.12); }
+.price:disabled { background: #4b3a72; color: #b9aad4; cursor: default; }
+.have-it { color: #a8f0c0; }
+.tents { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.tents .good { display: flex; flex-direction: column; justify-content: space-between; gap: 2px; min-height: 0; padding: 5px 4px 7px; text-align: center; }
+.tents canvas { width: 76px; height: 70px; }
+.tents .good b { font-size: 15px; }
+.tents .price, .tents .have-it { padding: 3px 6px; font-size: 13px; }
 @keyframes glow { from { opacity: .35; } }
 @keyframes sheen { 0% { transform: translateX(-100%); } 45%, 100% { transform: translateX(100%); } }
 @keyframes spark { 0%, 100% { transform: scale(0); } 50% { transform: scale(1); } }
@@ -167,7 +217,7 @@ button:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
 .got span { color: #ffe9b8; font-weight: 700; }
 .got.many { font-size: 13px; gap: 1px 16px; } .got.many img { width: 24px; height: 24px; }
 .plainbtn { padding: 6px 18px; border-radius: 12px; background: #4b3a72; font-weight: 800; }
-.how { display: grid; grid-template-columns: repeat(3, 262px); gap: 14px; }
+.how { display: grid; grid-template-columns: repeat(4, 262px); gap: 14px; }
 .how div { padding: 13px 16px; text-align: left; font-size: 16px; }
 .how b { display: block; font-size: 20px; color: #ffd34d; }
 .report { display: grid; gap: 3px; padding: 9px 14px; width: 660px; text-align: left; font-size: 15px; }
@@ -205,6 +255,7 @@ button:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
       <div class="side">
         <div id="gold"></div>
         <button id="roll" class="big" type="button">換一批<small>1 金幣（R）</small></button>
+        <button id="level" class="big" type="button" hidden><span></span><small></small></button>
         <button id="gift" class="big go" type="button" hidden>領夥伴</button>
       </div>
       <div id="mid">
