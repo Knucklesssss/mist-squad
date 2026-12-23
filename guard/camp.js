@@ -1,6 +1,6 @@
 // 營地：一輪打完還會留著的東西（霧晶、天賦、買過的東西、招募來的夥伴、戰績）。不碰畫面，Node 也能跑。
 // 只多給選擇，不加攻擊和血：以後跟朋友一起玩，先玩的人才不會比較強
-import { BASE, BOSSES, ELITES, FOES, NEW, REGIONS, RELICS, T, UNITS, renamed } from './sim.js';
+import { BASE, BOSSES, ELITES, FOES, NEW, PACTS, RELICS, T, UNITS, renamed } from './sim.js';
 export { BASE };
 
 export const TALENTS = {
@@ -10,13 +10,20 @@ export const TALENTS = {
   spare: { name: '備用帳篷', text: '每打贏一隻 Boss，補回 1 顆心' },
   pocket: { name: '大口袋', text: 'Boss 的寶箱從三選一變成四選一' },
   early: { name: '早熟的星', text: '第一隻 Boss 就掉星核（讓三星夥伴變閃耀）' },
+  vow: { name: '立約', text: '開局選一種附加盟約，這一輪一直多算一種夥伴' },
+  learn: { name: '旁通', text: '閃耀的夥伴可以改放別的地區的大招' },
+  scout: { name: '斥候', text: '一直看得到後面兩波有什麼怪' },
 };
-// 一排二選一。開了就兩個都能用，隨時可以換
-export const ROWS = [
-  { name: '買東西', cost: 6, pick: ['market', 'friend'] },
-  { name: '顧營地', cost: 12, pick: ['hike', 'spare'] },
-  { name: '打 Boss', cost: 18, pick: ['pocket', 'early'] },
+// 天賦樹：三條路線，一條從上往下開。開過的都能選，一條路線一次帶一個：開越多選擇越多，不是越強（全部一起用，通關率會多一成以上）。
+// 要加新的，往路線後面接，或多一條路線，舊存檔不用改
+export const TREE = [
+  { name: '行軍準備', text: '開局和招募多一點選擇', color: '#e8a03a', nodes: ['friend', 'market', 'hike'] },
+  { name: '夥伴研究', text: '盟約和大招多一點變化', color: '#b07cf0', nodes: ['early', 'vow', 'learn'] },
+  { name: '後勤補給', text: '補心、偵查、挑寶物', color: '#4fb8a0', nodes: ['spare', 'scout', 'pocket'] },
 ];
+export const COST = [5, 8, 12]; // 一條路線第 1、2、3 個要幾霧晶（再往下照最後一個）
+export const costOf = i => COST[Math.min(i, COST.length - 1)];
+const OLD_ROWS = [6, 12, 18]; // 2026-12-23 以前的天賦是一排一排開的，花掉的霧晶全部退回來
 export const GOODS = Object.keys(RELICS).filter(id => RELICS[id].cost);
 export const TENTS = { // 布、門口、旗子、（星星）
   red: { name: '紅帳篷', cost: 0, paint: ['#e8637c', '#7a2c4c', '#ffd34d'] },
@@ -113,7 +120,10 @@ export function parse(text) {
   } catch { /* 壞掉的存檔：從頭開始 */ }
   const s = raw && typeof raw === 'object' ? raw : {};
   const list = (v, ok) => (Array.isArray(v) ? [...new Set(v.filter(ok))] : []);
-  const on = list(s.on, id => own(TALENTS, id));
+  const had = list(s.tree, id => own(TALENTS, id));
+  const tree = TREE.flatMap(r => r.nodes.filter((_, k) => r.nodes.slice(0, k + 1).every(id => had.includes(id)))); // 中間沒開的，後面也不算
+  const on = list(s.on, id => tree.includes(id));
+  const back = Array.isArray(s.tree) ? count(s.back, 999) : OLD_ROWS.slice(0, count(s.rows, 3)).reduce((n, x) => n + x, 0);
   const tents = ['red', ...list(s.tents, id => own(TENTS, id) && id !== 'red')];
   const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
   const pals = v => (Array.isArray(v) ? v.map(renamed) : []);
@@ -129,19 +139,34 @@ export function parse(text) {
     log: (Array.isArray(s.log) ? s.log : []).filter(e => e && typeof e === 'object').slice(0, KEEP).map(e => ({
       key: count(e.key, 1e15), at: count(e.at, 1e15), no: count(e.no, 9999), won: e.won === true, min: count(e.min, 99999), level: Math.max(1, count(e.level, 4)),
       team: (Array.isArray(e.team) ? e.team : []).map(u => ({ ...u, id: renamed(u?.id) })).filter(u => own(UNITS, u.id)).slice(0, 8).map(u => ({ id: u.id, star: Math.max(1, count(u.star, 3)), shine: u.shine === true })),
-      perks: list(e.perks, id => own(REGIONS, id)), relics: list(e.relics, id => own(RELICS, id)),
+      perks: list(e.perks, id => own(PACTS, id)), relics: list(e.relics, id => own(RELICS, id)),
     })),
-    dust: count(s.dust, 99999), rows: count(s.rows, ROWS.length),
-    on: ROWS.map(r => r.pick.find(id => on.includes(id)) ?? r.pick[0]),
+    dust: Math.min(99999, count(s.dust, 99999) + (Array.isArray(s.tree) ? 0 : back)),
+    tree, on: TREE.flatMap(r => r.nodes.find(id => on.includes(id)) ?? r.nodes.filter(id => tree.includes(id)).slice(-1)),
+    back, // 舊天賦退回來多少，畫面說一聲；開了新的就清掉
     goods: list(s.goods, id => GOODS.includes(id)), tents, tent: tents.includes(s.tent) ? s.tent : 'red',
   };
 }
-export const loadout = c => ({ talents: c.on.slice(0, c.rows), goods: [...c.goods], pool: [...c.deck] });
+export const loadout = c => ({ talents: [...c.on], goods: [...c.goods], pool: [...c.deck] });
 const pay = (c, n) => c.dust >= n && ((c.dust -= n), true);
-export const openRow = c => c.rows < ROWS.length && pay(c, ROWS[c.rows].cost) && Boolean(++c.rows);
-export function choose(c, row, id) {
-  if (row >= c.rows || !ROWS[row].pick.includes(id)) return false;
-  c.on = c.on.map((x, i) => (i === row ? id : x));
+export const depth = (c, i) => TREE[i].nodes.filter(id => c.tree.includes(id)).length; // 這條路線開到第幾個
+export function openNode(c, i) { // 開這條路線的下一個
+  const n = depth(c, i);
+  if (n >= TREE[i].nodes.length || !pay(c, costOf(n))) return false;
+  c.tree = [...c.tree, TREE[i].nodes[n]];
+  c.back = 0;
+  return choose(c, TREE[i].nodes[n]);
+}
+export function choose(c, id) { // 這條路線改帶這一個
+  if (!c.tree.includes(id)) return false;
+  c.on = TREE.flatMap(r => (r.nodes.includes(id) ? id : r.nodes.filter(x => c.on.includes(x))));
+  return true;
+}
+export function resetPath(c, i) { // 重來：這條路線花的霧晶全部拿回來
+  const n = depth(c, i);
+  if (!n) return false;
+  c.dust += TREE[i].nodes.slice(0, n).reduce((sum, _, k) => sum + costOf(k), 0);
+  for (const k of ['tree', 'on']) c[k] = c[k].filter(id => !TREE[i].nodes.includes(id));
   return true;
 }
 export function buyGood(c, id) {
@@ -159,4 +184,4 @@ export function buyTent(c, id) { // 買過的直接換上
   return true;
 }
 // 現在買得起什麼嗎？（主畫面的按鈕要不要亮）
-export const canSpend = c => (c.rows < ROWS.length && c.dust >= ROWS[c.rows].cost) || GOODS.some(id => !c.goods.includes(id) && c.dust >= RELICS[id].cost);
+export const canSpend = c => TREE.some((r, i) => depth(c, i) < r.nodes.length && c.dust >= costOf(depth(c, i))) || GOODS.some(id => !c.goods.includes(id) && c.dust >= RELICS[id].cost);

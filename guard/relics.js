@@ -1,4 +1,4 @@
-// 寶物的圖示：每張 14×14 格，外框自動加上去（全部自己畫的）
+// 寶物和其他小圖示：每張 14×14 格，外框自動加上去（全部自己畫的）
 const INK = { w: '#ffffff', l: '#b9c4e6', s: '#8a90a8', k: '#3a2f52', y: '#ffd34d', o: '#f0963c', r: '#e2506a', p: '#ff9fbe', b: '#4f86d8', c: '#9fe0ff', g: '#5fae48', n: '#8a5a34', t: '#d9a868', v: '#9a7be0' };
 export const ART = {
   leakcloud: '..............|.....wwww.....|...wwwwwwww...|..wwwwwwwwww..|.wwwwwwwwwwww.|.wwwlllwwwwlw.|.llwwwwllllll.|..llllllllll..|..............|...c....c.....|..cb...cb..c..|..bb...bb.cb..|......c...bb..|.....bb.......',
@@ -35,7 +35,28 @@ export const ART = {
   spare: '......yyy.....|......yy......|......r.......|.....rrr......|.....rrrr.....|....rrrrr.....|....rrkrrr....|...rrkkkrr....|...rrkkkrrr...|..rrkkkkkrr...|..rrkkkkkrrr..|.rrkkkkkkkrr..|nnnnnnnnnnnnnn|..............',
   pocket: '....nn..nn....|.....nnnn.....|....oooooo....|.....tttt.....|....tttttt....|..tttttttttt..|.tttwtttttttt.|.ttwttyyttttt.|.ttwtyyyytttt.|.tttttyyttttt.|.ttttttttttnn.|.tttttttttnnn.|..nnnnnnnnnn..|..............',
   early: '......yy......|......yy......|.yyyyyyyyyyyy.|..yyywyywyyy..|...yyyyyyyy...|..yyyyyyyyyy..|..yyy....yyy..|..y...gg...y..|..gg..gg..gg..|.gggg.gg.gggg.|..gggggggggg..|....gggggg....|......gg......|......gg......',
+  // 不是寶物：盟約、停靠站、素材、道具、後來加的天賦
+  nemora: '..............|........gggggg|.....ggggggygg|....ggggggyggg|...ggggggyggg.|..gggggyygggg.|..ggggyggggg..|..gggygggggg..|..ggyggggg....|..gyggggg.....|..ygggg.......|.ny...........|nn............|..............',
+  serusha: '......yy......|......yy......|..yy......yy..|..yy.oooo.yy..|....oyyyyo....|...oyywyyyo...|yy.oywwyyyo.yy|yy.oyyyyyyo.yy|...oyyyyyyo...|....oyyyyo....|..yy.oooo.yy..|..yy......yy..|......yy......|......yy......',
+  bythos: '......b.......|......bb......|.....bcbb.....|.....bcbb.....|....bccbbb....|....bccbbb....|...bccbbbbb...|...bcwbbbbb...|..bccwbbbbbb..|..bcwwbbbbbb..|..bcwbbbbbbb..|..bbcbbbbbbb..|...bbbbbbbb...|.....bbbb.....',
+  shamayim: '.....llll.....|....lwwwwl....|..lllwwwwwll..|.lwwwwwwwwwwl.|.lwwwwwwwwwwl.|.llwwwwwwwwll.|..lllllllll...|......yyy.....|.....yyy......|....yyyyy.....|......yy......|.....yy.......|.....y........|..............',
+  hold: '.....vvvv.....|....vv..vv....|...vv....vv...|...vv....vv...|...vv....vv...|..pppppppppp..|..pvvvvvvvvp..|..pvvvkkvvvp..|..pvvvkkvvvp..|..pvvvvkvvvp..|..pvvvvkvvvp..|..pvvvvvvvvp..|..pppppppppp..|..............',
+  mend: '..............|.....gggg.....|.....gwwg.....|.....gwwg.....|.....gwwg.....|.gggggwwggggg.|.gwwwwwwwwwwg.|.gwwwwwwwwwwg.|.gggggwwggggg.|.....gwwg.....|.....gwwg.....|.....gwwg.....|.....gggg.....|..............',
+  call: '..yy......yy..|.yyyy....yyyy.|..yy......yy..|...ggg..ggg...|..ggggggggggg.|..gggygggyggg.|...ggggggggg..|.....gggg.....|......gg......|......gg......|......gg......|...nnnnnnnn...|..nnntnnntnnn.|..............',
+  guard: '..............|.bbbbbbbbbbbb.|.bccccccllllb.|.bccccccllllb.|.bccccccllllb.|.bccccccllllb.|.bllllllccccb.|.bllllllccccb.|.bllllllccccb.|..blllllcccb..|...bllllccb...|....blllcb....|.....bbbb.....|..............',
+  recruit: '...rrrrrrr....|...rwwwwwrvvv.|.bbrwrrrwrwwv.|.bwrwrrrwrwwv.|.bwrwwwwwrwwv.|.bwrwrrrwrwvv.|.bwrrrrrrrwwv.|.bwrwwwwwrwwv.|.bwrwwwwwrwwv.|.bbrwwwwwrvvv.|...rrrrrrr....|..............|..............|..............',
+  forge: '.......nnn....|......nnn.....|..llllll......|.llllllll.....|..lllllll.....|.....ll.......|..............|vvvvvvvvvvvv..|.vlllllllllvvv|...vllllllvv..|.....vlllv....|.....vlllv....|...vvvvvvvvv..|...vvvvvvvvv..',
+  pact: '..nn..........|..nnrrrrrrrr..|..nnrrryyrrrr.|..nnrryyyyrrr.|..nnryyyyyyrr.|..nnrryyyyrrr.|..nnrryrryrr..|..nnrrrrrrr...|..nn..rrrrr...|..nn..........|..nn..........|..nn..........|.nnnn.........|..............',
+  supply: '..............|.....nnnn.....|....nn..nn....|.tttttttttttt.|.tnnnnnnnnnnt.|.tntttwwtttnt.|.tntttwwtttnt.|.tntwwwwwwtnt.|.tntwwwwwwtnt.|.tntttwwtttnt.|.tntttwwtttnt.|.tnnnnnnnnnnt.|.tttttttttttt.|..............',
+  ore: '..............|......w.......|.....www......|......w..o....|...ooooo......|..oyyyooooo...|.oyywyyoooor..|.oywwyyyooorr.|.oyyyyyoooorr.|.ooyyooooorrr.|..ooooooorrr..|...oorrrrrr...|..............|..............',
+  bento: '..............|...........n..|..........n.n.|.kkkkkkkkkkkk.|.krrrrrrrrrrk.|.kwwwwkgggook.|.kwwwwkgggook.|.kwwrwkgggook.|.kwwwwkkkkkkk.|.kwwwwkyyyppk.|.kwwwwkyyyppk.|.krrrrrrrrrrk.|.kkkkkkkkkkkk.|..............',
+  net: '.nn........nn.|.nnnnnnnnnnnn.|..w.w.w.w.w...|..ww.w.w.w.w..|..w.w.w.w.w...|..ww.w.w.w.w..|..w.w.w.w.w...|..ww.w.w.w.w..|..w.w.w.w.w...|...w.w.w.w....|....w.w.w.....|.....w.w......|......w.......|..............',
+  rocket: '.y...r...y....|...y.r.y......|.....r....rr..|.r.rrwrr.rrrr.|.....r..rrwrr.|...y.r.yrwrr..|.y...r.rrrr.y.|......bbrr....|.....bbb......|....bbb.......|...nn.........|..nn..........|.nn...........|.n............',
+  scout: '..........yy..|........yyyyy.|......yynnyyy.|.....nnnnnyy..|...nnnnnnnn...|..ynnnnnn.....|.yyynnn.......|.ccyyn........|..cc..n.......|.....nnn......|....nn.nn.....|...nn...nn....|..nn.....nn...|..............',
+  vow: '..tttttttttt..|.twwwwwwwwwwt.|.twnnnnnnwwwt.|..twwwwwwwwt..|..twnnnnnnwt..|..twwwwwwwwt..|..twnnnnwwwt..|..twwwwwrrwt..|..twwwwrrrrt..|.twwwwwrrrrwt.|.twwwwwwrrwwt.|..ttttttrrtt..|.......r..r...|..............',
+  learn: '..............|....cccccc....|...cc....cc...|..cc......cc..|..cc.....cccc.|..........cc..|......yy......|.....yyyy.....|......yy......|..oo..........|.oooo.....oo..|..oo......oo..|...oo....oo...|....oooooo....',
 };
+ART.burn = ART.fire;
 const made = new Map();
 export function relicIcon(id) { // 16×16 的圖，放大用 image-rendering: pixelated
   if (!made.has(id)) {

@@ -1,9 +1,9 @@
 // 主頁和暫停選單打開的頁面：圖鑑和名單、招募、戰績、怎麼玩。只管畫面；規則在 camp.js，疊畫面和畫圖的工具由 main.js 給
-import { BOSSES, ELITES, FOES, KIN, KINDS, NEW, REGIONS, RELICS, T, UNITS, foeName } from './sim.js';
+import { BOSSES, ELITES, FOES, KIN, KINDS, NEW, PACTS, RELICS, T, ULTS, UNITS, foeName, ultOf } from './sim.js';
 import * as home from './camp.js';
 
 export function makePages(k) {
-  const { el, button, face, relicIcon, tagOf, whereOf, kindTag, relicText, play } = k;
+  const { el, button, face, relicIcon, tagsOf, pactTag, whereOf, kindTag, relicText, play } = k;
   const pct = n => `${Math.round(n * 1000) / 10}%`;
   const purse = (icon, n, name) => {
     const d = el('div', 'dark purse');
@@ -54,7 +54,7 @@ export function makePages(k) {
       const box = el('section', 'dark info');
       const top = el('div', 'info-top');
       const words = el('div');
-      words.append(el('h2', '', u.name), tagOf(id), whereOf(id), el('p', '', `${u.atk ? `攻 ${u.atk}　` : ''}血 ${u.hp}${u.atk ? `　每 ${u.every} 秒打` : ''}`));
+      words.append(el('h2', '', u.name), whereOf(id), tagsOf(id), el('p', '', `${u.atk ? `攻 ${u.atk}　` : ''}血 ${u.hp}${u.atk ? `　每 ${u.every} 秒打` : ''}`));
       top.append(k.drawFriend(id), words);
       box.append(top, el('h3', '', `「${u.shout}」`));
       for (const s of [1, 2, 3]) {
@@ -63,7 +63,7 @@ export function makePages(k) {
         box.append(p);
       }
       const p = el('p', 'lv ult');
-      p.append(el('b', '', '閃耀'), document.createTextNode(`多一招「${REGIONS[u.region].ult.name}」：${REGIONS[u.region].ult.text}`));
+      p.append(el('b', '', '閃耀'), document.createTextNode(`${ULTS[id] ? '專屬大招' : '大招'}「${ultOf({ id }).name}」：${ultOf({ id }).text}`));
       box.append(p);
       const mates = home.BASE.concat(NEW).filter(o => o !== id && UNITS[o].tier === u.tier && have(o) && inDeck(o) !== inDeck(id));
       if (!have(id)) box.append(el('p', 'state', `還沒招募。招募一次有 ${pct(home.chanceOf(id))} 會來`));
@@ -229,11 +229,7 @@ export function makePages(k) {
         const d = el('div', `past${e.won ? ' done' : ''}`);
         const when = new Date(e.at);
         const top = el('div');
-        top.append(el('b', '', `第 ${e.no} 波${e.won ? '・通關' : ''}`), el('small', '', `${when.getMonth() + 1}/${when.getDate()}・${e.min} 分`), ...e.perks.map(id => {
-          const t = el('span', 'tag', REGIONS[id].name);
-          t.style.setProperty('--c', REGIONS[id].color);
-          return t;
-        }));
+        top.append(el('b', '', `第 ${e.no} 波${e.won ? '・通關' : ''}`), el('small', '', `${when.getMonth() + 1}/${when.getDate()}・${e.min} 分`), ...e.perks.map(id => pactTag(id)));
         const team = el('div', 'team');
         team.append(...e.team.map(u => {
           const x = el('div', u.shine ? 'shine' : '');
@@ -258,8 +254,9 @@ export function makePages(k) {
         ['擺位置', '先看得到怪從哪條路來。擋路的放路上，遠攻的放高台。滑鼠指到誰，就看得到他的說明'],
         ['看他們守', `打架是自動的，沒有運氣。漏掉一隻扣 1 顆心，菁英怪扣 ${T.elite.leak} 顆，Boss 扣 ${T.bossLeak} 顆`],
         ['升級營地', '開放更多夥伴。早點升要花金幣，等久一點就免費。不升也可以，比較好湊三個一樣的'],
-        ['湊羈絆', '同一個地區的不同夥伴，場上湊到 2 種、4 種，會有加成'],
-        ['變閃耀', '三星的夥伴用 1 顆星核，或兩個一樣的三星合在一起，會變閃耀，多一個大招'],
+        ['湊盟約', '每個夥伴有 1～3 種盟約，寫在牌的最上面。場上湊到 2 種不一樣的夥伴就有效果，地區的盟約湊到 4 種更強。左邊看得到湊到哪了'],
+        ['選停靠站', '打完一波，選下一站：招募站買最多牌，鍛造站強化招式，盟約站加強盟約，補給站補心和偵查'],
+        ['變閃耀', '三星的夥伴用 1 顆星核，或兩個一樣的三星合在一起，會變閃耀，多一個大招。腳下粉紅色的條滿了就放，點他可以選什麼時候放'],
       ]) {
         const d = el('div', 'dark');
         d.append(el('b', '', name), document.createTextNode(t));
