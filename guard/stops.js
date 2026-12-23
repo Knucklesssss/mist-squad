@@ -1,5 +1,5 @@
 // 停靠站的畫面：打完選下一站、鍛造／盟約／補給站裡做的事、開局立約。只管畫面，規則在 sim.js，工具由 main.js 給
-import { AIMS, FOES, ITEMS, MISTS, PACTS, REGIONS, RELICS, RULES, STOPS, T, UNITS, answer, bonuses, boost, borrow, buyItem, copy, foeName, forge, heal, heartMax, lookAhead, mapAt, lvOf, melt, needOf, onField, optOf, seenTo, vow } from './sim.js';
+import { AIMS, FOES, ITEMS, MISTS, PACTS, REGIONS, RELICS, RULES, STOPS, T, UNITS, answer, bonuses, boost, borrow, buyItem, copy, foeName, forge, heal, heartMax, lookAhead, mapAt, lvOf, melt, needOf, onField, optOf, seenTo, vow } from './sim.js?v=22061f2c';
 
 const starsOf = n => '★'.repeat(n);
 export function makeStops(k) {
