@@ -316,7 +316,7 @@ const INKS = { // 上、中、下三階、外框
   thorn: ['#fbffd8', '#c8ec7c', '#7cbc4a', '#2c5030'], zap: ['#ffffff', '#fff27a', '#ffc42e', '#3a3a9a'],
   heal: ['#f0ffe4', '#a4f09a', '#4cc87c', '#1c5648'], ouch: ['#ffe4e0', '#ff9a98', '#ec5470', '#5a1238'],
   burn: ['#ffe9a8', '#ff9f3c', '#f0642c', '#5a1c14'], blaze: ['#fff0fa', '#ff9ad6', '#ec4fa8', '#5a1246'], // 灼燒、疊滿的灼燒
-  hell: ['#ffe4f0', '#ff6a9a', '#d8305f', '#3a0a24'], lava: ['#fff0b0', '#ffb04a', '#f0642c', '#4c1c20'], soul: ['#f0fff8', '#9af0d4', '#3cbca0', '#16484a'], // 地獄之火、岩漿、靈體
+  hell: ['#ffe4f0', '#ff6a9a', '#d8305f', '#3a0a24'], lava: ['#fff0b0', '#ffb04a', '#f0642c', '#4c1c20'], soul: ['#f0fff8', '#9af0d4', '#3cbca0', '#16484a'], dark: ['#f6ecff', '#c8a4ff', '#8a5cdc', '#241240'], // 地獄之火、岩漿、靈體（和烏蒂瑪的鐘）、影子
 };
 const nums = new Map();
 // big：外面多一圈亮邊

@@ -66,8 +66,17 @@ export const ART = {
   clover: '..............|...ggg..ggg...|..gggggggggg..|..ggwgggwggg..|..gggggggggg..|...gggggggg...|....gggggg....|...gggggggg...|..ggwgggwggg..|..gggggggggg..|...ggg.gggg...|.......gg.....|........gg....|.........gg...',
   atlas: '..............|.ttt...ttt....|.twwttttwwttt.|.twwwttwwwwwt.|.tgggwtwwbbwt.|.tggwwtwbbbbt.|.twwrwtwwbbwt.|.twwwrtwwwwwt.|.twwwwrrwwrwt.|.twggwtwrrwwt.|.tgggwtwwwwwt.|.twwwttttwwwt.|.ttt.....tttt.|..............',
   coupon: '..............|..............|yyyyyyyyyyyyyy|yrrrryyyyyyyyy|yryyryyyykkyyy|yrrrryyyykyyyy|.yyyyykyyyyyy.|.yyyykyyyyyyy.|yyyykyyyrrrryy|yykkyyyyryyryy|yyyyyyyyrrrryy|yyyyyyyyyyyyyy|..............|..............',
+  pill: '.....nnnn.....|.....nttn.....|....llllll....|.....cwwc.....|.....cwwc.....|....cwrrrc....|...cwrrrrrc...|..cwoooooooc..|..cwyyyyyyyc..|..cwgggggggc..|..cwbbbbbbbc..|..ccvvvvvvcc..|...cccccccc...|..............',
   bag: '.....nnnn.....|....n....n....|....n....n....|..tttttttttt..|..twttttttnt..|..tttttttttt..|.ttttrrrrtttt.|.tttrwwwwrttt.|.tttrwrrwrttt.|.tttrwwwwrttt.|.ttttrrrrtttn.|.ttttttttttnn.|..nnnnnnnnnn..|..............',
   diary: '..............|..vvvvvvvvvv..|.vvpppppppppv.|.vvpppppppppv.|.vvprprpppyyy.|.vvprrrrppyky.|.vvprrrrppyyy.|.vvpprrpppppv.|.vvpppppppppv.|.vvpppppppppv.|.vvpppppppppv.|..wwwwwwwwww..|..vvvvvvvvvv..|..............',
+  pass: '..b........b..|...b......b...|....b....b....|.....bbbb.....|......ss......|..wwwwwwwwww..|..wbbbbbbbbw..|..wwwwwwwwww..|..wttwwkkkkw..|..wttwwwwwww..|..wrrwwkkkkw..|..wrrwwwwwww..|..wwwwwwwwww..|..............',
+  butterfly: '..............|....wwwwww....|...w.l.l.lw...|..w.l.l.l.lw..|..wl.l.l.l.w..|..w.l.l.l.lw..|...w.l.l.lw...|....wwwwww....|......nn......|.....nn..pp.pp|....nn...ppkpp|...nn.....pkp.|..nn.....pp.pp|.nn...........',
+  door: '.nnnnnnnnnnnn.|.nnnnnnnnnnnn.|.ncccwnncccwn.|.nccwcnnccwcn.|.ncwccnncwccn.|.nwcccnnwcccn.|.ncccynnycccn.|.nccccnnccccn.|.nccccnnccccn.|.nccccnnccccn.|.nnnnnnnnnnnn.|..yy......yy..|.yyyyyyyyyyyy.|..yy......yy..',
+  copier: '..............|...wwwwwwww...|...wllllllw...|...wwwwwwww...|.ssssssssssss.|.sllllllllkks.|.sllllllllgrs.|.ssssssssssss.|.skkkkkkkkkks.|.swwwwwwwwwws.|.ssssssssssss.|..wwwwwwwwww..|..wkkkwwwrrw..|..wwwwwwwwww..',
+  crystal: '....cccccc....|...cvvvvvvc...|..cvwwvvvvvc..|.cvwwvvvyvvvc.|.cvwvvvyyyvvc.|.cvvvvvvyvvvc.|.cvvyvvvvvvvc.|.cvvvvvvvvpvc.|..cvvvvvvppc..|...cvvvvvvc...|....cccccc....|..yyyyyyyyyy..|...yoyoyoyo...|..yyyyyyyyyy..',
+  candle: '......o.......|.....ooo......|.....oyo......|.....yyy......|.....ywy......|......k.......|....wwwww.....|....wwwwl.....|....wwwwl.....|....wwwwl.....|....wwwwl..yy.|.yyyyyyyyyy.y.|..yyyyyyyyyyy.|...oooooooo...',
+  bus: '..............|.oooooooooooo.|.oyyyyyyyyyyo.|.oooooooooooo.|.occcoccccoco.|.occcoccccoco.|.occcoccccoco.|.oooooooooooo.|.owwwwwwwwwwo.|.yoooooooooor.|.oooooooooooo.|..kkk....kkk..|..ksk....ksk..|..............',
+  wish: '.......y......|.......y......|......yyy.....|.yyyyyywyyyyyy|..yyyywwyyyyy.|...yyyyyyyyy..|....yyyyyyy...|..ryyyyoyyyy..|.royyyo.oyyy..|.rogyo...oyy..|rogbv.........|rogbv.........|.ogbv.........|...bv.........',
   // 不是寶物：後來加的盟約、天賦、霧象、挑戰板
   tartaro: '......p.......|.....pp...p...|.....ppp..pp..|..p..prpp.pp..|..pp.prrp.pp..|..pppprrppp...|.pprrrroorrpp.|.prroorooorrp.|.prooyooyorrp.|.prooyyyyorrp.|.prroywwyorrp.|..prroyyorrp..|...pprrrrpp...|..............',
   air: '..............|.....w...w....|....ww..ww....|...www.www....|..wwwwwwww....|.wwcwwcwww....|wwccwccwwwwww.|...ccccwwwwkwy|...bbbccwwwwyy|....bbbccww...|.....bbbc.....|...bbbb.......|..............|..............',
@@ -84,6 +93,7 @@ export const ART = {
   duel: 'w............w|ww..........ww|.ww........ww.|..ww......ww..|...ww....ww...|....ww..ww....|.....wwww.....|......ww......|.y...wwww...y.|..y.ww..ww.y..|...yw....wy...|..nyy....yyn..|.nn..y..y..nn.|nn..........nn',
   star5: '......yy......|......yy......|.....yyyy.....|.....ywyy.....|yyyyywyyyyyyyy|.yyywyyyyyyyo.|..yyyyyyyyyo..|...yyyyyyyo...|...yyyyyyyo...|..yyyyyyyyyo..|..yyyyo.oyyo..|.yyyo....oyyo.|.yy........oo.|..............',
   look: '..............|.....rrrr.....|...rrrrrrrr...|..rrwwrrrrrr..|.rrwwrrryyrrr.|.rrrrrrryyrrr.|.rbbrrrrrrrrr.|.rbbrrrrr.....|.rrrrrrr..n...|.rrggrrr.nn...|..rggrrrnn....|...rrrrnn.....|.....rnn......|......n.......',
+  candy: '..............|p............p|pp..rrrrrr..pp|ppprrwwrrwrppp|.pprwwrrwwrpp.|..prwrrwwrrp..|..prrrwwrrwp..|.pprrwwrrwwpp.|ppprwwrrwwrppp|pp..rrrrrr..pp|p............p|..............|..............|..............', // 朵琪雅的大招掉下來的糖果
 };
 ART.burn = ART.fire;
 const made = new Map();

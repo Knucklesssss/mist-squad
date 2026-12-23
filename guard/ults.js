@@ -1,6 +1,6 @@
 // 大招的樣子：每個夥伴一招，一眼就看得出是誰放的。只管畫面；打到誰、多痛寫在 sim.js 的 ULTS
 // 座標都是戰場的格子。at 是被打到的怪（身體中間），pals 是場上的夥伴（腳下）
-import { relicIcon } from './relics.js?v=6e5cd21d';
+import { relicIcon } from './relics.js?v=bb64df3b';
 
 const pics = new Map();
 const pic = id => { if (!pics.has(id)) pics.set(id, relicIcon(id)); return pics.get(id); };
@@ -115,6 +115,152 @@ export function makeUlts(k) {
     cindra(c) { play('spell', { rate: 0.7, big: 1.2 }); c.pals.forEach(([a, b], i) => add(1000, t => { ctx.globalAlpha = Math.min(1, t * 6, (1 - t) * 3); for (let n = 0; n < 6; n++) flame(t * 9 + n, n % 2 === 0, a + Math.cos(n * 1.05 + t * 4) * 27, b + 5 + Math.sin(n * 1.05 + t * 4) * 9); }, i * 50)); },
     domina(c) { play('roar', { rate: 0.7, big: 1.5 }); flare('80, 6, 40', 0.55, 900); add(1100, t => { ctx.globalAlpha = Math.min(1, t * 6, (1 - t) * 3); const h = 96 * Math.min(1, t * 4); fill(oval(c.x + 58, c.y - h * 0.5, 34 * Math.min(1, t * 4), 1.5), '#3a0a24'); stroke(oval(c.x + 58, c.y - h * 0.5, 34 * Math.min(1, t * 4), 1.5), '#ff5a8c', 6); }); blasts(c, () => true); },
     charon(c) { play('splash', { rate: 0.4, big: 1.4 }); c.at.forEach(([a, b], i) => add(900, t => { ctx.globalAlpha = Math.min(1, (1 - t) * 3); const X = a + 260 * t * t, Y = b + 20; const p = new Path2D(`M${X - 34} ${Y - 8}Q${X} ${Y + 20} ${X + 36} ${Y - 12}L${X + 26} ${Y + 8}Q${X} ${Y + 16} ${X - 24} ${Y + 8}Z`); stroke(p, '#22123a', 5); fill(p, '#8a5a6a'); ball(X + 34, Y - 24, 7, '#9af0d4'); }, i * 70)); },
+    dulcia(c) { // 一整棟糖果屋掉在怪頭上，旁邊下起糖果
+      play('pop', { rate: 0.6, vol: 1.6 });
+      flare('255, 176, 212', 0.45, 800);
+      sky(52, 1200, (x, y, t, i) => { ctx.save(); ctx.translate(x + Math.sin(t * 6 + i) * 9, y - 80 + t * 130); ctx.rotate(t * 5 + i); ctx.fillStyle = ['#ff8cba', '#8ee6c8', '#ffe27a', '#ffffff'][i % 4]; ctx.fillRect(-3, -7, 6, 14); ctx.restore(); });
+      const n = Math.max(1, c.at.length), [X, Y] = [c.at.reduce((m, p) => m + p[0], 0) / n || c.x, c.at.reduce((m, p) => m + p[1], 0) / n + 30 || c.y];
+      add(1350, t => {
+        const land = Math.min(1, t * 5), k = t < 0.2 ? 0 : Math.sin(Math.min(1, (t - 0.2) * 5) * Math.PI) * 0.16; // 落地時壓扁一下
+        ctx.globalAlpha = Math.min(1, (1 - t) * 4);
+        fill(oval(X, Y, 86 * land, 0.24), 'rgba(16, 10, 34, .35)');
+        ctx.save();
+        ctx.translate(X, Y - 230 * (1 - land * land));
+        ctx.scale(1 + k, 1 - k);
+        const wall = new Path2D('M-54 0V-62H54V0Z'), roof = new Path2D('M-74 -56L0 -128L74 -56Z'), door = new Path2D('M-15 0V-26Q0 -46 15 -26V0Z');
+        stroke(wall, '#6e3418', 7);
+        fill(wall, '#e09a58');
+        stroke(roof, '#7c2450', 8);
+        fill(roof, '#ff8cba');
+        stroke(new Path2D('M-70 -56Q-60 -38 -48 -56Q-38 -34 -24 -56Q-12 -38 0 -56Q12 -34 24 -56Q36 -38 48 -56Q60 -36 70 -56'), '#fff4fa', 8); // 糖霜
+        stroke(door, '#6e3418', 6);
+        fill(door, '#7c4a24');
+        for (const [a, b, color] of [[-34, -70, '#8ee6c8'], [0, -76, '#ffe27a'], [34, -70, '#8ed0ff'], [-16, -96, '#fff4fa'], [16, -96, '#8ee6c8']]) { ball(a, b, 8, '#7c2450'); ball(a, b, 5.5, color); }
+        for (const d of [-1, 1]) {
+          stroke(new Path2D(`M${d * 62} 2V-52`), '#7c2450', 15); // 拐杖糖柱子
+          stroke(new Path2D(`M${d * 62} 0V-50`), '#ffffff', 10);
+          for (const b of [-6, -24, -42]) stroke(new Path2D(`M${d * 62 - 5} ${b}l10 -8`), '#ff4f7c', 5);
+          ball(d * 34, -30, 9, '#6e3418');
+          ball(d * 34, -30, 6.5, '#fff2a8');
+        }
+        ball(0, -132, 12, '#7c2450');
+        ball(0, -132, 9, '#ff4f7c');
+        ctx.restore();
+      });
+      add(420, t => { ctx.globalAlpha = 1 - t; bits(X, Y - 8, 130, 22, t, '#ffd8ec', 11); stroke(oval(X, Y, 130 * Math.sqrt(t), 0.36), '#ff8cba', 9 * (1 - t) + 1); }, 270);
+    },
+    moira(c) { // 一把大剪刀合起來，喀嚓
+      play('slash', { rate: 0.5, big: 1.5 });
+      const [X, Y] = [view().w * 0.3, 300], L = view().w * 0.52;
+      add(1050, t => {
+        const gap = 0.42 * (1 - Math.min(1, t * 2.4) ** 2) + 0.015;
+        ctx.globalAlpha = Math.min(1, t * 8, (1 - t) * 3);
+        for (const d of [-1, 1]) {
+          ctx.save();
+          ctx.translate(X, Y);
+          ctx.rotate(d * gap);
+          const blade = new Path2D(`M-18 ${-13 * d}L${L * 0.7} ${-9 * d}L${L} 0L-18 ${7 * d}Z`), arm = new Path2D(`M-12 0L-96 ${-24 * d}`);
+          stroke(blade, '#3a2038', 7);
+          fill(blade, d > 0 ? '#eef2fa' : '#b8c0d8');
+          stroke(arm, '#4a0c22', 18);
+          stroke(arm, '#d0405c', 11);
+          for (const [color, w] of [['#4a0c22', 19], ['#d0405c', 12]]) stroke(oval(-132, -34 * d, 34, 0.72), color, w);
+          ctx.restore();
+        }
+        ball(X, Y, 10, '#3a2038');
+        ball(X, Y, 6, '#ffd34d');
+      });
+      c.at.forEach(([a, b]) => add(560, t => { ctx.globalAlpha = 1 - t; for (const d of [-1, 1]) stroke(new Path2D(`M${a} ${b}q${d * 22} ${-34 * (1 - t)} ${d * (30 + 34 * t)} ${50 * t}`), d > 0 ? '#ff5a78' : '#ffb8c8', 5); }, 420));
+    },
+    aquila(c) { // 一隻大鷹飛過整個戰場
+      play('flip', { rate: 0.5, big: 1.6 });
+      lift(c, 'aim', { size: 36 });
+      add(1500, t => {
+        const X = -170 + (view().w + 340) * t, Y = 290 - Math.sin(t * Math.PI) * 60, w = 1 - Math.max(0, Math.sin(t * 19)) * 0.22; // w：拍翅膀時翅膀看起來變短
+        ctx.globalAlpha = 0.28;
+        fill(oval(X - 20, Y + 96, 150, 0.5), '#10081c');
+        ctx.globalAlpha = 1;
+        ctx.save();
+        ctx.translate(X, Y);
+        const put = (d, color, line = 7) => { const p = new Path2D(d); if (line) stroke(p, '#2e1a10', line); fill(p, color); };
+        put('M-56 -12Q-92 -34 -122 -30L-112 -14L-126 -8L-114 0L-126 8L-112 14L-122 30Q-92 34 -56 12Z', '#fff6e4'); // 尾巴
+        for (const d of [-1, 1]) {
+          ctx.save();
+          ctx.scale(1, d * w);
+          // 前緣往前彎，翅膀尖五根羽毛分開，後緣一片一片
+          put('M46 6Q64 58 44 104Q38 138 8 178Q16 146 8 134Q-2 166 -22 180Q-10 148 -14 132Q-30 158 -46 164Q-30 136 -32 118Q-50 138 -62 138Q-46 112 -46 96Q-60 104 -68 98Q-56 78 -58 60Q-64 36 -44 8Z', '#6e4222');
+          put('M42 8Q56 54 38 96Q30 118 10 122Q-4 96 -26 88Q-38 60 -44 10Z', '#a8703c', 0);
+          put('M40 8Q50 44 36 74Q10 60 -10 62Q-30 40 -36 8Z', '#d8a464', 0);
+          ctx.restore();
+        }
+        put('M62 -15Q80 0 62 15Q0 26 -62 10Q-70 0 -62 -10Q0 -26 62 -15Z', '#8a5430');
+        put('M58 -15Q72 -22 88 -13Q100 0 88 13Q72 22 58 15L48 8L54 0L48 -8Z', '#ffffff'); // 白頭
+        put('M94 -8Q116 -4 112 7Q104 5 94 8Z', '#ffc23c', 6);
+        for (const d of [-1, 1]) ball(82, d * 9, 3, '#2a1420');
+        ctx.restore();
+      });
+    },
+    umbra(c) { // 每隻怪腳下的影子站起來，反過來咬牠
+      play('ink', { rate: 0.5, big: 1.5 });
+      flare('30, 12, 60', 0.6, 1000);
+      c.at.slice(0, 16).forEach(([a, b], i) => {
+        const o = c.foes[i], y = b + (o.boss ? 62 : 24);
+        add(1000, t => { // 影子先攤開，再一口氣站起來，往前撲一下
+          const up = Math.max(0, Math.min(1, t * 5 - 0.4)), bite = t > 0.36 && t < 0.62 ? Math.sin((t - 0.36) / 0.26 * Math.PI) : 0;
+          ctx.globalAlpha = Math.min(1, (1 - t) * 3) * 0.88;
+          fill(oval(a, y, (o.boss ? 90 : 42) * Math.min(1, t * 6), 0.3), '#1a0f30');
+          if (up > 0) k.shade(o, a + 22 * (1 - bite * 1.4), y, up);
+        }, i * 40);
+        add(440, t => jaws(a, b, o.boss ? 62 : 32, t), 340 + i * 40);
+      });
+    },
+    sirocco(c) { // 一道龍捲風，全場的沙子往她那邊吹
+      play('rain', { rate: 0.5, big: 1.4 });
+      flare('190, 140, 70', 0.45, 900);
+      add(1500, t => {
+        ctx.globalAlpha = Math.min(1, t * 6, (1 - t) * 3) * 0.92;
+        for (let i = 0; i < 10; i++) for (const [color, w] of [['#8a5a2c', 13], [i % 2 ? '#ffe6b0' : '#e8b864', 7]]) stroke(oval(c.x + 40 + Math.sin(t * 14 + i * 0.8) * (5 + i), c.y - i * 16, 14 + i * 8, 0.3), color, w);
+      });
+      sky(60, 800, (x, y, t, i) => stroke(new Path2D(`M${x + (c.x - x) * t * t} ${y + (c.y - 40 - y) * t * t}h${22 + (i % 3) * 8}`), i % 2 ? '#ffe6b0' : '#e8b864', 3.4));
+    },
+    ultima(c) { // 天上一口大鐘，敲三下
+      play('clash', { rate: 0.3, big: 1.8 });
+      flare('8, 44, 54', 0.6, 1100);
+      const X = view().w / 2;
+      add(1500, t => {
+        ctx.globalAlpha = Math.min(1, t * 8, (1 - t) * 3);
+        ctx.save();
+        ctx.translate(X, 96);
+        ctx.rotate(Math.sin(t * 12) * 0.3 * (1 - t));
+        const tongue = Math.sin(t * 12 - 0.9) * 26, p = new Path2D('M-20 0Q-24 -18 0 -20Q24 -18 20 0Q56 26 60 110L82 142H-82L-60 110Q-56 26 -20 0Z');
+        ball(tongue, 152, 19, '#5a3a14');
+        ball(tongue, 152, 15, '#d09c4c');
+        stroke(p, '#123c3c', 10);
+        fill(p, '#5aa894');
+        stroke(new Path2D('M-60 114H60'), '#d09c4c', 10);
+        stroke(new Path2D('M-32 26Q-44 56 -46 96'), '#c0f0dc', 8);
+        ctx.restore();
+      });
+      for (const wait of [0, 260, 520]) add(900, t => { ctx.globalAlpha = 1 - t; stroke(oval(X, 230, view().w * 0.75 * Math.sqrt(t), 0.5), wait === 260 ? '#ffe27a' : '#9af0d4', 14 * (1 - t) + 2); }, wait);
+    },
+    mimis(c) { // 先亮一面鏡子、碎開，接著才是照出來的那一招
+      play('gem', { rate: 0.6, big: 1.4 });
+      add(760, t => {
+        const r = 46 * Math.min(1, t * 6), at = oval(c.x, c.y - 46, r, 1.35);
+        ctx.globalAlpha = Math.min(1, (1 - t) * 3) * 0.55;
+        fill(at, '#dff4ff');
+        ctx.globalAlpha = Math.min(1, (1 - t) * 3);
+        stroke(at, '#7a4c1c', 11);
+        stroke(at, '#ffd98a', 6);
+        for (const d of [0, 14]) stroke(new Path2D(`M${c.x - 20 + d} ${c.y - 28 + d}L${c.x + 2 + d} ${c.y - 74 + d}`), '#ffffff', 5);
+      });
+      for (const [, , i] of around(c, 14, 1)) add(700, t => {
+        const n = i * 0.449, [a, b] = [c.x + Math.cos(n) * (40 + 80 * t), c.y - 46 + Math.sin(n) * (54 + 60 * t) + 40 * t * t], p = new Path2D(`M${a} ${b - 9}l6 9l-6 9l-6 -9Z`);
+        ctx.globalAlpha = Math.min(1, (1 - t) * 2);
+        stroke(p, '#5a6a9a', 3);
+        fill(p, ['#ffd8ec', '#fff4b8', '#c8f4d8', '#c8e8ff'][i % 4]);
+      }, 260);
+    },
     // 旁通（天賦）換成地區的大招
     nemora(c) { play('sprout', { rate: 0.7, big: 1.2 }); for (const [a, b, i] of [...around(c, 7, c.R * 0.5), ...around(c, 11, c.R * 0.88)]) add(900, t => { ctx.globalAlpha = Math.min(1, (1 - t) * 3); vine(a, b + 6, 52 * Math.min(1, t * 4), i % 2 ? 1 : -1); }, i * 18); },
     serusha(c) { // 頭上升起一顆太陽

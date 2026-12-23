@@ -1,7 +1,7 @@
 // 挑戰板的畫面：今天（委託＋每日挑戰）、約戰、試煉、契約、個人試煉、頭目練習。規則在 board.js，工具由 main.js 給
-import { BOSSES, IDS, RULES, T, UNITS } from './sim.js?v=6e5cd21d';
-import * as home from './camp.js?v=6e5cd21d';
-import { QUEST, TRIAL, TRIALS, dailyRules, decode, encode, pointsOf, questsOf, reach, rosterOf, seedOf, setup, today, versus } from './board.js?v=6e5cd21d';
+import { BOSSES, IDS, RULES, T, UNITS } from './sim.js?v=bb64df3b';
+import * as home from './camp.js?v=bb64df3b';
+import { QUEST, TRIAL, TRIALS, dailyRules, decode, encode, pointsOf, questsOf, reach, rosterOf, seedOf, setup, today, versus } from './board.js?v=bb64df3b';
 
 export function makeBoard(k) {
   const { el, button, face, relicIcon, play } = k;
@@ -14,7 +14,7 @@ export function makeBoard(k) {
   function go(how) {
     const old = k.kept();
     if (!old) return k.start(how);
-    k.sure('要開始挑戰嗎？', [`打到第 ${old.run.no} 波的那一輪會清掉，不能再接著玩。`], '清掉，開始挑戰', () => k.start(how));
+    k.sure('要開始挑戰嗎？', [`打到第 ${old.run.no} 波的那一場會清掉，不能再接著玩。`], '清掉，開始挑戰', () => k.start(how));
   }
   // 同樣的條件再來一次：從這一輪自己記的東西組回來
   const again = run => setup(run.mode.kind, { id: run.mode.id, seed: run.mode.seed, rules: run.rules, rival: run.mode.rival, d: Number(run.mode.id) }, own());
@@ -99,7 +99,7 @@ export function makeBoard(k) {
         draw();
       }), said ? el('p', 'bad', said) : '', info);
       const right = el('section', 'dark');
-      right.append(el('h2', '', '發起約戰'), el('p', '', '先打一輪，打完會有一組代碼。想加條件的話先點起來：'), picker(), button('go', '開始', () => go(setup('duel', { seed: Math.floor(Math.random() * 2 ** 31), rules }))));
+      right.append(el('h2', '', '發起約戰'), el('p', '', '先打一場，打完會有一組代碼。想加條件的話先點起來：'), picker(), button('go', '開始', () => go(setup('duel', { seed: Math.floor(Math.random() * 2 ** 31), rules }))));
       return [left, right];
     }
     const picker = () => {

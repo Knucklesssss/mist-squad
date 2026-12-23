@@ -2,7 +2,7 @@
 import { any, both, box, chain, dots, every, limb, not, oval, poly, stamp } from '../squad/js/art/grid.js';
 import { shoe } from '../squad/js/art/body.js';
 import { GOLD, PINK, leaf, lit } from '../squad/js/art/shade.js';
-import { BASH, CAST, LASH, SWING, back, bodice, cape, hair, held, patch, skirt, stick } from './wear.js?v=6e5cd21d';
+import { BASH, CAST, LASH, SWING, back, bodice, cape, hair, held, patch, skirt, stick } from './wear.js?v=bb64df3b';
 
 const TAN = { skin: '#f0bd8e', skinD: '#d08f66', skinLine: '#7c452f', chin: '#6e3b2e', blush: '#ee8a72' }; // 曬過的膚色
 const SAND = { f: '#f6dca8', d: '#d8b076', l: '#fff3d0', line: '#7a5230' };
@@ -254,4 +254,61 @@ export const signa = {
     const [x, y] = at(21.6, 11); patch(g, x, y, ['...w...', '..www..', '.wwwww.', 'www.www', 'ww...ww', 'w.....w'], { w: '#fff8e0' });
   },
   moves: { ...CAST, attack: CAST.attack.map((a, i) => ({ ...a, armB: [a.armB[0] - 5, a.armB[1]], aim: [-100, -62, -70, -84][i] })) },
+};
+
+// 希洛可：踩著飛毯的信差。哪條路沒人守就飛去哪裡，人還沒到，風先到
+const RUG = { f: '#e0466a', d: '#a82c54', l: '#ff8c9c', line: '#541434' };
+export const sirocco = {
+  C: { ...TAN, hair: '#fbf8ff', hairM: '#dcd4ec', hairD: '#a89cc4', hairDD: '#8478a4', hairL: '#ffffff', hairLine: '#4a3e68', eyeD: '#147878', eye: '#30ccc0', eyeL: '#d0fff4', pupil: '#0a383c' },
+  rest: { armB: [55, 57], armF: [16, 57], legB: [42, 79, 0], legF: [31, 80, 0] },
+  eyes: LASH.bold,
+  mouth: { smile: ['.ow'], open: ['oRo', 'oRo'] },
+  sleeve: { r: [2.8, 3.4], fill: '#ffffff', dark: '#d8d0e8', line: '#6c6088', cuff: GOLD.f, trim: 1.4, short: 5 },
+  wrist: { fill: GOLD.f, dark: GOLD.d, line: GOLD.line, r: [1.8, 1.9, 2.1], gap: [4, 4, 5] },
+  leg: { sockAt: 0, sock: RUG.f, sockD: RUG.d, sockLine: RUG.line, band: GOLD.f, shoe: (g, x, y, up) => { const f = any(box(x - 2, y - 3, x + 2, y), box(x - 2, y - 2 - up, x + 4, y - up), limb(x + 4, y - 2 - up, x + 5.4, y - 4.4 - up, 0.9)); stamp(g, f, TEAL.f, TEAL.line, [[i => i > x + 1, TEAL.d], [(i, j) => j > y - 1, GOLD.d]]); } },
+  behind({ g, p, b }) { // 往後飄的長圍巾
+    const w = p.tail, s = p.hair;
+    for (const [a, slope, c] of [[53, 0.34, { ...TEAL, f: TEAL.d, d: '#1c6c78', l: TEAL.f }], [47, -0.12, TEAL]]) {
+      const y = i => a + b + i * i * 0.9 * slope + Math.sin(i * 1.1 + s * 1.2) * (0.6 + i * 0.34) - w * i * 0.2, up = [], low = [];
+      for (let i = 0; i <= 8; i++) { const x = 34 - i * 5.6 - w * i * 0.1, r = 2.6 + i * 0.22; up.push([x, y(i) - r]); low.unshift([x, y(i) + r]); }
+      const end = 34 - 44.8 - w * 0.8, f = poly(...up, ...low); for (const k of [-3, 0, 3]) stamp(g, limb(end, y(8) + k, end - 4, y(8) + k + 1 - s, 0.6), GOLD.f, GOLD.line);
+      stamp(g, f, c.f, c.line, [[(i, j) => !f(i, j + 2), c.d], [(i, j) => !f(i, j - 1.6), c.l], [(i) => i < end + 5 && i > end + 2.4, GOLD.f]]);
+    }
+  },
+  back(g, cx, y0, { p, b }) { // 飛毯：波浪一樣地飄，兩頭有流蘇
+    const s = p.hair * 1.3 + p.tail * 0.5, n = 9, top = [], low = [], y = i => Math.sin(i * 0.85 + s) * 1.8;
+    for (let i = 0; i <= n; i++) { top.push([1 + i * 7.8, 76.6 + y(i) - (i === n ? 4 : 0) + b]); low.unshift([-5 + i * 9, 84.6 + y(i) - (i === n ? 5 : 0) + b]); }
+    const f = poly(...top, ...low), mid = x => 80.6 + b + Math.sin(((x + 2) / 8.4) * 0.85 + s) * 1.8 - (x > 66 ? (x - 66) * 0.7 : 0);
+    for (const [x, i, d] of [[-2, 0, -1], [73, n, 1]]) for (const k of [-3, 0, 3]) stamp(g, limb(x, mid(x) + k, x + d * 5.4, mid(x) + k + 2.4 - p.hair * 0.6, 0.6), GOLD.f, GOLD.line);
+    stamp(g, f, RUG.f, RUG.line, [[(x, j) => j > mid(x) + 1.6, RUG.d], [(x, j) => !f(x, j - 1.6) || !f(x, j + 1.8), GOLD.f], [(x, j) => Math.abs(j - mid(x)) + Math.abs((((x + 60) % 12) - 6) * 0.7) < 2.6, TEAL.f], [(x, j) => Math.abs(j - mid(x)) + Math.abs((((x + 60) % 12) - 6) * 0.7) < 1.1, '#fff6d8']]);
+  },
+  hairBack: back('bob'),
+  skirt(g, sx, y, sway, puff) { // 短袍，腰上綁一條紅腰帶
+    skirt({ f: '#fff6e4', d: '#e0c8b8', l: '#ffffff', line: '#7a5a58' }, { bottom: 11.4, h: 11.4, n: 6, hem: TEAL.f, band: GOLD.f })(g, sx, y, sway, puff);
+    stamp(g, poly([sx - 7, y - 1], [sx + 7, y - 1], [sx + 7, y + 3], [sx - 1, y + 3.4], [sx - 2 + sway, y + 12], [sx - 6 + sway, y + 11], [sx - 5, y + 3]), RUG.f, RUG.line, [[x => x > sx + 2, RUG.d], [(x, j) => j > y + 9.4, GOLD.f]]); // 腰帶，一頭垂下來
+  },
+  top(g, cx, y) { bodice({ f: '#ffffff', d: '#d8d0e8', l: '#ffffff', line: '#6c6088' })(g, cx, y); for (const d of [-1, 1]) { const f = poly([cx + d * 1.8, y], [cx + d * 6.4, y], [cx + d * 6.6, y + 11], [cx + d * 3.4, y + 11]); stamp(g, f, RUG.f, RUG.line, [[() => d > 0, RUG.d], [(x, j) => !f(x - d * 1.4, j), GOLD.f]]); } },
+  over(g, cx, y) { // 圍在脖子上的圍巾
+    const f = any(oval(cx, y + 2, 8.6, 3.6), oval(cx - 5, y + 3.6, 4, 3)); stamp(g, f, TEAL.f, TEAL.line, [[(x, j) => j > y + 3.6, TEAL.d], [(x, j) => j < y + 0.4 && x < cx, TEAL.l]]); stamp(g, oval(cx + 3.4, y + 3.4, 2.2, 2.2), GOLD.f, GOLD.line, [[(x, j) => x < cx + 3 && j < y + 3, '#ffffff']]);
+  },
+  hair: hair('wild'),
+  crown({ g, hx, hy, sw }) { // 頭巾、寶石、一根羽毛
+    const X = hx + 35.5, f = poly([X - 16, hy + 31], [X - 16.4, hy + 22], [X - 11, hy + 14], [X, hy + 11], [X + 11, hy + 14], [X + 16.4, hy + 22], [X + 16, hy + 31], [X + 9, hy + 25.6], [X, hy + 23.4], [X - 9, hy + 25.6]);
+    stamp(g, chain([[X + 2, hy + 16, 1.8], [X + 6 - sw * 0.6, hy + 4, 2.8], [X + 13 - sw, hy - 4, 1.6]]), '#ffffff', '#6c6088', [[(x, y) => x > X + 6 + (hy + 6 - y) * 0.6, RUG.l]]);
+    stamp(g, f, TEAL.f, TEAL.line, [[(x, y) => !f(x + 2.6, y + 1), TEAL.d], [(x, y) => !f(x - 1.2, y - 1.6), TEAL.l], [(x, y) => Math.abs((x - X) * 0.42 + (y - hy - 18)) < 0.8 || Math.abs((x - X) * -0.42 + (y - hy - 22)) < 0.8, TEAL.d]]);
+    stamp(g, poly([X, hy + 14], [X + 4, hy + 18.6], [X, hy + 23.6], [X - 4, hy + 18.6]), RUG.f, GOLD.line, [[(x, y) => x < X && y < hy + 18.6, RUG.l], [(x, y) => x > X + 1 && y > hy + 19, RUG.d]]);
+  },
+  hold({ g, p }) { // 出拳的時候，風繞著拳頭轉
+    if (!p.gust) return;
+    const [x, y] = p.armB; for (const [r, a] of [[7, 0.4], [10.6, 1.6]]) { const f = both(both(oval(x + 3, y, r, r * 0.86), not(oval(x + 3, y, r - 1.7, r * 0.86 - 1.7))), (i, j) => Math.sin(Math.atan2(j - y, i - x - 3) * 1.5 + a + p.gust) > -0.3); stamp(g, f, '#eafffb', TEAL.d); }
+  },
+  moves: {
+    attack: [
+      { lean: -2, armB: [44, 56], armF: [18, 54], tail: -1 },
+      { lean: 4, armB: [64, 54], armF: [15, 52], big: 'B', gust: 1, tail: 5, hair: 2 },
+      { lean: 4, armB: [64, 55], armF: [15, 53], big: 'B', gust: 2, tail: 4, hair: 1 },
+      { lean: 1, armB: [56, 57], armF: [16, 57], tail: 1 }],
+    skill: [0, 1, 2, 3].map(i => ({ by: -[2, 5, 6, 4][i], legB: [42, 79 - [2, 5, 6, 4][i], 0], legF: [31, 80 - [2, 5, 6, 4][i], 0], armB: [60, 44], armF: [12, 44], gust: i + 1, hair: i % 3, tail: 3 + i, mouth: 'open' })),
+    win: { palm: false, armB: [57, 44], armF: [15, 46] },
+  },
 };

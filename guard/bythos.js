@@ -1,8 +1,8 @@
 // 布托斯的五位夥伴：跟海裡的怪同一族，但都是人。章魚、河魨、水母、寄居蟹、海龜
-import { any, both, box, chain, dots, every, limb, not, oval, poly, stamp } from '../squad/js/art/grid.js';
+import { any, both, box, chain, dots, every, limb, not, oval, poly, stamp, put, tint } from '../squad/js/art/grid.js';
 import { flare, shoe } from '../squad/js/art/body.js';
 import { GOLD, leaf, lit } from '../squad/js/art/shade.js';
-import { BASH, CAST, LASH, SWING, back, bodice, cape, hair, held, patch, skirt, stick } from './wear.js?v=6e5cd21d';
+import { BASH, CAST, LASH, SWING, back, bodice, cape, hair, held, patch, skirt, stick } from './wear.js?v=bb64df3b';
 
 const WHITE = { f: '#ffffff', d: '#d2e0f4', l: '#ffffff', line: '#7088b4' };
 const NAVY = { f: '#3f569c', d: '#2d3f78', l: '#7089d0', line: '#1a2450' };
@@ -249,4 +249,82 @@ export const marea = {
     stamp(g, oval(x + 4, y - 1, p.big ? 7 : 5.4, p.big ? 7 : 5.4), SEA.f, TIDE.line, [[(i, j) => i - x - 4 + j - y > 3, SEA.d], [oval(x + 2.4, y - 3, 1.8, 1.2), '#ffffff']]);
   },
   moves: CAST,
+};
+
+// 烏蒂瑪：守著海底那口鐘的人。裙子就是鐘，頭上頂著船錨；鐘一響，全場的怪都要掉血
+const BELL = { f: '#5aa894', d: '#367c74', l: '#b0ecd0', line: '#123c40' };
+const BRASS = { f: '#d09c4c', d: '#9a683a', l: '#fbe09c', line: '#4c2a1c' };
+const ABYSS = { f: '#2c4a5c', d: '#1e3344', l: '#5c8aa0', line: '#0c1a28' };
+export const ultima = {
+  C: { hair: '#3c6070', hairM: '#2f4c5c', hairD: '#213846', hairDD: '#182a36', hairL: '#94d8d8', hairLine: '#0a1822', eyeD: '#a86414', eye: '#ffc840', eyeL: '#fff8c0', pupil: '#402008' },
+  rest: { armB: [58, 58], armF: [17, 60], aim: -70, ring: 0 },
+  eyes: LASH.calm,
+  glove: { L: BRASS.line, s: BRASS.f, d: BRASS.d },
+  wrist: { fill: BRASS.f, dark: BRASS.d, line: BRASS.line, r: [2, 2.2, 2.4], gap: [4, 4, 5] },
+  sleeve: { r: [3.6, 4], fill: ABYSS.f, dark: ABYSS.d, line: ABYSS.line, cuff: BRASS.f, trim: 1.6, short: 3 },
+  leg: { sockAt: 0, sock: ABYSS.f, sockD: ABYSS.d, sockLine: ABYSS.line, band: BRASS.f, shoe: shoe(4, { fill: BRASS.f, dark: BRASS.d, light: BRASS.l, sole: BRASS.line, line: BRASS.line }) },
+  behind({ g, p, b }) { // 鐘聲：一圈一圈往外盪
+    if (!p.ring) return;
+    for (const r of [24 + p.ring * 4, 33 + p.ring * 4]) stamp(g, both(oval(36, 66 + b, r, r * 0.62), not(oval(36, 66 + b, r - 1.8, r * 0.62 - 1.8))), '#fff4b8', null, [[(x) => every(4)(x), '#ffd76c']]);
+  },
+  hairBack: back('long', '#5cb8b0'),
+  skirt(g, sx, y, sway, puff, { p }) { // 一口大銅鐘：長了銅綠、藤壺和海草，鐘舌從底下露出來
+    const w = sway * 0.9 + (p.ring ? (p.ring % 2 ? 2.4 : -2.4) : 0), Y = y + 20, mid = j => sx + w * (Math.max(0, j - y) / 20) ** 1.4, at = (x, j) => [mid(j) + x, j];
+    stamp(g, limb(sx + w * 0.4, Y - 4, sx + w * 1.8, Y + 1.4, 1), BRASS.d, BRASS.line); stamp(g, oval(sx + w * 1.9, Y + 2, 3.2, 2.6), BRASS.f, BRASS.line, [[x => x > sx + w * 1.9 + 1, BRASS.d]]);
+    const f = poly(at(-6.6, y - 1), at(6.6, y - 1), at(9.6, y + 3), at(11.4, y + 9), at(13, y + 14), at(16.6, y + 18), at(17, Y), at(0, Y + 1.4), at(-17, Y), at(-16.6, y + 18), at(-13, y + 14), at(-11.4, y + 9), at(-9.6, y + 3));
+    stamp(g, f, BELL.f, BELL.line, [[(x, j) => x > mid(j) + 5 + (j - y) * 0.2, BELL.d], [(x, j) => x < mid(j) - 5 - (j - y) * 0.24 && x > mid(j) - 8 - (j - y) * 0.3, BELL.l], [(x, j) => j > y + 16.6, BRASS.f], [(x, j) => j > y + 16.6 && x > mid(j) + 7, BRASS.d], [(x, j) => j > y + 19, BRASS.l],
+      [(x, j) => Math.abs(j - y - 4.6) < 0.8 || Math.abs(j - y - 13.4) < 0.8, BRASS.f], [(x, j) => j > y + 6 && j < y + 12 && every(5)(x - Math.round(mid(j))), BELL.d]]);
+    patch(g, mid(y + 9), y + 9, ['..y..', '.y.y.', 'y.y.y', '.y.y.', '..y..'], { y: BRASS.l });
+    for (const [x, j, r] of [[-10, 15.4, 2], [-7, 17, 1.5], [9, 6, 1.6]]) stamp(g, oval(...at(x, y + j), r, r), '#fff4dc', '#7c6050', [[oval(...at(x, y + j), 0.6, 0.6), '#7c6050']]);
+    for (const [x, n] of [[11, 7], [8, 4]]) stamp(g, chain([[...at(x, y + 13), 1], [...at(x + 1 - p.hair * 0.4, y + 13 + n * 0.5), 1.2], [...at(x - 0.6 - p.hair * 0.7, y + 13 + n), 0.8]]), '#6cc45c', '#1c5034');
+  },
+  top(g, cx, y) { bodice(ABYSS, { front: '#e8f4f0', belt: BRASS.d, buckle: BRASS.l })(g, cx, y); for (const j of [3, 6, 9]) stamp(g, limb(cx - 3, y + j, cx + 3, y + j, 0.5), BRASS.f, null); },
+  over(g, cx, y) { // 銅肩甲、鎖鏈
+    for (const d of [-1, 1]) { const f = both(oval(cx + d * 9, y + 5, 6, 6), box(cx - 20, y - 4, cx + 20, y + 6)); stamp(g, f, BELL.f, BELL.line, [[(x, j) => !f(x + 1.8, j + 0.6), BELL.d], [(x, j) => !f(x - 1.2, j - 1.4), BELL.l], [(x, j) => j > y + 4.4, BRASS.f]]); }
+    for (let i = -3; i <= 3; i++) stamp(g, oval(cx + i * 2.6, y + 5 - Math.abs(i) * 0.9 + 1.6, 1.7, 1.4), BRASS.f, BRASS.line, [[() => i % 2 === 0, BRASS.l]]);
+  },
+  hair: hair('hime'),
+  crown({ g, hx, hy }) { // 船錨：兩邊的錨爪翹起來，中間一個環
+    const X = hx + 35.5, arms = chain([[X - 21, hy + 11, 1.8], [X - 18.6, hy + 19, 2.4], [X - 11, hy + 24, 2.8], [X, hy + 25.4, 3], [X + 11, hy + 24, 2.8], [X + 18.6, hy + 19, 2.4], [X + 21, hy + 11, 1.8]]);
+    const f = any(arms, poly([X - 26, hy + 13.4], [X - 20.6, hy + 3], [X - 15.6, hy + 13]), poly([X + 26, hy + 13.4], [X + 20.6, hy + 3], [X + 15.6, hy + 13]), limb(X, hy + 24, X, hy + 7, 2), limb(X - 6.6, hy + 11, X + 6.6, hy + 11, 1.4));
+    stamp(g, both(oval(X, hy + 1.6, 4.8, 4.8), not(oval(X, hy + 1.6, 2.4, 2.4))), BRASS.f, BRASS.line, [[x => x > X + 1.6, BRASS.d]]);
+    stamp(g, f, BRASS.f, BRASS.line, [[(x, y) => !f(x + 1.6, y + 1.2), BRASS.d], [(x, y) => !f(x - 1.2, y - 1.2), BRASS.l], [(x, y) => Math.sin(x * 1.3 + y * 0.7) > 0.8, BELL.f]]);
+  },
+  hold({ g, p }) { // 鐘舌做成的大錘
+    const at = held(p); stick(g, at, -10, 22, 1.1, BRASS); const [x, y] = at(27); stamp(g, oval(x, y, 7, 7), BELL.f, BELL.line, [[(i, j) => Math.hypot(i - x + 1.6, j - y + 1.8) > 6.4, BELL.d], [oval(x - 2.6, y - 2.8, 2, 1.5), '#ffffff'], [(i, j) => Math.abs(at.u(i, j) - 27) < 1, BRASS.f]]); stamp(g, limb(...at(20, -2.6), ...at(20, 2.6), 1.2), BRASS.f, BRASS.line);
+  },
+  moves: { ...SWING, attack: SWING.attack.map((a, i) => ({ ...a, armB: [[55, 44], [59, 54], [58, 58], [56, 60]][i], ring: [0, 1, 2, 0][i] })), skill: SWING.skill.map((a, i) => ({ ...a, armB: [57, 46 - i % 2], ring: 1 + i, eye: 'shut', mouth: 'open' })), win: { palm: false, aim: -84, ring: 1 } },
+};
+
+// 蜜米絲：水鏡裡走出來的人。左半邊是她，右半邊是倒影；站在誰旁邊，就變成誰
+const ICE = { f: '#eef4ff', d: '#c0d0f0', l: '#ffffff', line: '#566498' };
+const FLIP = { '#f4f8fe': '#54609a', '#d6e2f6': '#424e84', '#aabce0': '#303a6a', '#8c9ecc': '#242c54', '#fefeff': '#a4b4f0', '#4c5a90': '#121836', '#eef4ff': '#46508c', '#c0d0f0': '#323a6c', '#fdfeff': '#8494dc', '#566498': '#141a3a', '#8cd8f4': '#c88cf0', '#5cb0dc': '#9460c4' }; // 倒影那一半的顏色
+const AQ = { f: '#8cd8f4', d: '#5cb0dc', l: '#e8fbff', line: '#2c5c8c' };
+const RAIN = ['#ffb8d4', '#ffdca4', '#fff8b0', '#b4f4c4', '#a8dcff', '#d0b8ff'];
+const shard = (g, x, y, r, a) => { const q = i => [x + Math.cos(a + i) * r, y + Math.sin(a + i) * r * 1.3], f = poly(q(0), q(2), q(3.6), q(5)); stamp(g, f, AQ.l, '#4c6cb0', [[(i, j) => i + j > x + y + 1, RAIN[Math.round(Math.abs(a * 5)) % 6]]]); };
+export const mimis = {
+  C: { hair: '#f4f8fe', hairM: '#d6e2f6', hairD: '#aabce0', hairDD: '#8c9ecc', hairL: '#fefeff', hairLine: '#4c5a90', eyeD: '#2c6cc0', eye: '#5cb8f8', eyeL: '#dcf8ff', pupil: '#102c60' },
+  rest: { armB: [57, 58], armF: [22, 61], aim: -80 },
+  eyes: LASH.soft,
+  sleeve: { r: [2.6, 5], fill: ICE.f, dark: ICE.d, line: ICE.line, cuff: AQ.f, drop: 9, trim: 1.6 },
+  leg: { sockAt: 0, sock: ICE.f, sockD: ICE.d, sockLine: ICE.line, band: AQ.f, shoe: shoe(4, { fill: AQ.f, dark: AQ.d, light: '#ffffff', sole: ICE.line, line: ICE.line }) },
+  behind({ g, p, b }) { const w = p.hair, s = p.spin ?? 0; for (const [x, y, r, a] of [[4, 30, 5, 0.3], [-2, 54, 3.6, 1.2], [10, 14, 3.4, 2], [66, 22, 4.4, 0.8], [72, 44, 3.4, 1.7]]) shard(g, x + (x < 36 ? -1 : 1) * s, y + b + (w + Math.round(a * 3)) % 2 * 2 - s, r, a + s * 0.3); },
+  hairBack: back('long'),
+  skirt: skirt({ ...ICE, l: '#fdfeff' }, { bottom: 13, h: 15, n: 6, hem: AQ.f, band: AQ.d }),
+  top: bodice({ ...ICE, l: '#fdfeff' }, { front: AQ.f, belt: AQ.d, buckle: '#ffffff' }),
+  over(g, cx, y) { cape({ ...ICE, l: '#fdfeff' }, AQ.f, 11)(g, cx, y); stamp(g, poly([cx, y - 0.6], [cx + 3.4, y + 3.4], [cx, y + 8], [cx - 3.4, y + 3.4]), AQ.l, '#4c6cb0', [[x => x > cx, RAIN[5]], [(x, j) => j > y + 4 && x < cx, RAIN[0]]]); },
+  hair: hair('hime', ({ g, hx, hy, sw }) => { for (const d of [-1, 1]) { const x = hx + 35.5 + d * 17.4 - sw * 0.5, f = chain([[x - d, hy + 34, 3.2], [x + d * 4.6, hy + 40, 4], [x + d * 6, hy + 50, 3.6], [x + d * 4 - sw * 0.6, hy + 60, 2.4], [x + d * 7 - sw, hy + 66, 1]]); stamp(g, f, '#f4f8fe', '#4c5a90', [[(i, j) => !f(i + 1.8, j), '#d6e2f6'], [(i, j) => every(5)(i + Math.round(j * 0.3)), '#d6e2f6']]); stamp(g, oval(x + d * 0.6, hy + 33, 3, 3), AQ.f, '#4c6cb0', [[(i, j) => i < x && j < hy + 33, '#ffffff']]); } }),
+  crown({ g, hx, hy, cx, C }) { // 碎鏡子做的頭冠；最後把右半邊換成倒影的顏色
+    const X = hx + 35.5;
+    for (const [from, to] of Object.entries(FLIP)) { tint(g, Math.round(X), -26, 60, hy + 46 + 26, from, to); tint(g, Math.round(cx), hy + 46, 60, 60, from, to); }
+    for (const [from, to] of [[C.eyeD, '#b0541c'], [C.eye, '#ffb84c'], [C.eyeL, '#fff4bc'], [C.pupil, '#48180c']]) tint(g, Math.round(X), hy + 34, 12, 8, from, to);
+    for (const [x, y, h, c] of [[-10, 24, 9, 4], [10, 24, 9, 0], [-5, 22.4, 13, 3], [5, 22.4, 13, 5], [0, 21.6, 18, 2]]) stamp(g, poly([X + x - 3, hy + y], [X + x + x * 0.16, hy + y - h], [X + x + 3, hy + y]), AQ.l, '#4c6cb0', [[i => i > X + x, RAIN[c]]]);
+  },
+  hold({ g, p }) { // 大手鏡：鏡面是流動的彩虹
+    const at = held(p); stick(g, at, -9, 8, 1.3, { f: '#c8d4f0', d: '#90a0cc', l: '#ffffff', line: '#3c4878' }); const [x, y] = at(19), R = p.big ? 12.4 : 11, f = oval(x, y, R, R * 1.12), m = oval(x, y, R - 2.6, R * 1.12 - 2.6);
+    stamp(g, f, '#c8d4f0', '#3c4878', [[(i, j) => i + j > x + y + 6, '#90a0cc'], [(i, j) => i + j < x + y - 11, '#ffffff'], [(i, j) => oval(x, y, R - 1.8, R * 1.12 - 1.8)(i, j), '#6c80b8']]);
+    for (let j = Math.floor(y - R * 1.2); j <= y + R * 1.2; j++) for (let i = Math.floor(x - R); i <= x + R; i++) if (m(i, j)) put(g, i, j, Math.abs(i - x + (j - y) * 0.8 + 5) < 1.4 ? '#ffffff' : RAIN[(((Math.floor((i + j * 0.7 + p.hair * 1.6) / 4) % 6) + 6) % 6)]);
+    for (const [u, v] of [[32, 0], [19, 12.6], [19, -12.6]]) stamp(g, oval(...at(u, v), 1.8, 1.8), AQ.f, '#3c4878', [[(i, j) => i < at(u, v)[0] && j < at(u, v)[1], '#ffffff']]);
+  },
+  moves: { attack: CAST.attack.map((a, i) => ({ ...a, armB: [[54, 50], [56, 54], [55, 55], [54, 58]][i], spin: [0, 2, 3, 1][i] })), skill: SWING.skill.map((a, i) => ({ ...a, armB: [56, 46], spin: i + 1, big: 'B', eye: 'shut', mouth: 'small' })), hurt: SWING.hurt, dizzy: SWING.dizzy, win: { palm: false, aim: -84, spin: 2 } },
 };

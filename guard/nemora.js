@@ -2,7 +2,7 @@
 import { any, both, box, chain, dots, every, limb, not, oval, poly, stamp } from '../squad/js/art/grid.js';
 import { shoe } from '../squad/js/art/body.js';
 import { CREAM, GOLD, MOSS, leaf, lit } from '../squad/js/art/shade.js';
-import { BASH, CAST, LASH, SWING, back, bodice, cape, hair, held, patch, skirt, stick } from './wear.js?v=6e5cd21d';
+import { BASH, CAST, LASH, SWING, back, bodice, cape, hair, held, patch, skirt, stick } from './wear.js?v=bb64df3b';
 
 const WOOD = { f: '#b9794a', d: '#8c5434', l: '#e2ac74', line: '#4a2a22' };
 const BARK = { fill: '#9a6240', dark: '#754630', light: '#c98f60', sole: '#4a2a22', line: '#3d2120' };
@@ -293,4 +293,49 @@ export const turris = {
     { lean: 3, armB: [57, 53], armF: [24, 58], aim: -6, tail: 3, hair: 2 },
     { lean: 3, armB: [56, 58], armF: [24, 59], aim: 24, tail: 3, hair: 2 },
     { lean: 1, armB: [55, 58], armF: [21, 60], aim: -60, tail: 1 }] },
+};
+
+// 朵琪雅：糖果屋的甜點師。薄荷巧克力的頭髮，兩邊紮成包好的糖果，歪戴一個杯子蛋糕，手上一支大棒棒糖
+const MINT = { f: '#aeeed8', d: '#74c8b2', l: '#f0fff8', line: '#245c5c' };
+const CHOCO = { f: '#8a5444', d: '#663c34', l: '#b88064', line: '#351c1e' };
+const BERRY = { f: '#ff86a4', d: '#d85682', l: '#ffc4d0', line: '#842a50' };
+export const dulcia = {
+  C: { hair: MINT.f, hairM: '#8edcc6', hairD: '#5cb09e', hairDD: '#448c84', hairL: '#f6fffb', hairLine: MINT.line, eyeD: '#a03058', eye: '#f0689c', eyeL: '#ffd4e4', pupil: '#4c1030' },
+  rest: { armB: [57, 58], aim: -78 },
+  eyes: LASH.soft,
+  mouth: { smile: ['o.o', '.o.'], open: ['oRo', 'oRo'] },
+  sleeve: { r: [4.2, 3.6], fill: CREAM.f, dark: CREAM.d, line: CREAM.line, cuff: BERRY.f, trim: 1.8, short: 3 },
+  leg: { sockAt: 0.2, sock: '#fff4f0', sockD: '#f0b8c4', sockLine: '#94506c', band: BERRY.f, shoe: shoe(4, { fill: CHOCO.f, dark: CHOCO.d, light: CHOCO.l, sole: CHOCO.line, line: CHOCO.line }, (g, x, y) => dots(g, x - 1, y - 4, ['p.p', '.p.'], { p: BERRY.f })) },
+  hairBack: back('bob'),
+  skirt(g, sx, y, sway, puff) { // 蛋糕裙：下面草莓、上面巧克力，奶油往下滴
+    skirt(BERRY, { bottom: 13.4, h: 14, n: 6, hem: '#ffffff', mark: { c: '#fff2a0', at: 4, n: 5 } })(g, sx, y, sway, puff);
+    skirt(CHOCO, { top: 6.6, bottom: 10.6 + puff, h: 7.4, n: 5, hem: CREAM.f })(g, sx, y, sway * 0.4, 0);
+  },
+  top: bodice(CREAM, { front: BERRY.f, belt: CHOCO.f, buckle: GOLD.f }),
+  over(g, cx, y) { // 大蝴蝶結，中間一塊餅乾
+    for (const d of [-1, 1]) { const f = poly([cx, y + 4], [cx + d * 10, y - 0.6], [cx + d * 11, y + 8.6]); stamp(g, f, BERRY.f, BERRY.line, [[(x, j) => j > y + 5 && Math.abs(x - cx) > 4, BERRY.d], [(x, j) => j < y + 2.4, BERRY.l]]); }
+    stamp(g, oval(cx, y + 4, 3.2, 3.2), '#eab46c', '#74421e', [[(x, j) => x + j > cx + y + 5.6, '#c4884a'], [(x, j) => every(2)(x) && every(3)(j), CHOCO.f]]);
+  },
+  ears({ g, hx, hy, sw, p }) { // 兩顆包好的糖果
+    for (const d of [-1, 1]) {
+      const x = hx + 35.5 + d * 20 - sw * 0.5, y = hy + 27 + p.ear;
+      for (const [a, r] of [[d * 8, 1], [d * -4, 0.6]]) stamp(g, poly([x + a * 0.5, y], [x + a * 1.7, y - 6 * r], [x + a * 1.45, y], [x + a * 1.7, y + 6 * r]), '#ffffff', BERRY.line, [[(i, j) => every(2)(j), BERRY.l]]);
+      const f = oval(x, y, 7.6, 6.8); stamp(g, f, '#ffffff', BERRY.line, [[(i, j) => (((i - x) * 0.7 + (j - y) + 60) % 6) < 3, BERRY.f], [(i, j) => !f(i + 2, j + 1.8), BERRY.d], [oval(x - 2.6, y - 3, 1.8, 1.2), '#ffffff']]);
+    }
+  },
+  hair: hair('round', ({ D }) => { for (const [x, y] of [[24, 27], [30, 33], [41, 25], [46, 31], [48, 41], [23, 38], [36, 30]]) D(x, y, ['cc'], { c: CHOCO.d }); }), // 巧克力豆
+  crown({ g, hx, hy }) { // 歪戴的杯子蛋糕：條紋紙杯、粉紅糖霜、一顆櫻桃
+    const X = hx + 29, Y = hy + 24, top = any(oval(X - 0.6, Y - 9, 10.4, 4), oval(X - 5, Y - 6.6, 4, 2.6), oval(X + 5, Y - 6.4, 4, 2.6), oval(X - 1.6, Y - 13, 6.4, 3.2));
+    stamp(g, poly([X - 6.6, Y], [X - 9, Y - 7], [X + 8, Y - 7], [X + 6.6, Y]), '#fff2a0', '#8c5a2c', [[x => ((Math.round(x - X) % 4) + 4) % 4 < 2, '#ffc861']]);
+    stamp(g, top, BERRY.l, BERRY.line, [[(x, y) => !top(x + 1.6, y + 2), BERRY.f], [(x, y) => !top(x - 1.4, y - 1.4), '#ffffff'], [(x, y) => every(4)(x + Math.round(y) * 2) && every(3)(y), MINT.d]]);
+    stamp(g, limb(X - 1, Y - 18, X + 2.6, Y - 23, 0.6), '#5c8c3c', '#26502c');
+    stamp(g, oval(X - 1.6, Y - 16.6, 3.2, 3.2), '#f0405c', '#7c1834', [[(x, y) => x + y > X + Y - 16, '#c02850'], [oval(X - 2.8, Y - 17.8, 1.1, 0.9), '#ffd0d4']]);
+  },
+  hold({ g, p }) { // 大棒棒糖
+    const at = held(p); stick(g, at, -22, 14, 1, { f: '#fff6e8', d: '#e0c8b4', l: '#ffffff', line: '#8a6a58' });
+    const [x, y] = at(23), R = p.big ? 12.6 : 11, f = oval(x, y, R, R), turn = (p.hair ?? 0) * 0.16;
+    stamp(g, f, '#ffffff', BERRY.line, [[(i, j) => { const a = Math.atan2(j - y, i - x) / (Math.PI * 2) + Math.hypot(i - x, j - y) / 9 + turn; return a - Math.floor(a) < 0.5; }, BERRY.f], [(i, j) => !f(i + 2, j + 2), BERRY.d], [oval(x - R * 0.42, y - R * 0.5, 2.6, 1.6), '#ffffff']]);
+    const [a, c] = at(11); for (const d of [-1, 1]) stamp(g, poly([a, c], [a + d * 6.6, c - 3], [a + d * 6, c + 4]), MINT.f, MINT.line, [[(i, j) => j > c + 1, MINT.d]]);
+  },
+  moves: CAST,
 };

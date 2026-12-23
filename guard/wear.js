@@ -1,6 +1,6 @@
 // 守路版夥伴共用的剪裁：髮型、裙子、上衣、披肩、拿武器的姿勢。骨架是正式版的 js/art/body.js
 // 顏色 c 都是 { f 底色, d 暗, l 亮, line 描邊 }
-import { dots, every, limb, poly, stamp } from '../squad/js/art/grid.js';
+import { any, dots, every, limb, oval, poly, stamp } from '../squad/js/art/grid.js';
 import { flare } from '../squad/js/art/body.js';
 
 // 前面的頭髮：[外形, 髮絲]。外形的第三個數字是被風吹動幾分；髮絲是 [x, 從哪裡, 到哪裡]
@@ -85,4 +85,12 @@ export const LASH = { // 眼神
   soft: { open: ['', '..LLL......LLL...', '.LhPe......hPeL..', 'L.ePE......EPe.L.', '..EPE......EPE...', '..lll......lll...'] },
   bold: { open: ['', 'L.LLL......LLL.L.', '.LhPe......hPeL..', '.wePE......EPew..', '.wEPE......EPEw..', '..lll......lll...'] },
   calm: { open: ['', '', '.LLLL......LLLL..', '.wePE......EPew..', '..EPE......EPE...', '..lll......lll...'] },
+};
+export const puppet = (g, x, y, k = 0) => { // 安布蕾的紙片影偶，她手上的和打架時跑出去的都是它：長耳朵、關節釘、挖空的眼睛。k 是手腳擺到哪
+  const s = k % 2 ? 1 : -1;
+  const f = any(limb(x - 2.4, y - 4, x - 4 - s * 0.6, y - 12, 1.7, 1.4), limb(x + 2.4, y - 4, x + 4.6 - s * 0.6, y - 10.6, 1.7, 1.4), oval(x, y - 1.6, 5.8, 4.8), poly([x - 2.6, y + 2], [x + 2.6, y + 2], [x + 4.8, y + 10.4], [x - 4.8, y + 10.4]),
+    limb(x - 2, y + 5, x - 6.6, y + 5.4 - s * 2, 1.2), limb(x + 2, y + 5, x + 6.6, y + 5.4 + s * 2, 1.2), limb(x - 2, y + 10, x - 2.8 - s, y + 13.4, 1.2), limb(x + 2, y + 10, x + 2.8 - s, y + 13.4, 1.2));
+  stamp(g, f, '#66549a', '#150d26', [[(i, j) => !f(i + 1.6, j + 1.2), '#46386a'], [(i, j) => !f(i - 1.2, j - 1.2), '#a392cc'], [(i, j) => j > y + 8.6 && j < y + 10.4 && Math.abs(i - x) < 5, '#f4b058']]);
+  for (const d of [-3, 2]) dots(g, Math.round(x) + d, Math.round(y) - 3, ['yy', 'yy', 'yy'], { y: '#ffdc8c' });
+  dots(g, Math.round(x), Math.round(y) + 4, ['y', '.', 'y'], { y: '#ffdc8c' });
 };

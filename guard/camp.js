@@ -1,6 +1,6 @@
 // 營地：一輪打完還會留著的東西（霧晶、天賦、買過的東西、招募來的夥伴、戰績）。不碰畫面，Node 也能跑。
 // 只多給選擇，不加攻擊和血：以後跟朋友一起玩，先玩的人才不會比較強
-import { BASE, BOSSES, ELITES, FOES, IDS, NEW, PACTS, RELICS, T, UNITS, renamed } from './sim.js?v=6e5cd21d';
+import { BASE, BOSSES, ELITES, FOES, IDS, NEW, PACTS, RARITY, RELICS, T, UNITS, renamed } from './sim.js?v=bb64df3b';
 export { BASE };
 
 export const TALENTS = {
@@ -10,13 +10,13 @@ export const TALENTS = {
   spare: { name: '備用帳篷', text: '每打贏一隻 Boss，補回 1 顆心' },
   pocket: { name: '大口袋', text: 'Boss 的寶箱從三選一變成四選一' },
   early: { name: '早熟的星', text: '第一隻 Boss 就掉星核（讓三星夥伴變閃耀）' },
-  vow: { name: '立約', text: '開局選一種附加盟約，這一輪一直多算一種，也比較常遇到那種夥伴' },
+  vow: { name: '立約', text: '開局選一種附加盟約，本場一直多算一種，也比較常遇到那種夥伴' },
   learn: { name: '旁通', text: '閃耀的夥伴可以改放別的地區的大招' },
   scout: { name: '斥候', text: '一直看得到後面兩波有什麼怪' },
   troop: { name: '點兵', text: '開局先選一個地區，再從那裡三選一，送你一個夥伴' },
   pack: { name: '行囊', text: `開局二選一：${T.pack} 金幣，或一件隨機寶物` },
   bulk: { name: '大批發', text: '每一波前兩次「換一批」不用錢，但第一個夥伴貴 1 金幣' },
-  guest: { name: '客座', text: '開局從名單外的夥伴三選一，這一輪也會遇到他（還沒招募到的也行）' },
+  guest: { name: '客座', text: '開局從名單外的夥伴三選一，本場也會遇到他（還沒招募到的也行）' },
   aim: { name: '指點', text: '第一個閃耀的夥伴，大招往兩個方向選一個練' },
   ticket: { name: '補給券', text: '每次停在補給站，第一樣東西免費' },
   brief: { name: '情報網', text: '一開始就看得到每一隻 Boss 和菁英怪什麼時候來、有什麼本事' },
@@ -31,7 +31,8 @@ export const TREE = [
 export const COST = [5, 8, 12, 15]; // 一條路線第 1、2、3 個要幾霧晶（再往下照最後一個）
 export const costOf = i => COST[Math.min(i, COST.length - 1)];
 const OLD_ROWS = [6, 12, 18]; // 2026-12-23 以前的天賦是一排一排開的，花掉的霧晶全部退回來
-export const GOODS = Object.keys(RELICS).filter(id => RELICS[id].cost);
+export const GOODS = Object.keys(RELICS).filter(id => RELICS[id].cost).sort((a, b) => RELICS[a].cost - RELICS[b].cost); // 要解鎖的寶物，便宜的排前面
+export const STOCK = Object.keys(RELICS).filter(id => !RELICS[id].cost); // 一開始就有的寶物
 export const TENTS = { // 布、門口、旗子、（星星）
   red: { name: '紅帳篷', cost: 0, paint: ['#e8637c', '#7a2c4c', '#ffd34d'] },
   blue: { name: '海藍帳篷', cost: 8, paint: ['#5a9be8', '#23407c', '#ffffff'] },
@@ -42,9 +43,9 @@ export const TENTS = { // 布、門口、旗子、（星星）
 // 招募：用霧晶抽，只會多出新的夥伴，不會變強。機率寫在畫面上，用的就是這一份
 export const PULL = { cost: 8, trade: 3 }; // 抽一次幾霧晶（第一次免費）；幾個碎片可以自己挑一個
 export const ODDS = [
-  { name: '常見', rate: 0.6, tiers: [1, 2], color: '#9fe0ff' },
-  { name: '少見', rate: 0.3, tiers: [3], color: '#c9a4f2' },
-  { name: '稀有', rate: 0.1, tiers: [4], color: '#ffd34d' },
+  { ...RARITY[0], rate: 0.6, tiers: [1, 2] },
+  { ...RARITY[1], rate: 0.3, tiers: [3] },
+  { ...RARITY[2], rate: 0.1, tiers: [4] },
 ].map(o => ({ ...o, ids: NEW.filter(id => o.tiers.includes(UNITS[id].tier)) }));
 export const oddsOf = id => ODDS.find(o => o.ids.includes(id));
 export const chanceOf = id => oddsOf(id).rate / oddsOf(id).ids.length;
@@ -143,6 +144,8 @@ export function parse(text) {
   const friends = list(pals(s.friends), id => NEW.includes(id));
   const mine = list(pals(s.deck), id => own(UNITS, id) && (!NEW.includes(id) || friends.includes(id)));
   const deck = fill(mine);
+  const goods = list(s.goods, id => GOODS.includes(id));
+  const out = list(s.out, id => STOCK.includes(id) || goods.includes(id));
   const things = id => own(FOES, id) || own(BOSSES, id) || own(RELICS, id) || own(ELITES, id);
   return {
     friends, deck, shards: count(s.shards, 999), pulls: count(s.pulls, 9999),
@@ -166,7 +169,7 @@ export function parse(text) {
     day: { d: count(s.day?.d, 99999999), n: [0, 1, 2].map(i => count(s.day?.n?.[i], 99)), best: count(s.day?.best, 9999) },
     looks: list(s.looks, id => typeof id === 'string' && Boolean(lookOf(id))),
     wear: Object.fromEntries(Object.keys(LOOKS).map(k => [k, own(LOOKS[k].items, s.wear?.[k]) ? s.wear[k] : Object.keys(LOOKS[k].items)[0]])),
-    goods: list(s.goods, id => GOODS.includes(id)), tents, tent: tents.includes(s.tent) ? s.tent : 'red',
+    goods, out: out.length > goods.length ? [] : out, tents, tent: tents.includes(s.tent) ? s.tent : 'red',
   };
 }
 // { 名字: 值 }：名字不認得的、值看不懂的都拿掉
@@ -213,14 +216,16 @@ export function wearLook(c, id) { // 有了就換上，沒有就買
 }
 // 寶物跟誰搭：pacts 盟約、who 夥伴（圖鑑用）
 export const FITS = {
-  leakcloud: [['bythos'], ['sepia', 'nebula', 'pagura', 'pelagos', 'kanaf']], popcorn: [['fist'], ['saltatrix', 'fennec', 'cerbera']], emptychair: [[], ['sagitta', 'barona', 'domina']],
+  leakcloud: [['bythos'], ['sepia', 'nebula', 'pagura', 'pelagos', 'kanaf']], popcorn: [['fist'], ['saltatrix', 'fennec', 'cerbera', 'moira']], emptychair: [[], ['sagitta', 'barona', 'domina']],
   sleepbag: [[], ['picus', 'felis', 'luciola']], pot: [['guard', 'fist'], ['turris', 'chelonia', 'ovis']], nightlight: [['guard'], ['opuntia', 'cochlea', 'turris']], rod: [['air'], ['sagitta', 'tintinna', 'signa']],
-  photo: [[], []], doorstep: [['guard'], ['chelonia', 'turris']], clock: [['aid', 'mend'], ['cyanea', 'domina', 'marea', 'charon']], crown: [[], ['lamna', 'barona', 'sagitta']], piggy: [[], ['saltatrix', 'lacerta']],
+  photo: [[], []], doorstep: [['guard'], ['chelonia', 'turris']], clock: [['aid', 'mend'], ['cyanea', 'domina', 'ultima', 'aquila']], crown: [[], ['lamna', 'barona', 'sagitta']], piggy: [[], ['saltatrix', 'lacerta']],
   matchbox: [['serusha', 'burn', 'tartaro'], ['vipera', 'lychnis', 'domina']], snack: [[], ['saltatrix']], roadblock: [['hold'], ['ovis', 'tetra']], sticker: [[], []],
   whistle: [['bythos'], ['marea', 'tetra']], magnet: [['fist'], ['saltatrix', 'fennec', 'volta', 'cerbera']], hourglass: [['mend', 'hold'], ['cyanea', 'agna']], tea: [['guard'], ['chelonia', 'turris', 'charon']],
-  badge: [['nemora', 'serusha', 'bythos', 'shamayim', 'tartaro'], []], drum: [['tartaro', 'burn', 'fist'], []], flyer: [[], []], clover: [[], []], atlas: [[], []], coupon: [[], ['vulpina']], bag: [[], []], diary: [[], []],
+  badge: [['nemora', 'serusha', 'bythos', 'shamayim', 'tartaro'], []], drum: [['tartaro', 'burn', 'fist'], []], flyer: [[], []], clover: [[], []], atlas: [[], []], coupon: [[], ['vulpina']], bag: [[], []], diary: [[], []], pill: [[], []],
+  pass: [['nemora', 'serusha', 'bythos', 'shamayim', 'tartaro'], []], butterfly: [['guard', 'fist'], ['chelonia', 'turris', 'moira']], door: [[], ['marea', 'charon']], copier: [[], []], crystal: [[], ['aster', 'sirocco']],
+  candle: [[], ['sagitta', 'saltatrix', 'volta']], bus: [['guard', 'hold'], ['chelonia', 'turris', 'ultima']], wish: [[], ['mimis', 'grus']],
 };
-export const loadout = c => ({ talents: [...c.on], goods: [...c.goods], pool: [...c.deck] });
+export const loadout = c => ({ talents: [...c.on], goods: c.goods.filter(id => !c.out.includes(id)), out: c.out.filter(id => STOCK.includes(id)), pool: [...c.deck] });
 const pay = (c, n) => c.dust >= n && ((c.dust -= n), true);
 export const depth = (c, i) => TREE[i].nodes.filter(id => c.tree.includes(id)).length; // 這條路線開到第幾個
 export function openNode(c, i) { // 開這條路線的下一個
@@ -245,6 +250,16 @@ export function resetPath(c, i) { // 重來：這條路線花的霧晶全部拿�
 export function buyGood(c, id) {
   if (!GOODS.includes(id) || c.goods.includes(id) || !pay(c, RELICS[id].cost)) return false;
   c.goods = [...c.goods, id];
+  return true;
+}
+// 寶箱候選池：Boss 的寶箱會開到的寶物。解鎖了就在裡面，out 是玩家移出去的。
+// 不能比一開始的 12 件少：不然只留最強的幾件，每一場都開得到一樣的
+export const inPool = (c, id) => (STOCK.includes(id) || c.goods.includes(id)) && !c.out.includes(id);
+export const poolOf = c => Object.keys(RELICS).filter(id => inPool(c, id));
+export function togglePool(c, id) { // 加入、移出都不用錢，下一場開始有用
+  if (c.out.includes(id)) c.out = c.out.filter(x => x !== id);
+  else if (!inPool(c, id) || poolOf(c).length <= STOCK.length) return false;
+  else c.out = [...c.out, id];
   return true;
 }
 export function buyTent(c, id) { // 買過的直接換上

@@ -1,12 +1,12 @@
-// 營地的畫面：天賦（和三格配置）、寶物商店、外觀。規則在 camp.js，工具由 main.js 給
-import { RELICS, rarityOf, typeOf } from './sim.js?v=6e5cd21d';
-import * as home from './camp.js?v=6e5cd21d';
-import { TRIALS } from './board.js?v=6e5cd21d';
+// 營地的畫面：天賦（和三格配置）、寶物（解鎖、寶箱候選池）、外觀。規則在 camp.js，工具由 main.js 給
+import { RELICS, rarityOf, typeOf } from './sim.js?v=bb64df3b';
+import * as home from './camp.js?v=bb64df3b';
+import { TRIALS } from './board.js?v=bb64df3b';
 import { drawHero } from '../squad/js/render/figure.js';
 
 export function makeCamp(k) {
-  const { el, button, relicIcon, relicText, play } = k;
-  function show(back, tab = 'talents', kind = 'tent') {
+  const { el, button, rare, relicIcon, relicText, play } = k;
+  function show(back, tab = 'talents', kind = 'tent', shelf = 'goods') {
     const act = (fn, name) => {
       if (!k.change(fn)) return play('no');
       play(name, { big: 1 });
@@ -25,7 +25,7 @@ export function makeCamp(k) {
     function talents() {
       const c = k.saved;
       const box = el('section', 'dark wide');
-      box.append(el('h2', '', '天賦'), el('small', c.back ? 'got-it' : '', c.back ? `天賦改成三條路線了，以前花的 ${c.back} 霧晶全部退給你，重新選吧` : '一條路線帶一個，隨時可以換，下一輪開始有用。都是多給選擇，不加攻擊和血'));
+      box.append(el('h2', '', '天賦'), el('small', c.back ? 'got-it' : '', c.back ? `天賦改成三條路線了，以前花的 ${c.back} 霧晶全部退給你，重新選吧` : '一條路線帶一個，隨時可以換，下一場生效。都是多給選擇，不加攻擊和血'));
       home.TREE.forEach((r, i) => { // 從左到右開，開過的都能選
         const deep = home.depth(c, i);
         const top = el('div', 'row-top');
@@ -67,19 +67,35 @@ export function makeCamp(k) {
       return box;
     }
 
-    function goods() {
+    function goods() { // 解鎖寶物，再決定 Boss 的寶箱會開到哪些
+      const c = k.saved, [n, least] = [home.poolOf(c).length, home.STOCK.length];
       const box = el('section', 'dark wide');
-      box.append(el('h2', '', '寶物'), el('small', '', '買的是「讓它有機會出現」：之後打贏 Boss，寶箱裡可能會開到它。不是一開局就有，也不會一直有效'));
+      const shelves = { goods: ['普通到史詩', home.GOODS.filter(id => RELICS[id].cost < 13)], high: ['傳說到唯一', home.GOODS.filter(id => RELICS[id].cost > 13)], stock: ['一開始就有的', home.STOCK] }; // 分三頁才不用捲
+      const kinds = el('div', 'tabs kinds');
+      kinds.append(...Object.entries(shelves).map(([id, [name, ids]]) => {
+        const b = keyed(`s${id}`, shelf === id ? 'on' : '', `${name}（${ids.length}）`, () => { shelf = id; play('click'); draw(); });
+        b.setAttribute('aria-pressed', String(shelf === id));
+        return b;
+      }), el('b', 'pool', `寶箱候選池：已選 ${n} 件`), el('small', '', `最少留 ${least} 件・下一場生效，開始之後就鎖定`));
       const grid = el('div', 'goods');
-      grid.append(...home.GOODS.map(id => {
-        const have = k.saved.goods.includes(id);
-        const d = el('div', `good${have ? ' have' : ''}`);
+      grid.append(...shelves[shelf][1].map(id => {
+        const [on, cost] = [home.inPool(c, id), RELICS[id].cost];
+        const d = el('div', `good${on ? ' have' : ''}${rarityOf(id).name === '唯一' ? ' only' : ''}`);
+        d.style.setProperty('--c', rarityOf(id).color);
         const words = el('div');
-        words.append(el('b', '', RELICS[id].name), el('i', `rare r${['常見', '少見', '稀有'].indexOf(rarityOf(id))}`, `${rarityOf(id)}・${typeOf(id)}`), el('p', '', relicText(id)));
-        d.append(relicIcon(id), words, have ? el('span', 'have-it', '已加入寶箱候選池') : priced(RELICS[id].cost, '加入寶箱候選池', c => home.buyGood(c, id), id));
+        words.append(el('b', '', RELICS[id].name), rare(rarityOf(id), `・${typeOf(id)}`), el('p', '', relicText(id)));
+        let foot;
+        if (cost && !c.goods.includes(id)) {
+          foot = priced(cost, '', x => home.buyGood(x, id), id);
+          foot.textContent = `解鎖寶物｜${cost} 霧晶${foot.disabled ? `（還差 ${cost - c.dust}）` : ''}`;
+        } else {
+          foot = keyed(id, on ? 'have-it' : 'price', !on ? '加入寶箱候選池' : n > least ? '已加入｜點擊移出' : `已加入（最少留 ${least} 件）`, () => act(x => home.togglePool(x, id), on ? 'sell' : 'place'));
+          foot.disabled = on && n <= least;
+        }
+        d.append(relicIcon(id), words, foot);
         return d;
       }));
-      box.append(grid);
+      box.append(el('h2', '', '寶物'), el('small', '', '打贏 Boss 的寶箱，只會從「寶箱候選池」開出寶物。解鎖後自己決定要不要放進去，加入、移出都不用霧晶'), kinds, grid);
       return box;
     }
 

@@ -4,7 +4,8 @@ import { any, both, box, chain, dots, every, flip, grid, limb, not, oval, poly, 
 import { CREAM, GOLD, INK, MOSS, PINK, ball, leaf, lit, puffs } from '../squad/js/art/shade.js';
 import { crown } from '../squad/js/art/foes.js';
 import { BOSSES as OLD } from '../squad/js/art/bosses.js';
-import { blit, keep, toCanvas } from './look.js?v=6e5cd21d';
+import { blit, keep, toCanvas } from './look.js?v=bb64df3b';
+import { puppet } from './wear.js?v=bb64df3b';
 
 // 動作 ------------------------------------------------------------------
 // kx、ky 壓扁拉長，hop 離地幾格，foot 哪隻腳抬起來，lag 頭上和尾巴的東西慢半拍，flap 翅膀 -1～1
@@ -439,6 +440,11 @@ export function shape(id, s, f) { const boss = BOSSES[id], g = boss ? grid(168, 
 // 蜜蜂：蜂巢球身上兩隻，打架時飛出去的也是這一張
 const BEE = ['.ww.ww.', '.wwwww.', '.LyLyL.', 'LyLyLyL', 'LyLyLwL', '.LyLyL.'], BEEKEY = { w: '#e4f4ff', L: '#4a2a1c', y: '#ffd257' };
 export const bee = () => keep('bee', () => { const g = grid(9, 8, 7, 4); dots(g, -3, -6, BEE, BEEKEY); return { img: toCanvas(g), foot: 7, mid: 4 }; });
+// 影子兵：安布蕾手上那隻紙影偶，自己跑出去；i 是第幾格
+export const shadow = i => keep(`shadow/${i}`, () => { const g = grid(20, 32, 30, 10); puppet(g, 0, -15, i); return { img: toCanvas(g), foot: 30, mid: 10 }; });
+// 糖果紙的一頭（左邊的，右邊翻過來用）：怪變成糖果的時候綁在兩側
+const PAPER = poly([1.5, -2.6], [-5, -8], [-12, -9.6], [-10, -4.8], [-13, 0], [-10, 4.8], [-12, 9.6], [-5, 8], [1.5, 2.6]);
+export const wrap = () => keep('wrap', () => { const g = grid(18, 23, 11, 14); stamp(g, PAPER, '#ff8cba', '#7c2450', [[(x, y) => Math.abs(y) < 0.24 * (3 - x), '#fff4fa'], [(x, y) => Math.abs(y) > 0.55 * (3 - x), '#fff4fa']]); return { img: toCanvas(g), foot: 11, mid: 14 }; });
 export const HOVER = { fogfly: 8, puffer: 6, jellylamp: 6, chimebird: 8, papercrane: 6, wisp: 8 }; // 會飛的離地幾格
 const BROW = { mossball: -39, vinemouse: -29, fogfly: -36, cactball: -39, dunelizard: -32, bonefox: -35, puffer: -34, inkling: -38, jellylamp: -39, cloudsheep: -38, chimebird: -38, sparkball: -32, malletbird: -30, bottlecrab: -38, snailhouse: -44, potsnake: -43, papercrane: -29, beehive: -39, drumbear: -35, isleturtle: -35, hellpup: -36, kettle: -38, wisp: -34, lavahog: -33, chilibomb: -33 }; // 王冠底邊的高度
 
@@ -454,17 +460,20 @@ function bounds({ w, h, a }) { // [最上面一列, 最左, 最右]。從格子�
   });
   return [top, x0, x1];
 }
-function sprite(id, state, move, i, size = 1, king = false, white = false) {
-  return keep(`mob/${id}/${state}/${move}/${i}/${size}/${king}/${white}`, () => {
-    if (white) { // 整隻變白：拿畫好的那張塗白就好
+function sprite(id, state, move, i, size = 1, king = false, coat = '') {
+  return keep(`mob/${id}/${state}/${move}/${i}/${size}/${king}/${coat}`, () => {
+    if (coat) { // 整隻變白、變成影子、變成糖果：拿畫好的那張再塗一層就好
       const s = sprite(id, state, move, i, size, king);
       const img = document.createElement('canvas');
       [img.width, img.height] = [s.img.width, s.img.height];
       const x = img.getContext('2d');
       x.drawImage(s.img, 0, 0);
-      x.globalCompositeOperation = 'source-in';
-      x.fillStyle = '#ffffff';
+      x.globalCompositeOperation = coat === 'candy' ? 'source-atop' : 'source-in';
+      x.fillStyle = { white: '#ffffff', shade: '#1a0f30', candy: 'rgba(255, 120, 178, .5)' }[coat];
       x.fillRect(0, 0, img.width, img.height);
+      x.strokeStyle = 'rgba(255, 255, 255, .62)'; // 糖果的斜條紋
+      x.lineWidth = 5;
+      if (coat === 'candy') for (let a = -img.height; a < img.width; a += 15) x.stroke(new Path2D(`M${a} ${img.height}l${img.height} ${-img.height}`));
       return { ...s, img };
     }
     const f = MOVES[move].frames[i];
@@ -484,11 +493,11 @@ export function mobBox(id, { size = 1, king = false } = {}) {
   return { top: foot - top, wide: x1 - x0 + 1, mid: (x0 + x1 + 1) / 2 - mid };
 }
 // t 播了幾秒；squash 被壓扁後過了幾毫秒；hit 被打後幾毫秒；回傳離地幾格（影子要用）
-export function drawMob(ctx, { id, x, y, state = 'dark', walking = false, t = 0, pace = 1, hit = 1e9, squash = hit, size = 1, king = false, flip: turn = false, glare = true }) {
+export function drawMob(ctx, { id, x, y, state = 'dark', walking = false, t = 0, pace = 1, hit = 1e9, squash = hit, size = 1, king = false, flip: turn = false, glare = true, coat = '' }) {
   const boss = Boolean(BOSSES[id]);
   const hurt = squash < SQUASH;
   const move = hurt ? (boss ? 'flinch' : 'hurt') : boss ? (walking ? 'stomp' : 'rest') : HOVER[id] ? 'fly' : walking ? 'walk' : 'idle';
-  const s = sprite(id, (boss ? squash : hit) < SQUASH ? 'hurt' : state, move, frameOf(move, hurt ? squash / 1000 : t * pace), size, king, glare && !boss && hit < 55);
+  const s = sprite(id, (boss ? squash : hit) < SQUASH ? 'hurt' : state, move, frameOf(move, hurt ? squash / 1000 : t * pace), size, king, coat || (glare && !boss && hit < 55 ? 'white' : ''));
   blit(ctx, s, x, y, turn);
   return s.hop;
 }

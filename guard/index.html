@@ -101,10 +101,18 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 .big:hover:enabled { filter: brightness(1.15); }
 .big:disabled { opacity: .45; cursor: default; }
 .big small { display: block; font-size: 13px; font-weight: 700; opacity: .85; }
+.side.tight { gap: 4px; }
+#shop .side.tight .big { padding: 4px 6px; }
 .go { background: #ffd34d; color: #3b2208; }
 #fight { padding: 20px 8px; font-size: 26px; }
 #cap { text-align: center; font-weight: 800; font-size: 15px; color: #d8ccec; }
 #cap.room { color: #7fe0a0; }
+#omen { display: flex; align-items: center; justify-content: center; gap: 5px; padding: 3px 6px; border-radius: 10px; background: rgba(154, 123, 224, .28); font-weight: 900; font-size: 14px; color: #a8f0b8; }
+#omen[hidden] { display: none; }
+#omen.bad { color: #ffb0c0; }
+#omen img { width: 24px; height: 24px; image-rendering: pixelated; }
+.seat.guest { border-color: #7fd0ff; }
+.seat i { position: absolute; left: 3px; bottom: 2px; font: 900 10px/1.4 system-ui; padding: 0 4px; border-radius: 6px; background: #2b6f9a; color: #fff; }
 #mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; position: relative; }
 #bench { display: flex; gap: 6px; height: 74px; align-items: stretch; justify-content: center; }
 #bench > b { width: 58px; font-size: 14px; line-height: 1.25; align-self: center; color: #cbbce6; }
@@ -199,7 +207,7 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 @keyframes spark { 0%, 100% { transform: scale(0); } 50% { transform: scale(1); } }
 .card img { width: 67px; height: 60px; object-fit: cover; object-position: 50% 0; }
 .card .n { font-weight: 900; font-size: 17px; line-height: 1.2; white-space: nowrap; }
-.card .where { display: inline-block; font-size: 12px; font-weight: 800; border-radius: 7px; padding: 0 6px; white-space: nowrap; }
+.card .where, .info-top .where { display: inline-block; font-size: 12px; font-weight: 800; border-radius: 7px; padding: 0 6px; white-space: nowrap; }
 .card .nums2 { font-size: 13px; font-weight: 800; white-space: nowrap; color: #ffd9b0; }
 .card p { grid-column: 1 / -1; margin: 3px 0 0; }
 .card p.long { font-size: 12.5px; line-height: 1.22; margin-top: 2px; }
@@ -232,6 +240,7 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 #sheet.light { background: rgba(16, 9, 30, .72); }
 #sheet.low { background: linear-gradient(transparent 52%, rgba(16, 9, 30, .96) 66%); place-content: end center; padding-bottom: 34px; }
 #sheet h1 { margin: 0; font-size: 38px; line-height: 1.1; }
+#sheet h1 img { display: inline-block; width: 56px; height: 56px; margin-right: 10px; vertical-align: middle; }
 #sheet p { margin: 0; font-size: 18px; color: #e2d8f2; }
 #sheet .row { display: flex; gap: 14px; }
 .nextstop { display: grid; gap: 9px; justify-items: center; padding-top: 4px; }
@@ -261,12 +270,16 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 #sheet .got-it { color: #a8f0c0; font-weight: 700; }
 .deal .price { flex: none; padding: 9px 12px; }
 .deals .deal { flex-wrap: wrap; } .deals .price { flex: 1 0 100%; padding: 6px; }
+.lasts { display: inline-block; padding: 1px 12px; border-radius: 99px; background: #a8f0c0; color: #123524; font-weight: 900; font-size: 15px; vertical-align: 3px; }
+#sheet .wide > p { margin-top: 3px; font-size: 16px; }
+.tasks .deal .have-it { flex: none; }
+.prize-note { font-weight: 700; font-size: 16px; color: #a8f0c0; }
 .scouted { display: grid; gap: 3px; width: 1160px; padding: 9px 16px; }
 .scouted div { display: flex; gap: 12px; align-items: center; }
 .scouted > div > b { width: 72px; color: #9fe0ff; }
 #sheet .row .card { width: 220px; height: 172px; flex: none; }
 #sheet .go { padding: 11px 40px; font-size: 22px; border-radius: 14px; font-weight: 900; }
-#sheet .row .loot { width: 250px; height: 236px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 16px; border: 3px solid #ffd34d; text-align: center; font-size: 16px; }
+#sheet .row .loot { width: 250px; height: 266px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 16px; border: 3px solid #ffd34d; text-align: center; font-size: 16px; }
 .card.loot img { width: 80px; height: 80px; }
 .card.loot .n { font-size: 21px; color: #ffd34d; }
 .card.loot p { font-size: 16px; line-height: 1.4; flex: 1; }
@@ -369,7 +382,9 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 .draw .go:disabled { background: #4b3a72; color: #b9aad4; cursor: default; }
 .odds { display: grid; gap: 8px; align-content: start; }
 .odd { display: flex; gap: 10px; }
-.odd .tier-name b { color: var(--c); font-size: 18px; }
+.odd .rare { font-size: 16px; }
+.card .n .rare { font-size: 11px; padding: 0 6px; margin-left: 5px; vertical-align: 2px; }
+h2 .rare { font-size: 14px; margin-left: 8px; vertical-align: 4px; }
 .odd .pal { width: 88px; }
 .odd .tier-name small { font-size: 17px; color: #fff; font-weight: 800; }
 @keyframes hop { from { transform: translateY(40px) scale(.7); } 60% { transform: translateY(-14px) scale(1.06); } }
@@ -427,8 +442,7 @@ input { user-select: text; -webkit-user-select: text; font: inherit; }
 #tip .ways button:disabled { background: #c9b6c4; cursor: default; }
 #tip .ways b { margin-right: 8px; font-size: 14.5px; }
 #tip .ways span { font-weight: 400; }
-.rare { font: 800 12px/1.6 system-ui; padding: 0 8px; border-radius: 7px; background: #4b5a8a; color: #fff; justify-self: start; display: inline-block; }
-.rare.r1 { background: #7a4fc0; } .rare.r2 { background: #c98a12; }
+.rare { font: 800 12px/1.6 system-ui; padding: 0 8px; border-radius: 7px; justify-self: start; display: inline-block; white-space: nowrap; }
 #sheet .bad { color: #ffb3c0; }
 .card.loot .bad, .card.loot .got-it { flex: 0 1 auto; }
 .wide { width: 1160px; }
@@ -450,11 +464,20 @@ section.wide { padding: 10px 16px 12px; }
 .planbox.on { border-color: #ffd34d; }
 .planbox .price, .planbox .undo, .planbox .have-it { grid-column: auto; padding: 4px 9px; font-size: 12.5px; }
 .wide .goods { grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
-.wide .goods .good { min-height: 138px; padding: 7px 9px; gap: 3px 9px; }
+.wide .goods .good { min-height: 106px; padding: 6px 9px; gap: 3px 9px; }
+.wide .goods .only { grid-column: 1 / -1; grid-template-columns: 48px 1fr 272px; min-height: 0; border-color: transparent; background: linear-gradient(#37285a, #37285a) padding-box, var(--c) border-box; } /* 唯一：一整條、彩虹外框 */
+.wide .goods .only.have { background-image: linear-gradient(#2d4a50, #2d4a50), var(--c); }
+.wide .goods .only > button { grid-column: auto; align-self: center; }
 .wide .good b { font-size: 16px; margin-right: 6px; }
 #sheet .wide .good p { font-size: 13px; line-height: 1.32; }
 .wide .good .price, .wide .good .have-it { align-self: end; padding: 4px 6px; font-size: 13px; }
 .have-it.off { color: #a99ac4; }
+button.have-it { box-shadow: inset 0 0 0 2px #7fe0a0; }
+button.have-it:hover:enabled { background: rgba(127, 224, 160, .2); }
+button.have-it:disabled { box-shadow: none; cursor: default; }
+.good:not(.have) > img { opacity: .6; }
+.kinds .pool { align-self: center; margin: 0 4px 0 12px; font-size: 17px; color: #a8f0c0; }
+.kinds small { align-self: center; }
 .kinds { margin: 9px 0 4px; flex-wrap: wrap; } .kinds button { padding: 5px 14px; }
 .looks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 8px; }
 .looks .good { display: grid; grid-template-columns: 1fr; justify-items: center; text-align: center; min-height: 0; padding: 9px; }
@@ -504,7 +527,7 @@ section.wide { padding: 10px 16px 12px; }
 .pactline { margin-top: 6px !important; font-size: 13.5px !important; } .pactline .tag { margin-right: 7px; font-size: 12px; } .pactline small { display: block; font-size: 12.5px; }
 .pactlist { text-align: left; }
 #sheet .fine { font-size: 14px; color: #cbbce6; } #sheet .locked { color: #a99ac4; font-size: 14px; }
-.info .rare { margin: 0 0 5px; }
+.info .rare { margin: 0 0 5px; } .info-top .rare { margin: 0 6px 0 0; }
 .list { max-height: 625px; overflow-y: auto; }
 .how { grid-template-columns: repeat(3, 370px); }
 @media (orientation: portrait) and (max-width: 700px) { #turn { display: grid; place-content: center; position: fixed; inset: 0; z-index: 20; background: #1c1230; text-align: center; font-size: 20px; font-weight: 800; } }
@@ -541,7 +564,7 @@ section.wide { padding: 10px 16px 12px; }
         <div id="offers"></div>
         <div id="sell" hidden></div>
       </div>
-      <div class="side"><div id="cap"></div><button id="fight" class="big go" type="button">開打</button></div>
+      <div class="side"><div id="cap"></div><div id="omen" role="status" hidden></div><button id="fight" class="big go" type="button">開打</button></div>
     </div>
     <div id="battle" hidden>
       <div id="lasting"></div>
@@ -552,6 +575,6 @@ section.wide { padding: 10px 16px 12px; }
     <div id="toasts" role="status"></div>
   </div>
 </div>
-<script type="module" src="main.js?v=6e5cd21d"></script>
+<script type="module" src="main.js?v=bb64df3b"></script>
 </body>
 </html>

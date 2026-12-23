@@ -1,7 +1,8 @@
-// 停靠站的畫面：打完選下一站、鍛造／盟約／補給站裡做的事、開局立約。只管畫面，規則在 sim.js，工具由 main.js 給
-import { AIMS, FOES, ITEMS, MISTS, PACTS, REGIONS, RELICS, RULES, STOPS, T, UNITS, answer, bonuses, boost, borrow, buyItem, copy, foeName, forge, heal, heartMax, lookAhead, mapAt, lvOf, melt, needOf, onField, optOf, seenTo, vow } from './sim.js?v=6e5cd21d';
+// 停靠站的畫面：打完選下一站、王關獎勵、鍛造／盟約／補給站裡做的事、開局立約。只管畫面，規則在 sim.js，工具由 main.js 給
+import { AIMS, FOES, ITEMS, MISTS, PACTS, REGIONS, RELICS, RULES, STOPS, T, UNITS, answer, bonuses, boost, borrow, buyItem, copy, foeName, forge, heal, heartMax, lookAhead, mapAt, lvOf, melt, needOf, onField, optOf, seenTo, vow } from './sim.js?v=bb64df3b';
 
 const starsOf = n => '★'.repeat(n);
+const bare = run => bonuses(run.units, { ...optOf(run), plus: run.vow ? [run.vow] : [] }); // 還沒算本波增員的盟約
 export function makeStops(k) {
   const { el, button, face, relicIcon, play } = k;
 
@@ -28,8 +29,8 @@ export function makeStops(k) {
     if (id === 'recruit') return `下一波有 ${run.gold + T.gold + run.rules.reduce((n, r) => n + (RULES[r].gold ?? 0), 0)} 金幣`;
     if (id === 'supply') return `現在 ${run.hearts} 顆心${run.talents.includes('ticket') ? '・第一樣免費' : ''}`;
     if (id === 'forge') return `到了就有 ${run.ore + T.forge.gift} 素材`;
-    const can = Object.entries(bonuses(run.units, optOf(run))).filter(([, p]) => p.level && !p.up).map(([x]) => PACTS[x].name);
-    return can.length ? `可以加強：${can.slice(0, 3).join('、')}` : '還沒有湊成的盟約';
+    const can = Object.entries(bare(run)).filter(([x, p]) => needOf(x).includes(p.count + 1)).map(([x]) => PACTS[x].name);
+    return can.length ? `+1 就啟動：${can.slice(0, 3).join('、')}` : '現在沒有只差 1 種的盟約';
   }
   function choose() {
     const run = k.run;
@@ -47,7 +48,7 @@ export function makeStops(k) {
       b.append(relicIcon(id), words);
       return b;
     }));
-    box.append(line, row);
+    box.append(line, ...(run.wave.boss ? [el('div', 'prize-note', `打贏 Boss 了：到站後先領王關獎勵，可以花 ${T.pact.boost} 金幣強化一個盟約`)] : []), row);
     return box;
   }
   const ask = () => k.open(true, choose());
@@ -56,16 +57,14 @@ export function makeStops(k) {
   let picked = 0; // 鍛造站點了誰
   let said = ''; // 做不成的原因、做成了什麼
   let twice = 0; // 熔掉要按兩次
-  function deal(icon, name, text, price, act, off) { // 一筆買賣：圖、名字、說明、按鈕
+  let redraw = () => visit(); // 做完一筆買賣，重畫現在這一頁
+  function deal(icon, name, text, price, act, off) { // 一筆買賣：圖、名字、說明、按鈕。已經做過的，按鈕換成一行字
     const d = el('div', 'deal');
     const words = el('div');
     words.append(el('b', '', name), ...[text].flat().filter(Boolean).map(t => (typeof t === 'string' ? el('p', '', t) : t)));
-    d.append(relicIcon(icon), words);
-    for (const [str, fn, no] of Array.isArray(price) ? price : [[price, act, off]]) {
-      const b = button('price', str, () => done(fn));
-      b.disabled = Boolean(no);
-      d.append(b);
-    }
+    const b = act ? button('price', price, () => done(act)) : el('span', 'have-it', price);
+    if (act) b.disabled = Boolean(off);
+    d.append(relicIcon(icon), words, b);
     return d;
   }
   function done(fn) {
@@ -76,7 +75,7 @@ export function makeStops(k) {
     k.render();
     if (typeof why === 'object' && why.made.length) return close(why); // 補牌補到升星：回去看他升星
     if (typeof why === 'object') k.settle(why);
-    visit();
+    redraw();
   }
   function close(got) {
     k.sheet.hidden = true;
@@ -118,27 +117,48 @@ export function makeStops(k) {
     two.append(left, right);
     return [two];
   }
-  function pactPage(run) {
-    const opt = optOf(run);
-    const all = bonuses(run.units, opt);
-    const list = Object.entries(all).filter(([, p]) => p.count).sort((a, b) => b[1].level - a[1].level || b[1].count - a[1].count);
-    if (!list.length) return [el('p', '', '場上還沒有人。先買夥伴上場，再點左下角的「回盟約站」')];
-    const grid = el('div', 'dark dealgrid');
-    grid.append(...list.map(([id, p]) => {
+  function block(title, tag, text, list) { // 一塊：標題、效果多久、說明、一排買賣
+    const box = el('section', 'dark wide');
+    const grid = el('div', 'tasks');
+    grid.append(...list);
+    box.append(el('h2', '', title), el('span', 'lasts', tag), el('p', '', text), grid);
+    return box;
+  }
+  function pactPage(run) { // 盟約增員：先看得到人數會變多少、會不會啟動
+    const rows = Object.entries(bare(run)).filter(([id, p]) => (run.flag ? id === run.flag : p.count)).map(([id, p]) => {
+      const need = needOf(id), next = need.find(n => p.count < n), wakes = p.count + 1 === next;
+      return { id, p, next, wakes, max: need.at(-1), then: bonuses(run.units, { ...optOf(run), plus: [run.vow, id].filter(Boolean) })[id] };
+    }).sort((a, b) => b.wakes - a.wakes || Boolean(b.next) - Boolean(a.next) || b.p.count - a.p.count);
+    if (!rows.length) return [el('p', '', '場上還沒有人。先買夥伴上場，再點左下角的「回盟約站」')];
+    return [block('盟約增員｜本波盟約人數 +1', '本波生效', '選擇一個盟約，本波計算人數 +1。若達到啟動門檻，立即啟動該盟約；下一波重置。只多算人數，場上不會多一個夥伴。', rows.map(({ id, p, next, wakes, max, then }) => {
       const r = PACTS[id];
-      const next = needOf(id).find(n => p.count < n);
-      const more = bonuses(run.units, { ...opt, plus: [...opt.plus, id] })[id];
+      const effect = `本波啟動「${r.name}」${next > 2 ? ` ${next} 種的` : ''}效果`;
+      return deal(id, next ? `${r.name}：${p.count}／${next} → ${p.count + 1}／${next}` : `${r.name}：${p.count}／${max}`, [
+        !next ? '人數已經夠了，不用增員' : wakes ? el('p', 'got-it', effect) : `${p.level ? `已經啟動了；${next} 種的效果` : '離啟動'}還差 ${next - p.count} 種，+1 還不夠`,
+        wakes ? r.text(then.n) : '',
+      ], run.flag ? '本波已增員' : next ? `增員　${T.pact.flag} 金幣` : '已滿', run.flag || !next ? null : () => borrow(run, id), run.gold < T.pact.flag);
+    }))];
+  }
+  // 王關獎勵：打贏 Boss 後的那一波，花金幣強化一個湊成的盟約。到站先看這一頁，略過了，開打前還能從左下角回來
+  function prize(fresh) {
+    const run = k.run;
+    redraw = () => prize();
+    if (fresh) said = '';
+    const opt = optOf(run);
+    const list = Object.entries(bonuses(run.units, opt)).filter(([, p]) => p.level).sort((a, b) => a[1].up - b[1].up || b[1].count - a[1].count);
+    const poor = run.gold < T.pact.boost;
+    const can = run.prize && !poor && list.some(([, p]) => !p.up);
+    const why = !run.prize ? '選好了。下次打贏 Boss，可以再強化一個' : !list.length ? '場上還沒有湊成的盟約，可以先略過' : list.every(([, p]) => p.up) ? '湊成的盟約本場都強化過了，可以先略過' : poor ? `金幣不夠：要 ${T.pact.boost} 金幣，現在有 ${run.gold}。可以先略過` : `花 ${T.pact.boost} 金幣選一個，或先略過`;
+    const go = button(can ? 'plainbtn' : 'go', run.prize ? '略過' : '繼續', () => {
+      close();
+      k.ask();
+    });
+    const rows = list.map(([id, p]) => {
       const up = bonuses(run.units, { ...opt, boosts: [...opt.boosts, id] })[id];
-      return deal(id, `${r.name}　${p.count}${next ? `/${next}` : ''} 種${p.up ? '・加強過' : ''}`, [
-        p.level ? `現在：${r.text(p.n)}` : `還沒湊成。湊成會：${r.text(r.n[0])}`,
-        p.level && !p.up ? el('p', 'got-it', `加強後：${r.text(up.n)}`) : '',
-        run.flag === id ? el('p', 'got-it', '這一波借了一面旗，多算一種') : more.level > p.level ? el('p', 'got-it', '借一面旗，這一波就湊成') : '',
-      ], [
-        [p.up ? '加強過了' : `加強　${T.pact.boost} 金幣`, () => boost(run, id), p.up || !p.level || run.gold < T.pact.boost],
-        [`借旗　${T.pact.flag} 金幣`, () => borrow(run, id), run.flag || run.gold < T.pact.flag],
-      ]);
-    }));
-    return [grid];
+      return deal(id, `${PACTS[id].name}　${p.count} 種`, [`${p.up ? '強化後' : '現在'}：${PACTS[id].text(p.n)}`, p.up ? '' : el('p', 'got-it', `強化後：${PACTS[id].text(up.n)}`)], p.up ? '本場已強化' : `強化　${T.pact.boost} 金幣`, p.up ? null : () => boost(run, id), !run.prize || poor);
+    });
+    k.open(false, top('medal', '王關獎勵', run.gold, '金幣', `${why}${run.prize ? '。開打前都能再回來' : ''}`, go), block('強化盟約', '本場生效', '強化一個盟約，效果持續到本場結束。', rows));
+    k.sheet.className = 'page station';
   }
   function supplyPage(run) {
     const seen = seenTo(run);
@@ -148,7 +168,7 @@ export function makeStops(k) {
     grid.append(
       deal('friend', '補一顆心', `現在 ${run.hearts}／${heartMax(run)} 顆。這一站還能補 ${T.supply.heals - run.heals} 顆`, cost(T.supply.heal), () => heal(run), run.hearts >= heartMax(run) || run.heals >= T.supply.heals || poor(T.supply.heal)),
       deal('scout', '偵查', `先看第 ${run.no + 1}～${run.no + T.supply.see} 波有什麼怪，好決定要找誰`, run.scout >= run.no + T.supply.see ? '看過了' : cost(T.supply.scout), () => lookAhead(run), run.scout >= run.no + T.supply.see || poor(T.supply.scout)),
-      ...Object.entries(ITEMS).map(([id, i]) => deal(id, i.name, `${i.text}。只有這一波有用`, run.items.includes(id) ? '帶著了' : cost(i.cost), () => buyItem(run, id), run.items.includes(id) || poor(i.cost))),
+      ...Object.entries(ITEMS).map(([id, i]) => deal(id, i.name, `${i.text}。只有本波有用`, run.items.includes(id) ? '帶著了' : cost(i.cost), () => buyItem(run, id), run.items.includes(id) || poor(i.cost))),
     );
     const out = [grid];
     if (seen > run.no) {
@@ -162,16 +182,20 @@ export function makeStops(k) {
     }
     return out;
   }
+  function top(icon, name, n, unit, text, go) { // 最上面一排：圖、名字、還有多少錢、說明（做不成的原因）、離開
+    const head = el('div', 'camp-head');
+    const purse = el('div', 'dark purse');
+    purse.append(...(unit === '素材' ? [relicIcon('ore')] : []), el('b', '', String(n)), document.createTextNode(unit));
+    head.append(relicIcon(icon), el('h1', '', name), purse, el('p', said ? 'bad' : '', said || text), go);
+    return head;
+  }
   function visit(fresh) {
     const run = k.run;
     if (run.stop === 'recruit') return;
+    redraw = () => visit();
     if (fresh) [picked, said, twice] = [0, '', 0];
-    const head = el('div', 'camp-head');
-    const purse = el('div', 'dark purse');
     const ore = run.stop === 'forge';
-    purse.append(...(ore ? [relicIcon('ore')] : []), el('b', '', String(ore ? run.ore : run.gold)), document.createTextNode(ore ? '素材' : '金幣'));
-    head.append(relicIcon(run.stop), el('h1', '', STOPS[run.stop].name), purse, el('p', said ? 'bad' : '', said || { forge: '素材會一直留著。弄好了再去買夥伴、擺位置，開打前都能再回來', pact: '加強過的一直到這一輪結束都有用；旗子只有這一波。開打前都能再回來', supply: '開打前都能再回來' }[run.stop]), button('go', '好了', () => close()));
-    k.open(false, head, ...{ forge: forgePage, pact: pactPage, supply: supplyPage }[run.stop](run));
+    k.open(false, top(run.stop, STOPS[run.stop].name, ore ? run.ore : run.gold, ore ? '素材' : '金幣', `${ore ? '素材會一直留著。弄好了再去買夥伴、擺位置，' : ''}開打前都能再回來`, button('go', '好了', () => close())), ...{ forge: forgePage, pact: pactPage, supply: supplyPage }[run.stop](run));
     k.sheet.className = 'page station';
   }
 
@@ -187,10 +211,10 @@ export function makeStops(k) {
         k.ask();
       });
       const who = run.pool.filter(x => UNITS[x].pacts.includes(id) && UNITS[x].tier < 3).map(x => UNITS[x].name);
-      b.append(relicIcon(id), el('div', 'n', PACTS[id].name), el('p', '', PACTS[id].text(PACTS[id].n[0])), el('small', '', who.length ? `先找${who.slice(0, 3).join('、')}` : '這一輪比較晚才遇得到'));
+      b.append(relicIcon(id), el('div', 'n', PACTS[id].name), el('p', '', PACTS[id].text(PACTS[id].n[0])), el('small', '', who.length ? `先找${who.slice(0, 3).join('、')}` : '本場比較晚才遇得到'));
       return b;
     }));
-    k.open(true, el('h1', '', '立約：選一種盟約'), el('p', '', '這一輪一直多算一種夥伴，所以場上只要 1 種就湊成'), row);
+    k.open(true, el('h1', '', '立約：選一種盟約'), el('p', '', '本場一直多算一種夥伴，所以場上只要 1 種就湊成'), row);
   }
   // 其他要選的事：點兵、行囊、客座（開局的天賦）、指點（第一個閃耀）、霧象（無限模式換地圖）
   function askNext() {
@@ -199,8 +223,8 @@ export function makeStops(k) {
     const u = run.units.find(o => o.uid === uid);
     const far = (r, n) => run.pool.filter(x => UNITS[x].region === r && UNITS[x].tier <= n).map(x => UNITS[x].name);
     const [title, sub] = {
-      troop: ['點兵：先選一個地區', '下一步從那個地區三選一，送你一個夥伴'], pack: ['行囊：帶什麼上路？', '二選一'], guest: ['客座：請誰來？', '這一輪的商店也會賣他，還沒招募到的也行'],
-      aim: [`指點：${u ? UNITS[u.id].name : '他'}的大招怎麼練？`, '選了就不能改，一直到這一輪結束'], mist: [`${mapAt(run.no).name}起霧了，挑一種霧象`, '每一種都有壞處和好處，管到離開這張地圖為止'],
+      troop: ['點兵：先選一個地區', '下一步從那個地區三選一，送你一個夥伴'], pack: ['行囊：帶什麼上路？', '二選一'], guest: ['客座：請誰來？', '本場的商店也會賣他，還沒招募到的也行'],
+      aim: [`指點：${u ? UNITS[u.id].name : '他'}的大招怎麼練？`, '選了就不能改，一直到本場結束'], mist: [`${mapAt(run.no).name}起霧了，挑一種霧象`, '每一種都有壞處和好處，管到離開這張地圖為止'],
     }[kind];
     const row = el('div', 'row');
     const pick = id => {
@@ -218,12 +242,12 @@ export function makeStops(k) {
     };
     row.append(...list.map(id => ({
       troop: () => loot(id, REGIONS[id].name, PACTS[id].text(PACTS[id].n[0]), `前兩級有：${far(id, 2).join('、')}`)(id),
-      pack: () => (id === 'gold' ? loot('piggy', `${T.pack} 金幣`, '第一波就能多買一個夥伴', '現在就花得到')(id) : loot('pack', '一件隨機寶物', '從你的寶箱候選池裡抽一件，這一輪都有用', '打開才知道是什麼')(id)),
+      pack: () => (id === 'gold' ? loot('piggy', `${T.pack} 金幣`, '第一波就能多買一個夥伴', '現在就花得到')(id) : loot('pack', '一件隨機寶物', '從你的寶箱候選池裡抽一件，本場生效', '打開才知道是什麼')(id)),
       guest: () => k.card(id, () => pick(id)),
       aim: () => loot('aim', AIMS[id].name, AIMS[id].text, '')(id),
       mist: () => loot('mist', MISTS[id].name, [el('p', 'bad', `壞處：${MISTS[id].bad}`), el('p', 'got-it', `好處：${MISTS[id].good}`)], '')(id),
     })[kind]()));
     k.open(true, el('h1', '', title), el('p', '', sub), row);
   }
-  return { foes, choose, ask, visit, askVow, askNext };
+  return { foes, choose, ask, visit, prize, askVow, askNext };
 }

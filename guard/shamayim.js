@@ -2,7 +2,7 @@
 import { any, both, box, chain, dots, every, limb, not, oval, poly, stamp } from '../squad/js/art/grid.js';
 import { flare, shoe } from '../squad/js/art/body.js';
 import { GOLD, lit, puffs } from '../squad/js/art/shade.js';
-import { BASH, CAST, LASH, SWING, back, bodice, cape, hair, held, patch, skirt, stick } from './wear.js?v=6e5cd21d';
+import { BASH, CAST, LASH, SWING, back, bodice, cape, hair, held, patch, skirt, stick } from './wear.js?v=bb64df3b';
 
 const WHITE = { f: '#ffffff', d: '#d8def4', l: '#ffffff', line: '#7c86b8' };
 const WOOD = { f: '#b9794a', d: '#8c5434', l: '#e2ac74', line: '#4a2a22' };
@@ -283,4 +283,56 @@ export const endana = {
     const r = p.ring ? 5 : 3.6; stamp(g, oval(x, y, r, r), JADE.f, JADE.line, [[oval(x - 1, y - 1, r * 0.5, r * 0.5), '#ffffff']]); for (const d of [-1, 1]) slip(g, x + d * 9 - p.hair * 0.4, y + 11, p.ring);
   },
   moves: { attack: CAST.attack.map((a, i) => ({ ...a, ring: i === 1 || i === 2 ? 1 : 0 })), skill: SWING.skill.map((a, i) => ({ ...a, ring: 1 + (i % 2) * 0.6, eye: 'shut', mouth: 'small' })), hurt: SWING.hurt, dizzy: SWING.dizzy, win: { palm: false, aim: -88, ring: 1 } },
+};
+
+// 阿奎菈：鷹族的指揮官。翅膀比人還大，白色軍裝，望遠鏡指到哪裡，大家就打哪裡
+const PLUME = { f: '#a8703c', d: '#744826', l: '#e0ac68', line: '#3a2014' };
+const SKYB = { f: '#4c90d8', d: '#3468ac', l: '#a4d4ff', line: '#1c3464' };
+export const aquila = {
+  C: { hair: '#6c4a38', hairM: '#583a2e', hairD: '#422a24', hairDD: '#301e1c', hairL: '#c09070', hairLine: '#22120f', eyeD: '#a05810', eye: '#ffb02c', eyeL: '#fff0a0', pupil: '#40200a' },
+  rest: { armB: [54, 57], armF: [22, 61], aim: -34 },
+  eyes: LASH.bold,
+  sleeve: { r: [3, 3.8], fill: WHITE.f, dark: WHITE.d, line: WHITE.line, cuff: SKYB.f, trim: 2.2 },
+  leg: { sockAt: 0, sock: SKYB.d, sockD: '#28508c', sockLine: SKYB.line, band: GOLD.f, shoe: shoe(7, { fill: PLUME.f, dark: PLUME.d, light: PLUME.l, sole: PLUME.line, line: PLUME.line }, (g, x, y) => dots(g, x - 2, y - 7, ['yyyyy'], { y: GOLD.f })) },
+  behind({ g, p, b }) { // 一對大鷹翅：深色的翅尖、白色的一條
+    const w = p.tail;
+    for (const d of [-1, 1]) {
+      const at = (x, y) => [36 + d * x, y + b - w * (x / 14)], P = (...q) => poly(...q.map(k => at(...k)));
+      const far = P([5, 56], [13, 34], [21, 21], [28, 14], [36, 12], [43, 17], [40, 22], [45, 29], [40, 31], [43, 39], [37, 40], [39, 49], [32, 47], [32, 57], [25, 53], [24, 62], [17, 57], [14, 64], [8, 60]); // 長羽，尾端一片一片岔開
+      stamp(g, far, '#8c5830', PLUME.line, [[(x, y) => !far(x + d * 2.6, y + 2), PLUME.d], [(x, y) => !far(x, y - 1.6), PLUME.l]]);
+      for (const [a, c, e, f] of [[27, 22, 39, 23], [26, 25, 38, 32], [24, 29, 35, 41], [21, 34, 30, 48], [17, 39, 23, 54], [13, 44, 16, 58]]) stamp(g, limb(...at(a, c), ...at(e, f), 0.75), PLUME.line, null);
+      const mid = any(P([6, 50], [14, 32], [22, 19], [28, 14], [33, 18], [31, 28], [26, 38], [18, 47], [9, 54]), ...[[32, 21], [31, 27], [28, 33], [24, 39], [19, 44], [13, 49], [8, 52]].map(([x, y]) => oval(...at(x, y), 3.4, 3.4))); // 白羽，一瓣一瓣
+      stamp(g, mid, '#fff4dc', '#7c5038', [[(x, y) => !mid(x + d * 1.4, y + 1.8), '#dcc09c']]);
+      const near = any(P([5, 47], [13, 31], [20, 19], [27, 12], [30, 16], [27, 25], [22, 33], [14, 41], [7, 48]), ...[[28, 18], [26, 24], [22, 30], [17, 36], [11, 42]].map(([x, y]) => oval(...at(x, y), 3.2, 3.2))); // 肩上的短羽
+      stamp(g, near, PLUME.f, PLUME.line, [[(x, y) => !near(x + d * 1.2, y + 2), PLUME.d], [(x, y) => !near(x - 0.6, y - 1.6), PLUME.l], [(x, y) => every(5)(Math.round(y) + [0, 1, 2, 1][((Math.round(x) % 4) + 4) % 4]), PLUME.d]]);
+    }
+  },
+  back(g, cx, y0, { p, b }) { const w = p.hair; for (const d of [-1, 1]) stamp(g, poly([cx + d * 1, y0 + 9], [cx + d * 9, y0 + 9], [cx + d * 13 - w, 77 + b], [cx + d * 5 - w, 80 + b]), WHITE.f, WHITE.line, [[() => d > 0, WHITE.d], [(x, y) => y > 75 + b, GOLD.f]]); }, // 軍裝後擺
+  hairBack: back('wild', '#fff4dc'),
+  skirt: skirt(SKYB, { bottom: 10.4, h: 9.4, n: 5, hem: GOLD.f }),
+  top(g, cx, y) { bodice(WHITE, { belt: PLUME.d, buckle: GOLD.f })(g, cx, y); for (const j of [2, 5, 8]) for (const d of [-1, 1]) dots(g, Math.round(cx + d * 2.6) - 1, Math.round(y) + j, ['yy'], { y: GOLD.f }); stamp(g, limb(cx - 5, y + 1, cx + 5.4, y + 9, 1.3), SKYB.f, SKYB.line); },
+  over(g, cx, y) { // 金色肩章、藍領巾
+    for (const d of [-1, 1]) { stamp(g, oval(cx + d * 8.4, y + 3, 4.4, 2.6), GOLD.f, GOLD.line, [[(x, j) => j > y + 3.4, GOLD.d], [(x, j) => j < y + 1.8, GOLD.l]]); for (const i of [-3, -1, 1, 3]) stamp(g, limb(cx + d * 8.4 + i, y + 5, cx + d * 8.4 + i, y + 8, 0.4), GOLD.f, null); }
+    stamp(g, poly([cx - 5, y - 0.6], [cx + 5, y - 0.6], [cx + 3, y + 3], [cx, y + 7], [cx - 3, y + 3]), SKYB.f, SKYB.line, [[x => x > cx + 1, SKYB.d]]);
+  },
+  hair: hair('wild', ({ g, P }) => stamp(g, P([33.4, 21.6], [39.6, 21.6], [41.4, 28], [41, 33], [39.6, 30.6], [37, 37], [35.6, 32.4], [33.6, 27]), '#fffaf0', '#8c6c58', [[x => every(3)(x), '#e4ccb4']])), // 一撮白的瀏海
+  crown({ g, hx, hy }) { // 細髮帶，中間一顆藍寶石
+    stamp(g, chain([[hx + 21, hy + 30, 1], [hx + 28, hy + 25.6, 1.2], [hx + 35.5, hy + 24, 1.4], [hx + 43, hy + 25.6, 1.2], [hx + 50, hy + 30, 1]]), GOLD.f, GOLD.line, [[x => x > hx + 40, GOLD.d]]);
+    stamp(g, poly([hx + 35.5, hy + 19], [hx + 39.4, hy + 23.6], [hx + 35.5, hy + 28.4], [hx + 31.6, hy + 23.6]), SKYB.f, SKYB.line, [[(x, y) => x < hx + 35 && y < hy + 23.6, SKYB.l]]);
+  },
+  hold({ g, p }) { // 三節的黃銅望遠鏡
+    const at = held(p);
+    for (const [a, c, r] of [[14, 21, 4], [6, 14, 3.2], [-4, 6, 2.5]]) { const f = poly(at(a, -r), at(c, -r), at(c, r), at(a, r)); stamp(g, f, GOLD.f, GOLD.line, [[(i, j) => at.v(i, j) > r * 0.3, GOLD.d], [(i, j) => at.v(i, j) < -r * 0.5, GOLD.l], [(i, j) => at.u(i, j) > c - 1.6, PLUME.d]]); }
+    stamp(g, limb(...at(21.6, -3), ...at(21.6, 3), 1), p.big ? '#ffffff' : SKYB.l, SKYB.line);
+    if (p.big) for (const v of [-7, 0, 7]) stamp(g, limb(...at(25, v * 0.6), ...at(31, v), 0.8), '#fff6b8', GOLD.line);
+  },
+  moves: {
+    attack: [
+      { lean: -1, armB: [51, 50], armF: [23, 58], aim: -20, tail: -2 },
+      { lean: 3, armB: [60, 48], armF: [21, 55], aim: -4, big: 'B', tail: 4, hair: 2, ear: 1 },
+      { lean: 3, armB: [60, 49], armF: [21, 56], aim: -2, big: 'B', tail: 3, hair: 2, ear: 1 },
+      { lean: 1, armB: [54, 56], armF: [22, 60], aim: -24, tail: 1 }],
+    skill: [0, 1, 2, 3].map(i => ({ by: -[0, 3, 4, 2][i], armB: [57, 38 - i % 2], armF: [19, 52], aim: -52, big: 'B', tail: [-3, 5, 2, 6][i], hair: i % 2, mouth: 'open' })),
+    hurt: { aim: 20 }, dizzy: { aim: 50, armB: [49, 64], tail: -4 }, win: { palm: false, armB: [55, 42], aim: -76, tail: 5 },
+  },
 };

@@ -1,12 +1,12 @@
 // 續玩：把打到一半的一輪存起來。只存「買東西的時候」，打架是算得出來的，不用存。不碰畫面，Node 也能跑。
 // fighting：已經按了開打，讀回來要重打同一波（結果一定一樣）；paid：這一波的霧晶已經給過了
-import { AIMS, BASE, COLS, ELITES, FIVE, FOES, BOSSES, ITEMS, MISTS, PACTS, REGIONS, RELICS, ROWS, RULES, SIDES, STOPS, T, UNITS, WHEN, canStand, dice, fieldMax, renamed } from './sim.js?v=6e5cd21d';
-import { TALENTS } from './camp.js?v=6e5cd21d';
+import { AIMS, BASE, COLS, ELITES, FIVE, FOES, BOSSES, ITEMS, MISTS, PACTS, REGIONS, RELICS, ROWS, RULES, SIDES, STOPS, T, UNITS, WHEN, canStand, dice, fieldMax, renamed } from './sim.js?v=bb64df3b';
+import { TALENTS } from './camp.js?v=bb64df3b';
 export { dice };
 
 export const VERSION = 1; // 規則大改、舊的一輪讀不回來的時候加 1
 // 後來才加的欄位：舊的一輪沒有，就用這裡的
-const LATER = { stop: 'recruit', stops: ['recruit', 'forge', 'supply'], ore: 0, boosts: [], flag: null, vow: null, vows: [], items: [], scout: 0, heals: 0, asks: [], aimed: false, mist: null, rules: [], mode: null, gratis: false, buys: 0, traded: false, luck: 0, track: [] };
+const LATER = { stop: 'recruit', stops: ['recruit', 'forge', 'supply'], ore: 0, boosts: [], prize: false, out: [], flag: null, vow: null, vows: [], items: [], scout: 0, heals: 0, asks: [], aimed: false, mist: null, rules: [], mode: null, gratis: false, buys: 0, traded: false, luck: 0, track: [] };
 const SAVED = [...Object.keys(LATER), 'talents', 'goods', 'pool', 'level', 'upAt', 'cores', 'free', 'no', 'hearts', 'gold', 'units', 'offers', 'gifts', 'waves', 'foxed', 'uid', 'relics', 'stats', 'dust', 'key'];
 export const pack = (run, ms, more) => JSON.stringify({ v: VERSION, seed: run.rng.at(), ms: Math.round(ms), run: Object.fromEntries(SAVED.map(k => [k, run[k]])), ...more });
 
@@ -19,7 +19,7 @@ function fine(r) { // 每一格都要看得懂；有一格不對，就當作沒�
   if (!int(r.no, 1, 9999) || !int(r.hearts, 1, T.hearts) || !num(r.gold, 0, 99999) || !int(r.level, 1, T.pool.length) || !int(r.cores, 0, 999) || !int(r.uid, 1, 999999) || !int(r.foxed, 0, T.fox) || !num(r.upAt, -9, 9999) || !int(r.dust, 0, 99999) || !num(r.key, 0, 1e15)) return false;
   const side = id => own(SIDES, id);
   if (!own(STOPS, r.stop) || !all(r.stops, id => own(STOPS, id), 4) || !int(r.ore, 0, 9999) || !int(r.scout, 0, 9999) || !int(r.heals, 0, T.supply.heals)) return false;
-  if (!all(r.boosts, id => own(PACTS, id), 9) || !(r.flag === null || own(PACTS, r.flag)) || !(r.vow === null || side(r.vow)) || !all(r.vows, side, 3) || !all(r.items, id => own(ITEMS, id), 3)) return false;
+  if (!all(r.boosts, id => own(PACTS, id), 99) || typeof r.prize !== 'boolean' || !all(r.out, id => own(RELICS, id)) || !(r.flag === null || own(PACTS, r.flag)) || !(r.vow === null || side(r.vow)) || !all(r.vows, side, 3) || !all(r.items, id => own(ITEMS, id), 3)) return false;
   if (!all(r.talents, id => own(TALENTS, id)) || !all(r.goods, id => own(RELICS, id)) || !all(r.relics, id => own(RELICS, id))) return false;
   if (!int(r.free, 0, 9) || !int(r.buys, 0, 999) || !int(r.luck, 0, 9999) || !all(r.track, n => int(n, 0, T.hearts), 9999)) return false;
   if (!(r.mist === null || own(MISTS, r.mist)) || !all(r.rules, id => own(RULES, id), 9) || !all(r.asks, ask, 9) || !fineMode(r.mode)) return false;
