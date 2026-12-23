@@ -2,9 +2,11 @@
 import { BOSSES, COLS, DT, FOES, KINDS, MAPS, REGIONS, RELICS, NEED, ROWS, SOAKS, T, TIMED, UNITS, betterPlan, blockOf, bonuses, buy, canTake, cellAt, createFight, createRun, cutOf, fieldMax, finish, foeName, foeStats, isPath, isTwin, keep, mapAt, move, nextWave, onBench, onField, optOf, posOf, prepare, rangeOf, reach, relicText, reroll, sell, sellPrice, spotAt, statsOf, step, takeGift, takeRelic, topUnit, xy } from './sim.js';
 import { relicIcon } from './relics.js';
 import { peek, sleep, song, sound, turn, unlock } from './sound.js';
-import { CHAR_IDS, MONSTER_IDS, foeBox, isBoss } from '../squad/js/art/index.js';
-import { backdrop, drawFoe, drawHero, warm } from '../squad/js/render/figure.js';
+import { CHAR_IDS, isBoss } from '../squad/js/art/index.js';
+import { drawHero, warm } from '../squad/js/render/figure.js';
 import { button, el, put } from '../squad/js/ui/dom.js';
+import { blit, burst, fog, number, smoke, terrain } from './look.js';
+import { SQUASH, drawMob, mobBox, warmMobs } from './mobs.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('canvas');
@@ -40,6 +42,7 @@ let drag = null;
 let learned = {};
 const fx = [];
 const texts = [];
+const nums = []; // 傷害和補血的數字
 const heard = {};
 const pops = new Map();
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -131,59 +134,18 @@ function lightning(x, y) {
 const left = () => Math.round((view.w - COLS * TW) / 2);
 const footOf = (x, y, up) => [left() + (x + 0.5) * TW, TOP + (y + 1) * TH - 14 - (up ? RISE : 0)];
 const cellFoot = c => footOf(...xy(c), spot(c) === 'high');
-const PAINT = {
-  nemora: { path: '#c8a56c', dot: '#a8844e', edge: '#7d5f38', top: '#7cba62', lip: '#a5dc82', side: '#4c7a44', line: '#33552f' },
-  serusha: { path: '#f3dda6', dot: '#d9b878', edge: '#a87b48', top: '#cf8a58', lip: '#eeb07c', side: '#8c5238', line: '#5e3426' },
-  bythos: { path: '#cfe2f0', dot: '#a6c2dc', edge: '#5f7fae', top: '#6a8ad8', lip: '#9db8f4', side: '#3c559e', line: '#26386e' },
-  shamayim: { path: '#fff1d2', dot: '#ecd6a4', edge: '#b39a80', top: '#eaf0ff', lip: '#ffffff', side: '#a2b3e4', line: '#7083bc' },
+const PAINT = { // 小地圖用的顏色
+  nemora: { path: '#c8a56c', side: '#4c7a44' },
+  serusha: { path: '#f3dda6', side: '#8c5238' },
+  bythos: { path: '#cfe2f0', side: '#3f94a8' },
+  shamayim: { path: '#fff1d2', side: '#a2b3e4' },
 };
 const boards = new Map();
-function board(id) { // 背景加上路和高台，一個地區只畫一次
-  const m = MAPS.find(o => o.id === id);
-  const key = `${id}/${view.w}`;
-  if (boards.has(key)) return boards.get(key);
-  const c = document.createElement('canvas');
-  c.width = view.w;
-  c.height = H + CAM;
-  const g = c.getContext('2d');
-  const p = PAINT[id];
-  g.drawImage(backdrop(id, view.w, H + CAM, 118), 0, 0);
-  const kind = (x, y) => m.rows[y]?.[x] ?? '.';
-  const solid = (x, y) => '=~@AB'.includes(kind(x, y)); // 橋另外畫
-  const box = (x, y, w, h, color) => {
-    g.fillStyle = color;
-    g.fillRect(x, y, w, h);
-  };
-  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
-    const [px, py] = [left() + x * TW, TOP + y * TH];
-    if (solid(x, y)) {
-      const sand = kind(x, y) === '~';
-      box(px, py, TW, TH, sand ? '#d8a45a' : p.path);
-      for (let i = 0; i < 9; i++) box(px + ((i * 37 + x * 19 + y * 7) % (TW - 6)) + 2, py + ((i * 23 + x * 11) % (TH - 8)) + 3, i % 3 ? 3 : 5, 2, sand ? '#b57f3c' : p.dot);
-      if (!solid(x, y - 1)) box(px, py - 2, TW, 3, p.edge);
-      if (!solid(x, y + 1)) box(px, py + TH - 1, TW, 4, p.edge);
-      if (!solid(x - 1, y)) box(px - 2, py, 3, TH, p.edge);
-      if (!solid(x + 1, y) && x < COLS - 1) box(px + TW - 1, py, 3, TH, p.edge);
-      if (kind(x, y) === '=') { // 能站人的格子有四個角
-        for (const [cx, cy, dx, dy] of [[4, 4, 1, 1], [TW - 5, 4, -1, 1], [4, TH - 5, 1, -1], [TW - 5, TH - 5, -1, -1]]) {
-          box(px + cx + (dx < 0 ? -7 : 0), py + cy, 8, 2, p.edge);
-          box(px + cx, py + cy + (dy < 0 ? -5 : 0), 2, 7, p.edge);
-        }
-      }
-    }
-  }
-  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (kind(x, y) === 'H') {
-    const [px, py] = [left() + x * TW, TOP + y * TH - RISE];
-    box(px + 1, py + 1, TW - 2, TH + RISE - 3, p.line);
-    box(px + 3, py + TH - 4, TW - 6, RISE, p.side);
-    for (let i = 0; i < 4; i++) box(px + 8 + i * 17, py + TH + (i % 2 ? 1 : 4), 7, 2, p.line);
-    box(px + 3, py + 3, TW - 6, TH - 7, p.top);
-    box(px + 3, py + 3, TW - 6, 3, p.lip);
-    box(px + 3, py + 3, 3, TH - 7, p.lip);
-    for (let i = 0; i < 5; i++) box(px + 9 + ((i * 29 + x * 13) % (TW - 22)), py + 10 + ((i * 17 + y * 9) % (TH - 22)), 4, 2, p.lip);
-  }
-  boards.set(key, c);
-  return c;
+function board(id) { // 整張地形，一個地區、一種畫面寬度只畫一次
+  if (boards.w !== view.w) boards.clear();
+  boards.w = view.w;
+  if (!boards.has(id)) boards.set(id, terrain(id, view.w, H + CAM, 118, MAPS.find(m => m.id === id).rows, { left: left(), top: TOP, tw: TW, th: TH }));
+  return boards.get(id);
 }
 function poly(points, color) {
   const p = new Path2D();
@@ -202,14 +164,9 @@ function camp(t) { // 要保護的營地：帳篷和燈
   poly([[x + 25, y], [x + 25, y - 16], [x + 35, y - 16], [x + 35, y]], '#ffe27a');
 }
 function mist(t) { // 霧的入口
-  for (const { path: [[x, y]] } of map.routes) {
+  for (const [i, { path: [[x, y]] }] of map.routes.entries()) {
     const [cx, cy] = footOf(x, y);
-    for (let i = 0; i < 9; i++) {
-      const a = t * 0.8 + i * 0.7;
-      ctx.globalAlpha = 0.55;
-      ball(cx + 14 + Math.cos(a) * (20 + (i % 3) * 7), cy - 20 + Math.sin(a * 1.3) * 18, 11 + (i % 3) * 5, i % 2 ? '#4a2a72' : '#2c1650');
-    }
-    ctx.globalAlpha = 1;
+    blit(ctx, fog((Math.floor(t * 5) + i * 5) % 16), cx + 14, cy + 6);
   }
 }
 function arrows(t) { // 這一波會走的路
@@ -305,11 +262,12 @@ function shade(c, color, line) { // 把一格塗亮
   const up = spot(c) === 'high' ? RISE : 0;
   const [px, py] = [left() + x * TW, TOP + y * TH - up];
   ctx.fillStyle = color;
-  ctx.fillRect(px + 2, py + 2, TW - 4, TH - 4);
+  const h = up ? TH - RISE : TH; // 高台只蓋上面那一片，不蓋到牆
+  ctx.fillRect(px + 2, py + 2, TW - 4, h - 4);
   if (!line) return;
   ctx.strokeStyle = line;
   ctx.lineWidth = 3;
-  ctx.strokeRect(px + 3.5, py + 3.5, TW - 7, TH - 7);
+  ctx.strokeRect(px + 3.5, py + 3.5, TW - 7, h - 7);
 }
 
 // 人物 ------------------------------------------------------------------
@@ -317,7 +275,8 @@ function shade(c, color, line) { // 把一格塗亮
 const lookOf = (id, star) => (id === 'sprout' ? { size: 0.75 } : isBoss(id) || star < 2 ? {} : star === 2 ? { size: 1.25 } : { size: 1.25, king: true });
 const spriteOf = id => (id === 'sprout' ? 'mossball' : id);
 const foeLook = id => (FOES[id]?.kind === 'thick' ? { size: 1.25 } : id === 'vinemouse' || id === 'fogfly' ? { size: 0.75 } : {});
-const topOf = (id, look) => (hero(id) ? 82 : foeBox(spriteOf(id), look).top);
+const topOf = (id, look) => (hero(id) ? 82 : mobBox(spriteOf(id), look).top);
+const FLY = 20; // 會飛的怪再抬高幾格
 const CROWN = relicIcon('crown');
 const later = []; // 數字和名字要疊在最上面，等戰場放大後才畫
 const lookAt = uid => {
@@ -325,6 +284,12 @@ const lookAt = uid => {
   return looks.get(uid);
 };
 const since = (v, k) => now - (v[k] ?? -1e9);
+function struck(uid, rest = SQUASH) { // 被打：壓扁的動作做完才會再做一次，連打才不會一直抖
+  const v = lookAt(uid);
+  v.hit = now;
+  if (since(v, 'squash') >= rest) v.squash = now;
+}
+const shoved = v => (calm || since(v, 'squash') > SQUASH ? 0 : Math.sin((since(v, 'squash') / SQUASH) * Math.PI)); // 被打退一點
 
 function bar(x, y, k, color, w = 40) {
   ctx.fillStyle = '#22123a';
@@ -350,7 +315,7 @@ function drawFriend(u, t, x, y, { dim = 1, hp = null, crown = u.crown, fast = u.
     if (alpha <= 0) return;
   }
   const hit = since(v, 'hit');
-  const flashing = hit < 80 ? 0.6 : since(v, 'grew') < 160 || since(v, 'healed') < 100 ? 0.45 : 0;
+  const flashing = since(v, 'grew') < 160 || since(v, 'healed') < 100 ? 0.45 : 0; // 被打不閃白，看動作就知道
   ctx.globalAlpha = alpha;
   fill(oval(x + dx, y, 20, 0.28), 'rgba(16, 10, 34, .32)');
   if (hero(u.id) && u.star > 1) stroke(oval(x + dx, y, 25 + Math.sin(t * 4) * 1.5, 0.3), u.star > 2 ? '#ff9cf0' : '#ffd34d', 2.5);
@@ -359,7 +324,7 @@ function drawFriend(u, t, x, y, { dim = 1, hp = null, crown = u.crown, fast = u.
   if (hero(u.id)) {
     const name = u.down || hit < 160 ? 'hurt' : since(v, 'swing') < 380 ? 'attack' : since(v, 'cast') < 420 ? 'skill' : 'idle';
     drawHero(ctx, { ...at, id: u.id, name, t: name === 'attack' ? since(v, 'swing') / 1000 : sway });
-  } else drawFoe(ctx, { ...at, ...look, id: spriteOf(u.id), t: sway, state: hit < 160 ? 'hurt' : 'calm' });
+  } else drawMob(ctx, { ...at, ...look, id: spriteOf(u.id), t: sway, state: 'calm', hit, squash: calm ? 1e9 : since(v, 'squash'), glare: false });
   ctx.globalAlpha = 1;
   if (u.down) return;
   const top = y + dy - topOf(u.id, look);
@@ -393,7 +358,8 @@ function drawEnemy(o, t) {
   v.y = v.y === undefined ? goal[1] : v.y + (goal[1] - v.y) * 0.3;
   let [x, y] = [v.x, v.y];
   let alpha = Math.min(1, since(v, 'born') / 300);
-  if (o.out) { // 霧散了就變回可愛的樣子跑走；漏掉的衝進營地
+  const leaving = o.out && since(v, 'gone') >= 0; // 最後一下的動作做完才走
+  if (leaving) { // 霧散了就變回可愛的樣子跑走；漏掉的衝進營地
     const k = Math.min(1, since(v, 'gone') / 600);
     alpha = 1 - k * k;
     if (alpha <= 0) return;
@@ -409,12 +375,18 @@ function drawEnemy(o, t) {
   }
   if (since(v, 'bite') < 220) x -= Math.sin((since(v, 'bite') / 220) * Math.PI) * 14;
   if (o.sunk && !o.out) y += 6; // 陷進流沙
-  const lift = o.fly ? 26 + Math.sin(t * 4 + o.uid) * 4 : o.held || o.out ? 0 : Math.abs(Math.sin(t * 7 * Math.min(1.6, o.speed + 0.3) + o.uid)) * 3;
+  const lift = o.fly ? FLY + Math.sin(t * 4 + o.uid) * 3 : 0;
   const hit = since(v, 'hit');
+  x += shoved(v) * (o.boss ? 1 : 5);
   ctx.globalAlpha = alpha;
   fill(oval(x, y, o.boss ? 48 : 17, 0.28), 'rgba(16, 10, 34, .32)');
   if (o.slowT > 0 && !o.out) stroke(oval(x, y, o.boss ? 44 : 22, 0.34), '#8df09a', 3);
-  drawFoe(ctx, { x, y: y - lift, ...look, id: o.id, flip: !o.boss, flash: hit < 70 ? 0.6 : 0, t: calm ? 0 : t + o.uid, state: o.out && !o.leaked ? 'calm' : hit < 130 ? 'hurt' : 'dark' });
+  const free = leaving && !o.leaked;
+  drawMob(ctx, {
+    x, y: y - lift, ...look, id: o.id, state: free ? 'calm' : 'dark', flip: !o.boss && !free,
+    walking: !o.held && !free, t: calm ? 0 : t + o.uid * 0.37, pace: o.boss ? 1 : Math.min(1.5, o.speed + 0.25) * (o.slowT > 0 || o.sunk ? 0.6 : 1),
+    hit: free ? 1e9 : hit, squash: free || calm ? 1e9 : since(v, 'squash'),
+  });
   const top = y - lift - topOf(o.id, look);
   if (o.wet > 0 && !o.out) for (let i = 0; i < 3; i++) {
     const k = (t * 1.2 + i / 3) % 1;
@@ -478,7 +450,7 @@ function pill(str, x, y, color, grow) {
 const friend = uid => fight?.friends.find(u => u.uid === uid);
 const enemy = uid => fight?.foes.find(o => o.uid === uid);
 const midF = u => { const [x, y] = cellFoot(u.cell); return [x, y - topOf(u.id, lookOf(u.id, u.star)) * 0.5]; };
-const midE = o => { const v = lookAt(o.uid); const [x, y] = v.x === undefined ? footOf(o.x, o.y) : [v.x, v.y]; return [x, y - (o.fly ? 26 : 0) - topOf(o.id, foeLook(o.id)) * 0.5]; };
+const midE = o => { const v = lookAt(o.uid); const [x, y] = v.x === undefined ? footOf(o.x, o.y) : [v.x, v.y]; return [x, y - (o.fly ? FLY : 0) - topOf(o.id, foeLook(o.id)) * 0.5]; };
 const headE = o => midE(o)[1] - topOf(o.id, foeLook(o.id)) * 0.5;
 const colorOf = id => REGIONS[UNITS[id]?.region]?.color ?? (id === 'sprout' ? REGIONS.nemora.color : '#a03a6a');
 function speak(uid, str, color, gap = 1500) { // 招式名字：同一個人別一直講
@@ -486,6 +458,46 @@ function speak(uid, str, color, gap = 1500) { // 招式名字：同一個人別�
   if (since(v, 'said') < gap) return;
   Object.assign(v, { said: now, say: str, color });
 }
+// 數字：同一隻連著跳就往上疊，疊太高就從頭來。big 是大招
+function pop(uid, n, kind, x, y, big = false) {
+  const v = lookAt(uid);
+  const s = v.stack;
+  const more = s && now - s.t < 620 && s.up < 56;
+  v.stack = { t: now, i: more ? s.i + 1 : 0, up: more ? s.up + s.tall : 0, tall: big ? 19 : 13 };
+  nums.push({ n, kind, big, x: x + (v.stack.i % 2 ? 4 : -4), y: y - v.stack.up, t0: now, dur: big ? 900 : 700 });
+}
+function drawNums() {
+  for (let i = nums.length - 1; i >= 0; i--) if (now - nums[i].t0 >= nums[i].dur) nums.splice(i, 1);
+  for (const m of nums) {
+    const ms = now - m.t0;
+    const k = ms / m.dur;
+    const h = (m.big ? [27, 23, 20] : [19, 16, 14])[ms < 45 ? 0 : ms < 90 ? 1 : 2]; // 蹦出來再縮回去，每一格都重畫
+    ctx.globalAlpha = k > 0.75 ? (1 - k) / 0.25 : 1;
+    const s = number(m.n, m.kind, h, m.big);
+    blit(ctx, s, Math.max(s.mid, Math.min(view.w - s.mid, m.x)), Math.max(26, m.y) - (ms < 90 ? 0 : 15 * (k - 0.1)));
+    ctx.globalAlpha = 1;
+  }
+}
+function impact(x, y, big) { // 星芒和火花
+  const [sx, sy] = [x + rnd(-4, 4), y + rnd(-4, 4)];
+  add(big ? 210 : 165, k => blit(ctx, burst(Math.min(2, Math.floor(k * 3)), big ? 24 : 15), sx, sy));
+  const sparks = Array.from({ length: big ? 9 : 5 }, () => [rnd(-1, 1) * (big ? 62 : 42), rnd(-70, -20), rnd(2, big ? 5 : 4), Math.random() < 0.5 ? '#ffffff' : '#ffd257']);
+  add(380, k => {
+    for (const [vx, vy, q, color] of sparks) {
+      const r = Math.max(1, Math.round(q * (1 - k * 0.7)));
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(sx + vx * k), Math.round(sy + vy * k + 90 * k * k), r, r);
+    }
+  });
+}
+const poof = (x, y, wait = 0) => add(420, k => { // 黑霧散掉
+  blit(ctx, smoke(Math.min(3, Math.floor(k * 4))), x, y);
+  ctx.fillStyle = '#fff6b8';
+  for (let i = 0; i < 6; i++) {
+    const [a, r, q] = [i * 1.05, 48 * Math.sqrt(k), Math.max(1, Math.round(5 * (1 - k)))];
+    ctx.fillRect(Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), q, q);
+  }
+}, wait);
 function fly(a, b, dur, arc, draw) {
   if (!a || !b) return;
   add(dur, k => draw(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k - Math.sin(k * Math.PI) * arc, k, b[0] > a[0] ? 1 : -1));
@@ -532,14 +544,18 @@ const ON = {
     const o = enemy(e.uid);
     const u = friend(e.by);
     const land = () => {
-      lookAt(e.uid).hit = now;
+      struck(e.uid, o.boss ? 900 : SQUASH);
       if (e.how === 'zap') play('kanaf', { vol: 0.5 }, 400);
       else if (!['claw', 'splash', 'bolt', 'pop'].includes(e.how)) play(HIT[u.id] ?? 'bump', { rate: u.id === 'sagitta' ? 1.5 : e.weak ? 0.8 : 1 }, 100);
       const [x, y] = midE(o);
-      const big = ['bolt', 'claw', 'splash', 'thorn'].includes(e.how);
-      const color = e.weak ? '#c9c2d8' : e.how === 'bolt' || e.how === 'zap' ? '#ffe27a' : e.how === 'thorn' ? '#dff2a0' : e.how === 'claw' ? '#ffb0c8' : e.how === 'splash' ? '#8fdcff' : e.how === 'pop' ? '#ffe9b0' : '#ffffff';
-      text(`${e.n}${e.weak ? ' 硬' : ''}`, x + rnd(-9, 9), headE(o) + 4, color, big ? 16 : 11.5, big ? 850 : 600, big ? 26 : 17);
-      add(180, k => bits(x, y, big ? 30 : 18, big ? 9 : 5, k, '#fff3b0', big ? 5 : 4));
+      const big = ['bolt', 'claw', 'splash'].includes(e.how);
+      const kind = e.weak ? 'hard' : { bolt: 'zap', zap: 'zap', thorn: 'thorn', splash: 'wet', claw: 'big' }[e.how] ?? 'hit';
+      pop(e.uid, e.n, kind, x, headE(o) - 11, big);
+      impact(x, y, big);
+      if (e.weak && since(lookAt(e.uid), 'told') > 1300) { // 灰色數字是什麼意思
+        lookAt(e.uid).told = now;
+        text('硬', x + 26, headE(o) + 4, '#cbc4d8', 12, 700, 8);
+      }
       if (e.how === 'bolt') lightning(x, y);
       if (e.how === 'claw') add(200, k => {
         ctx.globalAlpha = 1 - k * k;
@@ -611,7 +627,7 @@ const ON = {
     lookAt(e.uid).healed = now;
     const [x, y] = midF(u);
     fly(midF(by), [x, y], 180, 20, (a, b) => ball(a, b, 5, '#a8ffc0'));
-    text(`+${e.n}`, x, y - 30, '#8df09a', 14, 850, 20);
+    pop(e.uid, `+${e.n}`, 'heal', x, y - 24);
   },
   shield(e) {
     const [u, by] = [friend(e.uid), friend(e.by)];
@@ -627,9 +643,9 @@ const ON = {
   },
   ouch(e) {
     const u = friend(e.uid);
-    lookAt(e.uid).hit = now;
+    struck(e.uid);
     const [x, y] = midF(u);
-    text(`-${e.n}`, x + rnd(-6, 6), y - 24, '#ff8a94', 12, 650, 16);
+    pop(e.uid, `-${e.n}`, 'ouch', x, y - 18);
   },
   bite(e) { lookAt(e.uid).bite = now; },
   eat(e) {
@@ -666,12 +682,14 @@ const ON = {
   },
   kill(e) {
     const o = enemy(e.uid);
-    lookAt(e.uid).gone = now;
+    const wait = o.boss || lookAt(e.uid).eaten ? 0 : 240; // 先把最後一下的動作做完（遠攻要等飛到）
+    lookAt(e.uid).gone = now + wait;
     const [x, y] = midE(o);
     if (!o.boss) {
-      add(260, k => bits(x, y, 34, 8, k, '#b58cf0', 7));
+      poof(x, y, wait);
       return play('pop', {}, 90);
     }
+    for (const [dx, dy, w] of [[0, 0, 0], [-34, -22, 110], [36, 14, 200], [4, -40, 300]]) poof(x + dx, y + dy, w);
     flare('255, 255, 240', 0.8, 800);
     shake(600, 5);
     play('die', { rate: 0.8 });
@@ -769,13 +787,14 @@ const faces = new Map();
 function face(id) {
   if (!faces.has(id)) {
     const c = document.createElement('canvas');
-    const { top, wide } = isBoss(id) ? foeBox(id) : { top: 50, wide: 56 }; // Boss 畫整隻
+    const box = !hero(id) && mobBox(id);
+    const { top, wide } = isBoss(id) ? box : { top: 50, wide: 56 }; // Boss 畫整隻
     c.width = wide;
     c.height = top;
     const x = c.getContext('2d');
-    if (isBoss(id)) drawFoe(x, { id, state: 'dark', x: wide / 2, y: top - 1 });
+    if (isBoss(id)) drawMob(x, { id, x: wide / 2 - box.mid, y: top });
     else if (hero(id)) drawHero(x, { id, x: 28, y: 84 });
-    else drawFoe(x, { id, state: 'calm', x: 28, y: foeBox(id).top > 50 ? foeBox(id).top : 49 });
+    else drawMob(x, { id, state: 'calm', x: 28 - box.mid, y: Math.max(49, box.top) });
     faces.set(id, c.toDataURL());
   }
   const i = el('img');
@@ -1277,7 +1296,7 @@ function skip() {
   if (!fight || fight.ended) return;
   fight.log = false;
   while (!fight.ended) step(fight);
-  fight.events.length = queue.length = fx.length = texts.length = 0;
+  fight.events.length = queue.length = fx.length = texts.length = nums.length = 0;
   banner = null;
   for (const o of fight.foes) lookAt(o.uid).gone = -1e9;
   for (const u of fight.friends) if (u.down) lookAt(u.uid).down = -1e9;
@@ -1389,7 +1408,7 @@ function next() {
   sheet.hidden = true;
   fight = null;
   busy = false;
-  fx.length = texts.length = 0;
+  fx.length = texts.length = nums.length = 0;
   banner = null;
   looks = new Map();
   nextWave(run);
@@ -1571,6 +1590,7 @@ function draw() {
     f.draw(k);
     ctx.restore();
   }
+  drawNums();
   const j = !calm && now < shakeUntil ? shakeSize * view.z : 0;
   out.drawImage(low, Math.round(rnd(-j, j)), Math.round(rnd(-j, j)), canvas.width, canvas.height);
   for (const f of later) f();
@@ -1640,9 +1660,16 @@ requestAnimationFrame(frame);
 // 趁看說明的時候先把圖產生好，玩的時候才不會頓
 const jobs = (function* () {
   for (const m of MAPS) yield board(m.id);
-  yield* warm(CHAR_IDS, MONSTER_IDS, [{}, { size: 0.75 }, { size: 1.25 }]);
+  for (let i = 0; i < 16; i++) yield fog(i);
+  for (let i = 0; i < 4; i++) yield smoke(i);
+  for (const r of [15, 24]) for (let i = 0; i < 3; i++) yield burst(i, r);
+  yield* warm(CHAR_IDS, [], []);
+  yield* warmMobs([{}, { size: 0.75 }, { size: 1.25 }, { size: 1.25, king: true }]);
 })();
 const warming = setInterval(() => {
   const until = performance.now() + 10;
-  while (performance.now() < until) if (jobs.next().done) return clearInterval(warming);
+  while (performance.now() < until) if (jobs.next().done) {
+    if (debug) trial.warm = true;
+    return clearInterval(warming);
+  }
 }, 24);
