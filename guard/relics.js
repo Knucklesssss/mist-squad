@@ -12,6 +12,7 @@ export const ART = {
   doorstep: '..............|..............|..............|..gggggggggg..|..gyyyyyyyyg..|..gyrryyrryg..|.ggrrrrrrrrgg.|.gyrrrrrrrryg.|.gyyrrrrrryyg.|.gyyyrrrryyyg.|.gyyyyrryyyyg.|.gggggggggggg.|.t.t.t.t.t.tt.|..............',
   clock: '..rr......rr..|.rrrr....rrrr.|.rrr.rrrr.rrr.|..r.rwwwwr.r..|...rwwwkwwr...|..rwwwwkwwwr..|..rwwwwkwwwr..|..rwwwwkkkwr..|..rwwwwwwwwr..|...rwwwwwwr...|....rwwwwr....|...rrrrrrrr...|..rr......rr..|..............',
   crown: '..............|..............|y.....yy.....y|yy....yy....yy|yyy..yyyy..yyy|yyyyyyyyyyyyyy|ywyyyyyyyyyyyo|ywyyrryyyybbyo|ywyyrryyyybbyo|yyyyyyyyyyyyyo|yooooooooooooo|yoyoyoyoyoyoyo|..............|..............',
+  fire: '......o.......|.....oo....o..|.....ooo...o..|..o..oyo..oo..|..oo.oyyo.oo..|..oyooyyoooo..|.ooyyyyyyyoo..|.oyyyyyyyyyoo.|.oyyywwyyyyyo.|.oyywwwwyyyyo.|.oyywwwwwyyoo.|..oyywwwwyyo..|...ooyyyyoo...|..............', // 不是寶物：灼燒
   piggy: '......yy......|......yy......|..............|...p......p...|..pppppppppp..|.ppppppkkpppp.|.ppkpppppppppp|ppppppppppppp.|rkrppppppppppp|rrrpppppppppp.|.pppppppppppp.|..pppppppppp..|..ppp....ppp..|..ppp....ppp..',
 };
 const made = new Map();

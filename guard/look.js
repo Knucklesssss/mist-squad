@@ -257,6 +257,7 @@ const INKS = { // 上、中、下三階、外框
   hard: ['#f4f1f8', '#cbc4d8', '#9a91ae', '#41384f'], wet: ['#ffffff', '#a8e8ff', '#4fb0f2', '#1b3a78'],
   thorn: ['#fbffd8', '#c8ec7c', '#7cbc4a', '#2c5030'], zap: ['#ffffff', '#fff27a', '#ffc42e', '#3a3a9a'],
   heal: ['#f0ffe4', '#a4f09a', '#4cc87c', '#1c5648'], ouch: ['#ffe4e0', '#ff9a98', '#ec5470', '#5a1238'],
+  burn: ['#ffe9a8', '#ff9f3c', '#f0642c', '#5a1c14'], blaze: ['#fff0fa', '#ff9ad6', '#ec4fa8', '#5a1246'], // 灼燒、疊滿的灼燒
 };
 const nums = new Map();
 // big：外面多一圈亮邊
