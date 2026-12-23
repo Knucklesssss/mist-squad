@@ -1,7 +1,7 @@
 // 主頁和暫停選單打開的頁面：圖鑑和名單、招募、戰績、怎麼玩。只管畫面；規則在 camp.js，疊畫面和畫圖的工具由 main.js 給
-import { BOSSES, ELITES, FIVE, FOES, GIFTED, IDS, KIN, KINDS, MISTS, NEW, PACTS, REGIONS, RELICS, T, UNITS, foeName, needOf, rarityOf, typeOf, ultOf } from './sim.js?v=22061f2c';
-import * as home from './camp.js?v=22061f2c';
-import { setup } from './board.js?v=22061f2c';
+import { BOSSES, ELITES, FIVE, FOES, GIFTED, IDS, KIN, KINDS, MISTS, NEW, PACTS, REGIONS, RELICS, T, UNITS, foeName, needOf, rarityOf, typeOf, ultOf } from './sim.js?v=6e5cd21d';
+import * as home from './camp.js?v=6e5cd21d';
+import { setup } from './board.js?v=6e5cd21d';
 
 const SIZE = T.pool.reduce((n, x) => n + x, 0); // 一輪帶幾個夥伴
 
@@ -327,7 +327,7 @@ export function makePages(k) {
     k.lay(() => {
       const box = el('div', 'how');
       for (const [name, t] of [
-        ['買夥伴', `每一波 ${T.gold} 金幣，一個 ${T.price} 金幣，先放待機區。三個一樣的合成高一星，再送你一個。不要的賣掉拿回 1 金幣`],
+        ['買夥伴', `每一波 ${T.gold} 金幣，一個 ${T.price} 金幣，先放待機區。三個一樣的合成高一星，再送你一個。不要的賣掉拿回 1 金幣。想留的牌按右鍵，換一批也不會不見`],
         ['擺位置', '先看得到怪從哪條路來。擋路的放路上，遠攻的放高台。滑鼠指到誰，就看得到他的說明'],
         ['看他們守', `打架是自動的，沒有運氣。漏掉一隻扣 1 顆心，菁英怪扣 ${T.elite.leak} 顆，Boss 扣 ${T.bossLeak} 顆`],
         ['升級營地', '開放更多夥伴。早點升要花金幣，等久一點就免費。不升也可以，比較好湊三個一樣的'],
@@ -341,7 +341,7 @@ export function makePages(k) {
         d.append(el('b', '', name), document.createTextNode(t));
         box.append(d);
       }
-      page(head('怎麼玩', `撐過 ${T.waves} 波就通關，還可以繼續守。快速鍵：1～5 買牌，R 換一批，E 升營地，Esc 暫停`), box);
+      page(head('怎麼玩', `撐過 ${T.waves} 波就通關，還可以繼續守。快速鍵：1～5 買牌，右鍵留牌，R 換一批，E 升營地，Esc 暫停`), box);
     });
   }
   return { head, page, book, recruit, records, how };

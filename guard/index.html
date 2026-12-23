@@ -209,6 +209,7 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 .same .cost, .up .cost { z-index: 1; color: #2a1a08; }
 .lock { position: absolute; right: 7px; bottom: 7px; padding: 0 7px; border-radius: 8px; background: rgba(20, 12, 36, .75); font-size: 12px; font-weight: 800; }
 .lock.on { background: #7fc4ff; color: #10283c; }
+@media (hover: hover) { .card:not(.same):not(.up) ~ .lock:not(.on)::before { content: '右鍵'; } } /* 有「有 1 個」「升 ★★」的牌放不下 */
 .gone { flex: 1 1 0; max-width: 214px; border-radius: 13px; border: 2px dashed #4b3a72; }
 #sell { position: absolute; left: 0; right: 0; bottom: 0; top: 80px; display: grid; place-items: center; background: rgba(130, 26, 52, .95); border-radius: 13px; font-size: 26px; font-weight: 900; }
 #hint { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); padding: 5px 18px; border-radius: 12px; background: #fff6dc; color: #3b2233; font-weight: 800; font-size: 17px; white-space: nowrap; pointer-events: none; z-index: 3; }
@@ -551,6 +552,6 @@ section.wide { padding: 10px 16px 12px; }
     <div id="toasts" role="status"></div>
   </div>
 </div>
-<script type="module" src="main.js?v=22061f2c"></script>
+<script type="module" src="main.js?v=6e5cd21d"></script>
 </body>
 </html>

@@ -1,23 +1,23 @@
 // 守路試玩版的畫面、操作和聲音。規則在 sim.js，主頁的其他頁面在 pages.js，停靠站在 stops.js。圖和共用程式借用 ../squad/js/，刪掉 squad 之前要先搬過來。存檔有三份：營地（camp.js）、打到一半的一輪（save.js）、設定；不碰正式版的存檔。
-import { AIMS, BOSSES, COLS, DT, ELITES, FIVE, FOES, KINDS, LASTING, MAPS, MISTS, ITEMS, NEW, PACTS, REGIONS, RELICS, ROWS, RULES, SOAKS, STOPS, T, TIMED, UNITS, WHEN, betterPlan, blockOf, bonuses, buy, canFight, canTake, cellAt, createFight, createRun, cutOf, fieldMax, finish, foeName, foeNow, fuse, goOn, isPath, isTwin, keep, levelCost, levelDue, levelUp, lvOf, mapAt, move, needOf, nextWave, onBench, onField, optOf, plan, palHere, peekRoll, posOf, powerOf, prepare, priceOf, rangeOf, reach, relicText, reroll, rise, rollCost, seenTo, sell, sellPrice, shine, spotAt, step, takeGift, takeRelic, tierOf, topUnit, twinOf, ultOf, mistDue, lastOf, canStand, rarityOf, typeOf, xy } from './sim.js?v=22061f2c';
-import { relicIcon } from './relics.js?v=22061f2c';
-import * as home from './camp.js?v=22061f2c';
-import { dice, pack, unpack } from './save.js?v=22061f2c';
-import { modeName, record } from './board.js?v=22061f2c';
-import { makePages } from './pages.js?v=22061f2c';
-import { makeCamp } from './camppage.js?v=22061f2c';
-import { makeBoard } from './challenge.js?v=22061f2c';
-import { makeStops } from './stops.js?v=22061f2c';
-import { makeUlts } from './ults.js?v=22061f2c';
-import { TALES } from './tales.js?v=22061f2c';
-import { peek, sleep, song, sound, turn, unlock } from './sound.js?v=22061f2c';
+import { AIMS, BOSSES, COLS, DT, ELITES, FIVE, FOES, KINDS, LASTING, MAPS, MISTS, ITEMS, NEW, PACTS, REGIONS, RELICS, ROWS, RULES, SOAKS, STOPS, T, TIMED, UNITS, WHEN, betterPlan, blockOf, bonuses, buy, canFight, canTake, cellAt, createFight, createRun, cutOf, fieldMax, finish, foeName, foeNow, fuse, goOn, isPath, isTwin, keep, levelCost, levelDue, levelUp, lvOf, mapAt, move, needOf, nextWave, onBench, onField, optOf, plan, palHere, peekRoll, posOf, powerOf, prepare, priceOf, rangeOf, reach, relicText, reroll, rise, rollCost, seenTo, sell, sellPrice, shine, spotAt, step, takeGift, takeRelic, tierOf, topUnit, twinOf, ultOf, mistDue, lastOf, canStand, rarityOf, typeOf, xy } from './sim.js?v=6e5cd21d';
+import { relicIcon } from './relics.js?v=6e5cd21d';
+import * as home from './camp.js?v=6e5cd21d';
+import { dice, pack, unpack } from './save.js?v=6e5cd21d';
+import { modeName, record } from './board.js?v=6e5cd21d';
+import { makePages } from './pages.js?v=6e5cd21d';
+import { makeCamp } from './camppage.js?v=6e5cd21d';
+import { makeBoard } from './challenge.js?v=6e5cd21d';
+import { makeStops } from './stops.js?v=6e5cd21d';
+import { makeUlts } from './ults.js?v=6e5cd21d';
+import { TALES } from './tales.js?v=6e5cd21d';
+import { peek, sleep, song, sound, turn, unlock } from './sound.js?v=6e5cd21d';
 import { CHAR_IDS, isBoss } from '../squad/js/art/index.js';
 import { drawHero, warm } from '../squad/js/render/figure.js';
 import { button, el, put } from '../squad/js/ui/dom.js';
-import { blit, burst, fog, number, smoke, terrain } from './look.js?v=22061f2c';
-import { blaze, fireLine, flame } from './fire.js?v=22061f2c';
-import { SQUASH, bee, drawMob, mobBox, soul, warmMobs } from './mobs.js?v=22061f2c';
-import './pals.js?v=22061f2c';
+import { blit, burst, fog, number, smoke, terrain } from './look.js?v=6e5cd21d';
+import { blaze, fireLine, flame } from './fire.js?v=6e5cd21d';
+import { SQUASH, bee, drawMob, mobBox, soul, warmMobs } from './mobs.js?v=6e5cd21d';
+import './pals.js?v=6e5cd21d';
 
 const $ = id => document.getElementById(id);
 const canvas = $('canvas');
@@ -1309,11 +1309,8 @@ function render() {
     cost.append(el('span', '', ' 金幣')); // 畫面窄的時候只留數字
     c.append(cost);
     c.setAttribute('aria-label', `買${UNITS[o.id].name}，${price} 金幣。${told}${UNITS[o.id].text(1)}`);
-    const lock = button(`lock${o.kept ? ' on' : ''}`, o.kept ? '已留著' : '留著', () => {
-      keep(run, i);
-      render();
-    });
-    lock.title = '換一批和下一波都會留著';
+    const lock = button(`lock${o.kept ? ' on' : ''}`, o.kept ? '已留著' : '留著', () => hold(i));
+    lock.title = '換一批和下一波都會留著。對牌按右鍵也可以';
     slot.append(lock);
     return slot;
   }));
@@ -1322,6 +1319,11 @@ function render() {
   renderLanes();
   hint();
   if (run.phase === 'shop' && !fight && !busy) store();
+}
+function hold(i) { // 留著這張牌，再按一次取消
+  keep(run, i);
+  play('click');
+  render();
 }
 // 一張牌，加上「有 1 個」「升 ★★」「上場就湊成盟約」的提示
 function marked(id, poor, onClick) {
@@ -1781,9 +1783,9 @@ const seatUnder = e => {
 };
 ui.addEventListener('pointerdown', e => {
   unlock();
-  if (e.target.closest('.go, .lock, .tool, .plainbtn, #speed button')) play('click');
+  if (e.target.closest('.go, .tool, .plainbtn, #speed button')) play('click');
   if (fight && e.target.closest('[data-relic], [data-core], [data-perk], [data-mist], [data-rule], [data-chip], #trick')) return showTip(e.target);
-  if (!canShop() || e.button) return;
+  if (!canShop() || e.button || e.ctrlKey) return; // Mac 的 Ctrl＋點一下就是右鍵
   const o = e.target.closest('[data-offer]');
   const own = e.target.closest('[data-uid]');
   if (o) drag = { offer: Number(o.dataset.offer), id: run.offers[o.dataset.offer].id };
@@ -1843,6 +1845,12 @@ addEventListener('pointerup', e => {
   else if (target?.closest('#shop')) d.uid && target.closest('#mid') ? doSell(d.uid) : render();
   else if (cell !== null) d.uid ? doMove(d.uid, { cell }) : doBuy(d.offer, cell);
   else render();
+});
+addEventListener('contextmenu', e => { // 不跳瀏覽器的選單；對商店的牌按右鍵＝留著
+  if (e.target.closest('input:not([type=range])')) return; // 貼約戰代碼要用選單
+  e.preventDefault();
+  const c = e.target.closest('.slot')?.querySelector('[data-offer]');
+  if (c && !drag && canShop()) hold(Number(c.dataset.offer));
 });
 addEventListener('pointercancel', () => {
   drag?.ghost?.remove();
