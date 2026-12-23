@@ -8,6 +8,7 @@ import * as nemora from './nemora.js';
 import * as serusha from './serusha.js';
 import * as bythos from './bythos.js';
 import * as shamayim from './shamayim.js';
+import * as tartaro from './tartaro.js';
 
 const G = { f: '#ffd561', d: '#d99a3c', l: '#fff5bc', line: '#7a4a24' };
 
@@ -142,6 +143,6 @@ const ovis = {
   },
 };
 
-const PALS = { fennec, ovis, ...nemora, ...serusha, ...bythos, ...shamayim };
+const PALS = { fennec, ovis, ...nemora, ...serusha, ...bythos, ...shamayim, ...tartaro };
 Object.assign(WHO, PALS);
 CHAR_IDS.push(...Object.keys(PALS));

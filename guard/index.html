@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>驅霧小隊・守路試玩版</title>
-<meta name="description" content="買夥伴、升星、擺位置，擋住沿路走來的怪物。四張地圖各有機關，打贏 Boss 選一個寶物，撐過 10 波就通關，還能一直守下去。賺到的霧晶可以換天賦、新寶物，還能招募新夥伴。">
+<meta name="description" content="買夥伴、升星、擺位置，擋住沿路走來的怪物。每張地圖各有機關，打贏 Boss 選一個寶物，撐過 10 波就通關，還能一直守下去。賺到的霧晶可以換天賦、新寶物，還能招募新夥伴，或跟朋友打同一局比誰守得久。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://knucklesssss.github.io/mist-squad/guard/">
 <meta property="og:title" content="驅霧小隊・守路試玩版">
-<meta property="og:description" content="買夥伴、升星、擺位置，擋住沿路走來的怪物。四張地圖各有機關，打贏 Boss 選一個寶物，撐過 10 波就通關，還能一直守下去。賺到的霧晶可以換天賦、新寶物，還能招募新夥伴。建議用電腦玩。">
+<meta property="og:description" content="買夥伴、升星、擺位置，擋住沿路走來的怪物。每張地圖各有機關，打贏 Boss 選一個寶物，撐過 10 波就通關，還能一直守下去。賺到的霧晶可以換天賦、新寶物，還能招募新夥伴，或跟朋友打同一局比誰守得久。建議用電腦玩。">
 <link rel="icon" href="data:,">
 <style>
 * { box-sizing: border-box; }
@@ -69,6 +69,8 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 #tip.wide .stats > div { display: flex; flex-wrap: wrap; align-items: baseline; }
 #tip.wide .tags { display: inline-flex; margin: 0; }
 #tip.high { bottom: 118px; }
+#tip.cols { width: 720px; columns: 2; column-gap: 16px; }
+#tip.cols > * { break-inside: avoid; }
 #tip strong { font-size: 18px; margin-right: 8px; }
 #tip p { margin: 3px 0 0; }
 #tip small { color: #8a6a78; display: block; margin-top: 3px; line-height: 1.35; }
@@ -200,6 +202,7 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 .card .where { display: inline-block; font-size: 12px; font-weight: 800; border-radius: 7px; padding: 0 6px; white-space: nowrap; }
 .card .nums2 { font-size: 13px; font-weight: 800; white-space: nowrap; color: #ffd9b0; }
 .card p { grid-column: 1 / -1; margin: 3px 0 0; }
+.card p.long { font-size: 12.5px; line-height: 1.22; margin-top: 2px; }
 .cost { position: absolute; left: 9px; bottom: 4px; color: #ffd34d; font-weight: 800; font-size: 13px; }
 .flag { position: absolute; left: 0; right: 0; bottom: 0; padding-right: 2px; text-align: center; white-space: nowrap; border-radius: 0 0 9px 9px; background: #7fe0a0; color: #123524; font-weight: 900; font-size: 16px; line-height: 27px; }
 .up .flag { background: linear-gradient(#ffe88a, #ffc23c); color: #7a1c10; }
@@ -260,7 +263,7 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 .scouted { display: grid; gap: 3px; width: 1160px; padding: 9px 16px; }
 .scouted div { display: flex; gap: 12px; align-items: center; }
 .scouted > div > b { width: 72px; color: #9fe0ff; }
-#sheet .row .card { width: 214px; height: 158px; flex: none; }
+#sheet .row .card { width: 220px; height: 172px; flex: none; }
 #sheet .go { padding: 11px 40px; font-size: 22px; border-radius: 14px; font-weight: 900; }
 #sheet .row .loot { width: 250px; height: 236px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 16px; border: 3px solid #ffd34d; text-align: center; font-size: 16px; }
 .card.loot img { width: 80px; height: 80px; }
@@ -391,8 +394,114 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 .sum b { width: 76px; color: #ffd34d; }
 .sum img { width: 32px; height: 32px; }
 .fact { padding: 1px 10px; border-radius: 8px; background: #37285a; font-weight: 700; }
-#sheet .row .slot { flex: none; width: 214px; }
+#sheet .row .slot { flex: none; width: 220px; }
+#sheet .card:not(.loot) p { font-size: 16px; line-height: 1.35; margin-top: 6px; }
+#sheet .card:not(.loot) p.long { font-size: 14.5px; line-height: 1.32; }
 #sheet .row .slot .card { width: 100%; }
+/* 第 5 版：五星、霧象、地獄烈焰、天賦配置、外觀、挑戰板、檔案 */
+input { user-select: text; -webkit-user-select: text; font: inherit; }
+#lasting { position: absolute; left: 0; right: 0; bottom: 566px; display: flex; gap: 6px; justify-content: center; pointer-events: none; }
+#lasting div { padding: 2px 12px; font-weight: 700; box-shadow: inset 0 0 0 2px #cfe0ff; }
+#lasting b { color: #cfe0ff; margin-right: 7px; }
+.perk.note { max-width: 330px; }
+.perk.note span { overflow: hidden; text-overflow: ellipsis; }
+.perk.hot { background: linear-gradient(90deg, #8a1c44, #c8503a); }
+#track i.crowned { background: linear-gradient(90deg, #b0761a, #8a3a9a); }
+#track i.crowned.done { background: #ffd34d; }
+.soon { display: flex; justify-content: center; margin-top: 3px; }
+.soon img { width: 25px; height: 22px; object-fit: cover; object-position: 50% 0; }
+.cost.less { color: #8df0a8; } .cost.more { color: #ff9a94; }
+.card, .seat.full { outline: 3px solid var(--frame, transparent); outline-offset: -6px; }
+.card:focus-visible, .seat:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
+.seat.five { background: linear-gradient(135deg, #d8469a, #e8a03a 33%, #4fb878 66%, #4f86d8); border-color: #fff; }
+.seat.five span { font-size: 11px; letter-spacing: -1px; color: #fff; }
+.both { background: #8a4fc0; color: #fff; }
+#tip .five { background: linear-gradient(90deg, #fff, #ffe9b8, #e0f4ff); }
+.ways { display: grid; gap: 4px; margin-top: 5px; }
+#tip .ways button { margin: 0; padding: 5px 10px; text-align: left; background: #8a3a9a; font-size: 13px; line-height: 1.35; }
+#tip .ways button:disabled { background: #c9b6c4; cursor: default; }
+#tip .ways b { margin-right: 8px; font-size: 14.5px; }
+#tip .ways span { font-weight: 400; }
+.rare { font: 800 12px/1.6 system-ui; padding: 0 8px; border-radius: 7px; background: #4b5a8a; color: #fff; justify-self: start; display: inline-block; }
+.rare.r1 { background: #7a4fc0; } .rare.r2 { background: #c98a12; }
+#sheet .bad { color: #ffb3c0; }
+.card.loot .bad, .card.loot .got-it { flex: 0 1 auto; }
+.wide { width: 1160px; }
+.wide h2 { display: inline; margin: 0 12px 0 0; font-size: 23px; color: #ffd34d; }
+section.wide { padding: 10px 16px 12px; }
+.wide > small { color: #cbbce6; font-size: 14px; } .wide > small.got-it { color: #a8f0c0; }
+.wide .tree { grid-template-columns: repeat(var(--n), 1fr); gap: 9px; }
+.past-book > section { max-height: 556px; overflow-y: auto; }
+.past-book > section, .list, .info, .pals.small { scrollbar-width: thin; scrollbar-color: #7a5fc0 transparent; }
+.wide .row-top { margin: 5px 0 3px; min-height: 28px; }
+.wide .row-top small { font-size: 14px; color: #cbbce6; }
+.wide .talent { min-height: 132px; padding: 6px 9px; }
+.wide .talent b { font-size: 16px; }
+#sheet .wide .talent p { font-size: 13px; line-height: 1.32; }
+.wide .talent .price, .wide .talent .have-it { justify-self: stretch; }
+.plans { display: flex; gap: 9px; align-items: center; margin-top: 9px; }
+.plans > small { width: 170px; color: #cbbce6; font-size: 13px; line-height: 1.3; }
+.planbox { flex: 1; display: grid; grid-template-columns: auto 1fr auto auto; gap: 0 8px; align-items: center; padding: 5px 10px; border-radius: 11px; background: #37285a; border: 2px solid #4b3a72; font-size: 12.5px; line-height: 1.3; }
+.planbox.on { border-color: #ffd34d; }
+.planbox .price, .planbox .undo, .planbox .have-it { grid-column: auto; padding: 4px 9px; font-size: 12.5px; }
+.wide .goods { grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+.wide .goods .good { min-height: 138px; padding: 7px 9px; gap: 3px 9px; }
+.wide .good b { font-size: 16px; margin-right: 6px; }
+#sheet .wide .good p { font-size: 13px; line-height: 1.32; }
+.wide .good .price, .wide .good .have-it { align-self: end; padding: 4px 6px; font-size: 13px; }
+.have-it.off { color: #a99ac4; }
+.kinds { margin: 9px 0 4px; flex-wrap: wrap; } .kinds button { padding: 5px 14px; }
+.looks { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 8px; }
+.looks .good { display: grid; grid-template-columns: 1fr; justify-items: center; text-align: center; min-height: 0; padding: 9px; }
+.looks canvas { width: 225px; height: 156px; border-radius: 10px; background: #241a40; image-rendering: pixelated; }
+.looks .nick { display: grid; place-content: center; width: 100%; height: 74px; border-radius: 10px; background: #241a40; font-size: 21px; font-weight: 900; color: #fff6dc; }
+.looks .price, .looks .have-it { justify-self: stretch; }
+.homegrid .wide { grid-column: 1 / -1; width: auto; background: linear-gradient(90deg, #7a3a6a, #4b3a72); }
+.book.half { grid-template-columns: 1fr 1fr; } .book.one { display: block; }
+.book .go { margin-top: 9px; }
+.book .go:disabled { background: #4b3a72; color: #b9aad4; cursor: default; }
+.tasks { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-top: 9px; }
+.task { display: flex; gap: 12px; align-items: center; margin-top: 8px; padding: 9px 12px; border-radius: 13px; background: #37285a; text-align: left; }
+.tasks .task { margin: 0; }
+.task.done { background: #2d4a50; }
+.task > img { width: 48px; height: 48px; flex: none; object-fit: contain; }
+.task > div { flex: 1; min-width: 0; }
+.task b { font-size: 17px; }
+#sheet .task p { font-size: 14px; }
+.task u { display: block; height: 7px; margin-top: 6px; border-radius: 4px; background: linear-gradient(90deg, #ffd34d calc(var(--k) * 100%), #4b3a72 0); }
+.task .price { flex: none; padding: 9px 16px; } .task .have-it { flex: none; }
+.rules { display: flex; flex-wrap: wrap; gap: 5px; margin: 5px 0; font-size: 13px; }
+.rules .fact { background: #6a2c50; }
+.faces { display: flex; flex-wrap: wrap; gap: 2px; margin: 4px 0; }
+.faces img { width: 44px; height: 39px; object-fit: cover; object-position: 50% 0; }
+.picker { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 9px; }
+.half .picker { grid-template-columns: 1fr 1fr 1fr; }
+.picker button { padding: 7px 10px; border-radius: 11px; border: 3px solid #4b3a72; background: #2c2048; text-align: left; font-size: 13.5px; line-height: 1.35; }
+.picker button.on { border-color: #ff7ab8; background: #6a2c50; }
+.picker b { display: block; font-size: 16px; } .picker em { display: block; font: 800 13px/1.5 system-ui; color: #ffd34d; }
+.code { width: 100%; margin: 9px 0; padding: 9px 12px; border-radius: 10px; border: 2px solid #7a5fc0; background: #1a1030; color: #fff; font: 14px/1.4 ui-monospace, Consolas, monospace; }
+.coderow { display: flex; gap: 8px; align-items: center; } .coderow .code { flex: 1; min-width: 0; } .coderow .price { flex: none; }
+.duel { width: 600px; padding: 11px 16px; text-align: left; }
+.duel h2 { margin: 0; font-size: 26px; color: #ffd34d; }
+.duel small { color: #cbbce6; font-size: 13.5px; }
+.trackline { display: flex; gap: 10px; align-items: center; margin: 5px 0; }
+.trackline > b { width: 42px; } .trackline span { display: flex; flex-wrap: wrap; gap: 3px; flex: 1; }
+.trackline i { width: 24px; font: 900 13px/22px system-ui; text-align: center; border-radius: 6px; background: #3f9a68; }
+.trackline i.half { background: #b0861a; } .trackline i.low { background: #b8522a; } .trackline i.out { background: #4b3a72; }
+.two .sum { min-width: 0; width: 520px; }
+.pals.small { gap: 5px; max-height: 470px; overflow-y: auto; margin-top: 7px; }
+.pals.small .pal { width: 70px; font-size: 12px; } .pals.small .pal img { width: 54px; height: 48px; }
+.info { max-height: 620px; overflow-y: auto; }
+.info canvas { image-rendering: pixelated; border-radius: 12px; background: #37285a; }
+.info canvas.golden { background: radial-gradient(circle, #fff0b0, #d8961c 70%); }
+.info canvas.rainbow { background: linear-gradient(135deg, #ff8ac0, #ffd34d 35%, #7fe0a0 65%, #7fb8ff); }
+.tabs.small { margin: 8px 0 4px; } .tabs.small button { padding: 4px 16px; font-size: 14px; }
+.pactline { margin-top: 6px !important; font-size: 13.5px !important; } .pactline .tag { margin-right: 7px; font-size: 12px; } .pactline small { display: block; font-size: 12.5px; }
+.pactlist { text-align: left; }
+#sheet .fine { font-size: 14px; color: #cbbce6; } #sheet .locked { color: #a99ac4; font-size: 14px; }
+.info .rare { margin: 0 0 5px; }
+.list { max-height: 625px; overflow-y: auto; }
+.how { grid-template-columns: repeat(3, 370px); }
 @media (orientation: portrait) and (max-width: 700px) { #turn { display: grid; place-content: center; position: fixed; inset: 0; z-index: 20; background: #1c1230; text-align: center; font-size: 20px; font-weight: 800; } }
 @media (max-aspect-ratio: 8/5) { .cost span { display: none; } .flag { font-size: 13px; padding-right: 24px; } }
 @media (prefers-reduced-motion: reduce) { #shop { transition: none; } .slot.up::before, .sheen::before, .spark, .stage canvas { animation: none; } .sheen { display: none; } }
@@ -430,6 +539,7 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
       <div class="side"><div id="cap"></div><button id="fight" class="big go" type="button">開打</button></div>
     </div>
     <div id="battle" hidden>
+      <div id="lasting"></div>
       <div id="crew"></div>
       <div id="speed"><button id="fast" class="dark" type="button">速度 ×1</button><button id="skip" class="dark" type="button">跳過</button></div>
     </div>

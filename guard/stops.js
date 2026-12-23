@@ -1,5 +1,5 @@
 // 停靠站的畫面：打完選下一站、鍛造／盟約／補給站裡做的事、開局立約。只管畫面，規則在 sim.js，工具由 main.js 給
-import { FOES, ITEMS, PACTS, STOPS, T, UNITS, bonuses, boost, borrow, buyItem, copy, foeName, forge, heal, lookAhead, lvOf, melt, needOf, onField, optOf, seenTo, vow } from './sim.js';
+import { AIMS, FOES, ITEMS, MISTS, PACTS, REGIONS, RELICS, RULES, STOPS, T, UNITS, answer, bonuses, boost, borrow, buyItem, copy, foeName, forge, heal, heartMax, lookAhead, mapAt, lvOf, melt, needOf, onField, optOf, seenTo, vow } from './sim.js';
 
 const starsOf = n => '★'.repeat(n);
 export function makeStops(k) {
@@ -25,8 +25,8 @@ export function makeStops(k) {
   // 打完一波：下一站去哪 ----------------------------------------------------
   function note(id) { // 現在去這一站，有什麼好做
     const run = k.run;
-    if (id === 'recruit') return `下一波有 ${run.gold + T.gold} 金幣`;
-    if (id === 'supply') return `現在 ${run.hearts} 顆心`;
+    if (id === 'recruit') return `下一波有 ${run.gold + T.gold + run.rules.reduce((n, r) => n + (RULES[r].gold ?? 0), 0)} 金幣`;
+    if (id === 'supply') return `現在 ${run.hearts} 顆心${run.talents.includes('ticket') ? '・第一樣免費' : ''}`;
     if (id === 'forge') return `到了就有 ${run.ore + T.forge.gift} 素材`;
     const can = Object.entries(bonuses(run.units, optOf(run))).filter(([, p]) => p.level && !p.up).map(([x]) => PACTS[x].name);
     return can.length ? `可以加強：${can.slice(0, 3).join('、')}` : '還沒有湊成的盟約';
@@ -97,7 +97,7 @@ export function makeStops(k) {
         play('click');
         visit();
       });
-      b.append(face(o.id), el('span', '', UNITS[o.id].name), el('em', '', `${o.shine ? '閃耀' : starsOf(o.star)}${o.forged ? '・強化過' : ''}`));
+      b.append(face(o.id), el('span', '', UNITS[o.id].name), el('em', '', `${o.five ? '五星' : o.shine ? '閃耀' : starsOf(o.star)}${o.forged ? '・強化過' : ''}`));
       return b;
     }));
     left.append(el('h2', '', '你的夥伴'), el('small', '', '點一個，右邊選要做什麼。前面的是在場上的'), pals);
@@ -143,10 +143,12 @@ export function makeStops(k) {
   function supplyPage(run) {
     const seen = seenTo(run);
     const grid = el('div', 'dark dealgrid');
+    const cost = n => (run.gratis ? '免費（補給券）' : `${n} 金幣`);
+    const poor = n => !run.gratis && run.gold < n;
     grid.append(
-      deal('friend', '補一顆心', `現在 ${run.hearts}／${T.hearts} 顆。這一站還能補 ${T.supply.heals - run.heals} 顆`, `${T.supply.heal} 金幣`, () => heal(run), run.hearts >= T.hearts || run.heals >= T.supply.heals || run.gold < T.supply.heal),
-      deal('scout', '偵查', `先看第 ${run.no + 1}～${run.no + T.supply.see} 波有什麼怪，好決定要找誰`, run.scout >= run.no + T.supply.see ? '看過了' : `${T.supply.scout} 金幣`, () => lookAhead(run), run.scout >= run.no + T.supply.see || run.gold < T.supply.scout),
-      ...Object.entries(ITEMS).map(([id, i]) => deal(id, i.name, `${i.text}。只有這一波有用`, run.items.includes(id) ? '帶著了' : `${i.cost} 金幣`, () => buyItem(run, id), run.items.includes(id) || run.gold < i.cost)),
+      deal('friend', '補一顆心', `現在 ${run.hearts}／${heartMax(run)} 顆。這一站還能補 ${T.supply.heals - run.heals} 顆`, cost(T.supply.heal), () => heal(run), run.hearts >= heartMax(run) || run.heals >= T.supply.heals || poor(T.supply.heal)),
+      deal('scout', '偵查', `先看第 ${run.no + 1}～${run.no + T.supply.see} 波有什麼怪，好決定要找誰`, run.scout >= run.no + T.supply.see ? '看過了' : cost(T.supply.scout), () => lookAhead(run), run.scout >= run.no + T.supply.see || poor(T.supply.scout)),
+      ...Object.entries(ITEMS).map(([id, i]) => deal(id, i.name, `${i.text}。只有這一波有用`, run.items.includes(id) ? '帶著了' : cost(i.cost), () => buyItem(run, id), run.items.includes(id) || poor(i.cost))),
     );
     const out = [grid];
     if (seen > run.no) {
@@ -182,6 +184,7 @@ export function makeStops(k) {
         if (!vow(run, id)) return;
         play('pullSR', { big: 1 });
         close();
+        k.ask();
       });
       const who = run.pool.filter(x => UNITS[x].pacts.includes(id) && UNITS[x].tier < 3).map(x => UNITS[x].name);
       b.append(relicIcon(id), el('div', 'n', PACTS[id].name), el('p', '', PACTS[id].text(PACTS[id].n[0])), el('small', '', who.length ? `先找${who.slice(0, 3).join('、')}` : '這一輪比較晚才遇得到'));
@@ -189,5 +192,38 @@ export function makeStops(k) {
     }));
     k.open(true, el('h1', '', '立約：選一種盟約'), el('p', '', '這一輪一直多算一種夥伴，所以場上只要 1 種就湊成'), row);
   }
-  return { foes, choose, ask, visit, askVow };
+  // 其他要選的事：點兵、行囊、客座（開局的天賦）、指點（第一個閃耀）、霧象（無限模式換地圖）
+  function askNext() {
+    const run = k.run;
+    const { kind, list, uid } = run.asks[0];
+    const u = run.units.find(o => o.uid === uid);
+    const far = (r, n) => run.pool.filter(x => UNITS[x].region === r && UNITS[x].tier <= n).map(x => UNITS[x].name);
+    const [title, sub] = {
+      troop: ['點兵：先選一個地區', '下一步從那個地區三選一，送你一個夥伴'], pack: ['行囊：帶什麼上路？', '二選一'], guest: ['客座：請誰來？', '這一輪的商店也會賣他，還沒招募到的也行'],
+      aim: [`指點：${u ? UNITS[u.id].name : '他'}的大招怎麼練？`, '選了就不能改，一直到這一輪結束'], mist: [`${mapAt(run.no).name}起霧了，挑一種霧象`, '每一種都有壞處和好處，管到離開這張地圖為止'],
+    }[kind];
+    const row = el('div', 'row');
+    const pick = id => {
+      const had = run.relics.length;
+      if (!answer(run, id)) return;
+      play('pullSR', { big: 1 });
+      close();
+      if (run.relics.length > had) k.say(`行囊：${RELICS[run.relics.at(-1)].name}`, k.relicText(run.relics.at(-1)), '#ffe27a', 2600);
+      k.ask();
+    };
+    const loot = (icon, name, text, small) => id => {
+      const b = button('card loot', undefined, () => pick(id));
+      b.append(relicIcon(icon), el('div', 'n', name), ...[text].flat().map(t => (typeof t === 'string' ? el('p', '', t) : t)), el('small', '', small));
+      return b;
+    };
+    row.append(...list.map(id => ({
+      troop: () => loot(id, REGIONS[id].name, PACTS[id].text(PACTS[id].n[0]), `前兩級有：${far(id, 2).join('、')}`)(id),
+      pack: () => (id === 'gold' ? loot('piggy', `${T.pack} 金幣`, '第一波就能多買一個夥伴', '現在就花得到')(id) : loot('pack', '一件隨機寶物', '從你的寶箱候選池裡抽一件，這一輪都有用', '打開才知道是什麼')(id)),
+      guest: () => k.card(id, () => pick(id)),
+      aim: () => loot('aim', AIMS[id].name, AIMS[id].text, '')(id),
+      mist: () => loot('mist', MISTS[id].name, [el('p', 'bad', `壞處：${MISTS[id].bad}`), el('p', 'got-it', `好處：${MISTS[id].good}`)], '')(id),
+    })[kind]()));
+    k.open(true, el('h1', '', title), el('p', '', sub), row);
+  }
+  return { foes, choose, ask, visit, askVow, askNext };
 }

@@ -249,3 +249,48 @@ export const melissa = {
   },
   moves: CAST,
 };
+
+// 圖瑞絲：壁壘守衛。一身石頭重甲、頭盔像城垛，左手塔盾右手大斧槍，站定了誰都推不動
+const STONE = { f: '#b4bcc4', d: '#8490a0', l: '#e8eef2', line: '#3a4454' };
+export const turris = {
+  C: { hair: '#d89c64', hairM: '#c0804c', hairD: '#985c38', hairDD: '#78442c', hairL: '#ffd8a4', hairLine: '#4c2818', eyeD: '#2c6c3c', eye: '#58b060', eyeL: '#d8f8b0', pupil: '#143820' },
+  rest: { armB: [55, 57], armF: [21, 60], aim: -80 },
+  eyes: LASH.calm,
+  glove: { L: STONE.line, s: STONE.f, d: STONE.d },
+  wrist: { fill: STONE.f, dark: STONE.d, line: STONE.line, r: [2, 2.2, 2.4], gap: [3, 3, 4] },
+  sleeve: { r: [3.6, 4.6], fill: STONE.f, dark: STONE.d, line: STONE.line, cuff: GOLD.f, trim: 1.8 },
+  leg: { sockAt: 0, sock: STONE.f, sockD: STONE.d, sockLine: STONE.line, band: GOLD.f, shoe: shoe(8, { fill: STONE.f, dark: STONE.d, light: STONE.l, sole: STONE.line, line: STONE.line }, (g, x, y) => dots(g, x - 1, y - 7, ['yy'], { y: GOLD.f })) },
+  back(g, cx, y0, { p, b }) { const w = p.hair, f = poly([cx - 8, y0], [cx + 8, y0], [cx + 15 - w, 79 + b], [cx + 6 - w, 82 + b], [cx - 6 - w, 82 + b], [cx - 16 - w * 1.4, 79 + b]); stamp(g, f, MOSS.d, MOSS.line, [[(x, y) => every(6)(x), '#3c7c40'], [(x, y) => y > 78 + b, GOLD.f]]); },
+  hairBack: back('bob'),
+  skirt(g, sx, y, sway, puff) { // 布裙外面一片片甲裙
+    skirt(MOSS, { bottom: 13, h: 15, n: 6, hem: '#c5ec86' })(g, sx, y, sway, puff);
+    for (const d of [-1, 0, 1]) { const x = sx + d * 7.4 + sway * 0.4, f = poly([x - 4 + d * 0.6, y], [x + 4 + d * 0.6, y], [x + 4.6 + d * 2, y + 8], [x + d * 2, y + 10.4], [x - 4.6 + d * 2, y + 8]); stamp(g, f, STONE.f, STONE.line, [[i => i > x + 1.6 + d, STONE.d], [(i, j) => !f(i - 1.2, j - 1), STONE.l], [(i, j) => !f(i, j + 1.6), GOLD.f]]); }
+  },
+  top(g, cx, y) { // 胸甲，中間一棵小樹的紋章
+    const f = poly([cx - 7.4, y], [cx + 7.4, y], [cx + 7.6, y + 8], [cx + 6, y + 13], [cx - 6, y + 13], [cx - 7.6, y + 8]); stamp(g, f, STONE.f, STONE.line, [[x => x > cx + 3.4, STONE.d], [(x, j) => x < cx - 4.4 && j < y + 9, STONE.l], [(x, j) => j > y + 11, WOOD.f]]);
+    patch(g, cx, y + 7, ['..g..', '.ggg.', 'ggGgg', '.gGg.', '..w..', '..w..'], { g: MOSS.f, G: MOSS.d, w: WOOD.d });
+  },
+  over(g, cx, y) { // 像石塔一樣的大肩甲
+    for (const d of [-1, 1]) { const x = cx + d * 11, f = any(oval(x, y + 5, 6.8, 5.4), box(x - 6, y - 2, x + 6, y + 4)); stamp(g, f, STONE.f, STONE.line, [[(i, j) => !f(i + 2, j + 2), STONE.d], [(i, j) => !f(i - 1, j - 1.4), STONE.l], [(i, j) => j > y + 7, GOLD.f]]); for (const i of [-5, 0, 5]) stamp(g, box(x + i - 1.4, y - 5, x + i + 1.4, y - 2), STONE.f, STONE.line, [[() => d > 0, STONE.d]]); }
+    stamp(g, oval(cx, y + 1, 6, 2.6), MOSS.f, MOSS.line, [[(x, j) => j > y + 1.6, MOSS.d]]);
+  },
+  hair: hair('part'),
+  crown({ g, hx, hy }) { // 城垛頭盔，長了一點青苔和一根小樹苗
+    const X = hx + 35.5, f = any(poly([X - 17, hy + 30], [X - 16, hy + 14], [X + 16, hy + 14], [X + 17, hy + 30], [X + 12, hy + 26], [X, hy + 24], [X - 12, hy + 26]), box(X - 16, hy + 8, X - 9, hy + 15), box(X - 3.6, hy + 7, X + 3.6, hy + 15), box(X + 9, hy + 8, X + 16, hy + 15));
+    stamp(g, f, STONE.f, STONE.line, [[(x) => x > X + 9, STONE.d], [(x, y) => !f(x - 1.2, y - 1.4), STONE.l], [(x, y) => Math.round(y - hy) === 19 || (every(8, y < hy + 19 ? 0 : 4)(x - Math.round(X)) && y > hy + 14), STONE.d], [(x, y) => !f(x, y + 1.8), GOLD.f], [(x, y) => y < hy + 11 + Math.sin(x * 1.7) * 1.4 && x < X - 7, MOSS.f]]);
+    stamp(g, limb(X, hy + 7, X, hy + 3, 0.7), WOOD.f, WOOD.line); for (const d of [-1, 1]) stamp(g, ...lit(leaf(X, hy + 4, d * 7, -4, 0.4), MOSS, 1));
+  },
+  hold({ g, p }) { // 斧槍在後面那隻手，塔盾在前面那隻手
+    const at = held(p); stick(g, at, -26, 24, 1.2, WOOD);
+    const blade = poly(at(14, 1), at(12, 8), at(18, 11.6), at(25, 8), at(22, 1)); stamp(g, blade, STONE.l, STONE.line, [[(i, j) => at.v(i, j) < 5, STONE.f], [(i, j) => at.v(i, j) < 2.4, STONE.d]]);
+    stamp(g, poly(at(15, -1), at(18, -7), at(21, -1)), STONE.f, STONE.line); stamp(g, poly(at(23, -2), at(32, 0), at(23, 2)), STONE.l, STONE.line, [[(i, j) => at.v(i, j) > 0, STONE.f]]);
+    const [x, y] = [p.armF[0] - 1, p.armF[1]], f = any(box(x - 9, y - 14, x + 9, y + 11), poly([x - 9, y + 10], [x + 9, y + 10], [x, y + 18])); stamp(g, f, WOOD.f, WOOD.line, [[(i, j) => every(5)(i - Math.round(x) + 2), WOOD.d], [(i, j) => !f(i + 2, j) || !f(i - 2, j) || !f(i, j - 2) || !f(i, j + 2.6), STONE.f], [(i, j) => !f(i + 1, j) || !f(i, j + 1.4), STONE.d]]);
+    patch(g, x, y - 1, ['....g....', '...ggg...', '..ggggg..', '.ggGgGgg.', '..gGgGg..', '...gGg...', '....w....', '....w....', '...www...'], { g: MOSS.f, G: MOSS.d, w: STONE.l });
+  },
+  hand: (k, at, how, side) => side === 'F',
+  moves: { ...SWING, attack: [
+    { lean: -2, armB: [54, 44], armF: [20, 58], aim: -120, tail: -1 },
+    { lean: 3, armB: [57, 53], armF: [24, 58], aim: -6, tail: 3, hair: 2 },
+    { lean: 3, armB: [56, 58], armF: [24, 59], aim: 24, tail: 3, hair: 2 },
+    { lean: 1, armB: [55, 58], armF: [21, 60], aim: -60, tail: 1 }] },
+};

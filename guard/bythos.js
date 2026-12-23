@@ -219,3 +219,34 @@ export const chelonia = {
   hand: (k, at, how, side) => side === 'B',
   moves: BASH,
 };
+
+// 瑪蕾亞：管潮水的人。頭髮就是一道浪，月亮法杖一舉，水就退了
+const TIDE = { f: '#5cb4e4', d: '#3a88c4', l: '#c4f0ff', line: '#1c4478' };
+const MOON = { f: '#fff0b4', d: '#e4c06c', l: '#ffffff', line: '#80602c' };
+export const marea = {
+  C: { hair: '#7cccf0', hairM: '#58acdc', hairD: '#3a84bc', hairDD: '#2a689c', hairL: '#e8fcff', hairLine: TIDE.line, eyeD: '#4c3c9c', eye: '#8c78e4', eyeL: '#e4dcff', pupil: '#201850' },
+  rest: { armB: [53, 57], aim: -84 },
+  eyes: LASH.soft,
+  sleeve: { r: [2.6, 5], fill: WHITE.f, dark: WHITE.d, line: WHITE.line, cuff: TIDE.f, drop: 9, trim: 1.8 },
+  leg: { sockAt: 0, sock: WHITE.f, sockD: WHITE.d, sockLine: WHITE.line, band: MOON.f, shoe: shoe(2, { fill: TIDE.f, dark: TIDE.d, light: TIDE.l, sole: NAVY.f, line: TIDE.line }) },
+  behind({ g, p, b }) { // 一道浪從背後捲起來，浪頭是白的
+    const w = p.tail, f = any(chain([[36, 78 + b, 6], [22, 80 + b, 6.4], [10 - w * 0.5, 72 + b, 6.4], [5 - w, 58 + b, 5.6], [9 - w, 46 + b, 4.4], [16 - w, 43 + b, 3], [18 - w, 48 + b, 1.8]]), chain([[36, 78 + b, 6], [52, 81 + b, 5], [62 + w * 0.4, 77 + b, 3.4], [66 + w * 0.6, 71 + b, 1.8]]));
+    stamp(g, f, TIDE.f, TIDE.line, [[(x, y) => !f(x + 3, y + 2.6), TIDE.d], [(x, y) => every(6)(x + Math.round(y * 0.6)), TIDE.l], [(x, y) => !f(x - 2, y - 2.4), '#ffffff']]);
+    for (const [x, y] of [[4, 37], [23, 36], [70, 64]]) stamp(g, oval(x - w * 0.6, y + b, 1.6, 1.6), '#e8fcff', TIDE.line);
+  },
+  hairBack: back('long', '#ffffff'),
+  skirt: skirt({ f: '#e8f6ff', d: '#b0d4f0', l: '#ffffff', line: '#5478b0' }, { bottom: 13, h: 15, n: 6, hem: TIDE.f, band: TIDE.l }),
+  top: bodice(WHITE, { front: TIDE.f, belt: MOON.d, buckle: WHITE.f }),
+  over: cape(NAVY, MOON.f, 11),
+  hair: hair('round', ({ g, hx, hy, sw }) => { for (const d of [-1, 1]) { const x = hx + 35.5 + d * 17 - sw * 0.4, f = chain([[x, hy + 38, 3], [x + d * 4, hy + 46, 3.4], [x + d * 2, hy + 54, 2.6], [x + d * 6, hy + 58, 1.4]]); stamp(g, f, '#58acdc', TIDE.line, [[(i, y) => y > hy + 53, '#ffffff'], [(i, y) => !f(i - 1.4, y), '#e8fcff']]); } }),
+  crown({ g, hx, hy }) { // 月牙髮冠和一排珍珠
+    const X = hx + 35.5, f = both(oval(X, hy + 14, 13, 13), not(oval(X, hy + 8.4, 12, 12))); stamp(g, both(f, (x, y) => y > hy + 7), MOON.f, MOON.line, [[x => x > X + 5, MOON.d], [(x, y) => !f(x, y - 1.4), '#ffffff']]);
+    for (const x of [-9, -4.6, 0, 4.6, 9]) stamp(g, oval(X + x, hy + 27.4 - Math.abs(x) * 0.02 - (Math.abs(x) < 5 ? 1 : 0), 1.8, 1.8), '#ffffff', '#7088b4');
+  },
+  hold({ g, p }) { // 月亮法杖，中間浮著一顆水球
+    const at = held(p); stick(g, at, -22, 18, 0.9, MOON); const [x, y] = at(27), f = both(oval(x, y, 11, 11), not(oval(x + 3.6, y - 1.6, 8.6, 8.6)));
+    stamp(g, f, MOON.f, MOON.line, [[(i, j) => j > y + 5, MOON.d], [(i, j) => !f(i - 1.4, j - 1), '#ffffff']]);
+    stamp(g, oval(x + 4, y - 1, p.big ? 7 : 5.4, p.big ? 7 : 5.4), SEA.f, TIDE.line, [[(i, j) => i - x - 4 + j - y > 3, SEA.d], [oval(x + 2.4, y - 3, 1.8, 1.2), '#ffffff']]);
+  },
+  moves: CAST,
+};

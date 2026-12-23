@@ -1,7 +1,7 @@
 // 守路版的地形、傷害數字、打擊光。全部一格一格自己畫。怪物在 mobs.js
 import { any, both, chain, dots, grid, limb, not, oval, poly, stamp } from '../squad/js/art/grid.js';
 import { puffs } from '../squad/js/art/shade.js';
-import { scene } from '../squad/js/art/index.js';
+import { scene as open } from '../squad/js/art/index.js';
 
 export function toCanvas({ w, h, a }) {
   const c = document.createElement('canvas');
@@ -28,6 +28,44 @@ export function blit(ctx, s, x, y, flip) {
 }
 const rand = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
 const blend = (c, d, t) => '#' + [1, 3, 5].map(i => Math.round(parseInt(c.slice(i, i + 2), 16) * (1 - t) + parseInt(d.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
+
+// 塔塔羅的背景：地底的大洞窟。遠處有岩漿瀑布和斷掉的石柱，中間一條青色的冥河，河邊開著白花
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+function tartaro(g) {
+  const T = -g.top, B = g.h - g.top, W = Math.ceil(g.w / 2) + 20, wide = Math.max(1, g.w / 420);
+  const rings = (y0, y1, cy, rx, ry, colors, top) => { // 一圈一圈換色，交界用網點
+    for (let x = -g.left; x < g.w - g.left; x++) for (let y = Math.max(T, top ? Math.round(top(x)) : y0); y < y1; y++) {
+      const v = Math.min(colors.length - 1, Math.hypot(x / (rx * wide), (y - cy) / ry) * colors.length + Math.sin(x * 0.047 - y * 0.09) * 0.2), i = Math.max(0, Math.floor(v));
+      g.a[(y + g.top) * g.w + x + g.left] = colors[Math.min(colors.length - 1, i + (v - i > 0.7 + (0.3 * (BAYER[(y & 3) * 4 + (x & 3)] + 0.5)) / 16 ? 1 : 0))];
+    }
+  };
+  rings(T, 8, 6, 250, -T * 1.25, ['#ffc890', '#f8a478', '#de8070', '#b86470', '#94506a', '#744262', '#5c3858']);
+  const rock = { f: '#8a5068', d: '#744262', l: '#a8687a', line: '#5c3858' }, near = { f: '#5f3a56', d: '#4c2e48', l: '#7c4c66', line: '#38203a' };
+  for (let i = -7; i <= 7; i++) { // 洞頂垂下來的石筍
+    const x = i * 46 + rand(i, 1) * 24, n = 26 + rand(i, 2) * 34, c = i % 2 ? rock : near;
+    stamp(g, poly([x - 15, T - 2], [x + 15, T - 2], [x + 6, T + n * 0.5], [x + 1, T + n], [x - 5, T + n * 0.46]), c.f, null, [[a => a > x + 3, c.d], [a => a < x - 7, c.l]]);
+  }
+  for (const [x, n] of [[-148, 58], [122, 66], [262, 52], [-290, 60]]) { // 岩漿瀑布
+    stamp(g, poly([x - 9, 6 - n], [x + 9, 6 - n], [x + 13, 8], [x - 13, 8]), '#ff9a48', '#a8445c', [[(a, b) => (Math.round(a - x) + Math.round(b * 0.2)) % 5 === 0, '#ffd884'], [a => a > x + 6, '#e86a40']]);
+    stamp(g, poly([x - 26, 8], [x - 18, -n], [x - 8, 4 - n], [x - 11, 8]), rock.f, null, [[a => a < x - 19, rock.l]]); stamp(g, poly([x + 26, 8], [x + 18, -n - 3], [x + 8, 4 - n], [x + 11, 8]), rock.d, null);
+  }
+  for (const [x, n, cut] of [[-84, 44, 0], [-58, 30, 1], [66, 50, 0], [88, 24, 1], [196, 42, 0], [-214, 46, 0], [330, 40, 1], [-340, 38, 0]]) { // 斷掉的石柱
+    const c = { f: '#c08a90', d: '#96667a', l: '#e0b0a8', line: '#644060' };
+    stamp(g, poly([x - 6, 8], [x - 5, 6 - n], [x + (cut ? 1 : 5), 6 - n - (cut ? 5 : 0)], [x + 5, 9 - n], [x + 6, 8]), c.f, c.line, [[a => a > x + 2, c.d], [a => Math.round(a - x) % 3 === 0, c.d], [a => a < x - 3, c.l]]);
+    if (!cut) stamp(g, poly([x - 9, 6 - n], [x - 7, 1 - n], [x + 7, 1 - n], [x + 9, 6 - n]), c.l, c.line); stamp(g, poly([x - 9, 9], [x - 7, 4], [x + 7, 4], [x + 9, 9]), c.f, c.line);
+  }
+  rings(0, B, 14, 340, 210, ['#d4a894', '#c29484', '#ae7e76', '#98686a', '#80545c', '#6c4650', '#5a3a48'], x => 6 + Math.sin(x * 0.05) * 2);
+  const river = x => 30 + Math.sin(x * 0.018 + 0.6) * 9; // 冥河
+  for (let x = -g.left; x < g.w - g.left; x++) { const y = Math.round(river(x)), n = 9 + Math.round(Math.sin(x * 0.05) * 2); for (let j = -1; j <= n; j++) g.a[(y + j + g.top) * g.w + x + g.left] = j < 0 || j === n ? '#5c4060' : j === 0 ? '#d4fff0' : (x + j * 5) % 23 < 6 && j % 3 === 1 ? '#a4ecd8' : j > n - 3 ? '#3c8c94' : '#54b4ac'; }
+  for (let x = -W; x < W; x += 17) { // 河邊和地上的白花
+    const r = rand(x, 5), X = Math.round(x + r * 14), list = [['.w.w.', 'wwyww', '.www.', '..g..', '..g..'], ['.w.', 'wyw', '.g.', '.g.'], ['w.w', '.y.', 'w.w', '.g.']][Math.floor(r * 3)], key = { w: '#f4ecff', y: '#ffd884', g: '#7c8c74' };
+    dots(g, X, Math.round(river(X)) - 6, list, key);
+    if (r > 0.35) dots(g, X + 5, Math.round(52 + rand(x, 6) * (B - 66)), list, key);
+  }
+  for (let i = -9; i <= 9; i++) if (rand(i, 9) > 0.3) { const x = Math.round(i * 38 + rand(i, 3) * 20), y = Math.round(60 + rand(i, 4) * (B - 76)); dots(g, x, y, ['o....o..', '.oo.o...', '...oo...', '..o..ooo', '.o......'], { o: '#e88060' }); } // 地上的裂縫透著光
+  for (let i = 0; i < 46 * wide; i++) { const x = Math.round((rand(i, 11) - 0.5) * W * 2), y = Math.round(T + rand(i, 12) * -T); dots(g, x, y, i % 4 ? ['o'] : ['yo', 'o.'], { o: '#ffb070', y: '#fff0b0' }); } // 飄著的火星
+}
+const scene = (id, w, h, horizon) => { if (id !== 'tartaro') return open(id, w, h, horizon); const g = grid(w, h, horizon, Math.floor(w / 2)); tartaro(g); return g; };
 
 // 地形 ------------------------------------------------------------------
 // 每個地區一套顏色和材質：road 路、top 高台的面、wall 高台的牆。
@@ -60,6 +98,13 @@ const LOOK = {
     wall: { soil: '#a3b1e4', deep: '#7c8ccc', mid: '#b7c4f0', light: '#d8e2ff', dark: '#8d9cd8', crack: '#5f70b4' },
     edge: { kind: 'none' }, hang: 'cloud', rock: 'bricks', slab: 9, paved: true,
     vine: { rate: 0.5, stem: '#ffd86a', leaf: ['#fff3b0', '#e8a83c'], line: '#a07838' },
+  },
+  tartaro: {
+    road: { base: '#d8b0a4', worn: '#ecccbc', damp: '#bc8e8c', pit: '#7c5064', stone: ['#fff0e0', '#dcb4a8', '#a47c84'] },
+    top: { base: '#806888', sun: '#a08aa4', lip: '#f0c8b8', low: '#62506c', line: '#2c1a34' },
+    wall: { soil: '#6a4654', deep: '#4c3040', mid: '#8a5e68', light: '#b48484', dark: '#5a3a48', crack: '#ff9a4a', edge: '#341c2c' },
+    edge: { kind: 'drift', top: ['#b08490', '#7c5064'], low: ['#f4d8c8', '#bc8e8c'] }, hang: 'drift', rock: 'stones',
+    vine: { rate: 0.66, stem: '#e8705c', leaf: ['#ffb48a', '#cc4858'], line: '#5c1c34' },
   },
 };
 const LIFT = 12; // 高台的面往上抬多少（跟人站的位置配好，別改）
@@ -109,6 +154,9 @@ const DECO = {
   shamayim: [
     [['..y..', '.yyy.', 'yywyy', '.yyy.', '.y.y.'], { y: '#ffd86a', w: '#fffbe6' }, 0.4], [['.w.', 'wyw', '.w.', '.g.'], { w: '#c8a8f8', y: '#ffe27a', g: '#8d9cd8' }, 0.36],
     [['..aaaa...', '.a....aa.', 'a.......a'], { a: '#c6d2f6' }, 1], [['..aaaa...', '.a....aa.', 'a.......a'], { a: '#c6d2f6' }, 0.8]],
+  tartaro: [
+    [['..c..', '.cwc.', '.cwc.', '..n..', '.LkL.', '.kkk.'], { c: '#5cd8b8', w: '#e8fff4', n: '#fff0d0', L: '#4c3448', k: '#38243c' }, 0.4], [['.w.w.', 'wwyww', '.www.', '..g..'], { w: '#ffffff', y: '#ffd257', g: '#5c7060' }, 0.42],
+    [['a....', '.aa.a', '...a.', '..a.a'], { a: '#ff9a4a' }, 0.8], [['.aaaa......', 'a....a.aaa.', '......a...a'], { a: '#a08aa4' }, 0.8]],
 };
 
 // rows 是地圖（= 路、H 高台、~ 流沙、# 橋、@ 營地、A B 入口）；一格 tw × th，左上角在 (left, top)
@@ -119,7 +167,7 @@ export function terrain(id, w, h, horizon, rows, { left, top, tw, th }) {
   const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h) g.a[y * w + x] = c; };
   const icon = (x, y, list, key) => dots(g, x - g.left, y - g.top, list, key);
   const kind = (x, y) => (x >= rows[0].length && 'AB'.includes(rows[y]?.at(-1)) ? '=' : rows[y]?.[x] ?? '.');
-  const road = (x, y) => '=~#@AB'.includes(kind(x, y));
+  const road = (x, y) => '=~^#@AB'.includes(kind(x, y));
   const high = (x, y) => kind(x, y) === 'H';
   // 離這一格露在外面的邊幾格：往裡縮一點、角磨圓，才不會是方塊
   const inside = (is, cx, cy, mx, my, r, wob) => {
@@ -152,6 +200,16 @@ export function terrain(id, w, h, horizon, rows, { left, top, tw, th }) {
     }
     put(x, y, color);
   }
+  rows.forEach((line, cy) => [...line].forEach((ch, cx) => { // 岩漿池：邊緣不規則，上面浮著冷掉的硬塊
+    if (ch !== '^') return;
+    const [mx, my] = [left + (cx + 0.5) * tw, top + (cy + 0.5) * th];
+    for (let y = Math.floor(my - th / 2); y < my + th / 2; y++) for (let x = Math.floor(mx - tw / 2 - 6); x < mx + tw / 2 + 6; x++) {
+      const a = Math.atan2(y - my, x - mx), d = Math.hypot((x - mx) / (tw * 0.5), (y - my) / (th * 0.43)) + Math.sin(a * 5 + cx) * 0.05 + Math.sin(a * 9) * 0.03;
+      if (d > 1.06) continue;
+      const crust = Math.sin(x * 0.19 + cy) + Math.sin(y * 0.33 + x * 0.05) + Math.sin((x + y) * 0.11);
+      put(x, y, d > 0.98 ? '#4c2c40' : d > 0.9 ? '#7c4450' : d > 0.84 ? '#ffe49a' : crust > 1.5 ? '#6c3a44' : crust > 1.28 ? '#c8483c' : crust < -1.1 ? '#ffd070' : crust < -0.5 ? '#ffac48' : '#f87c38');
+    }
+  }));
   const onRoad = (x, y) => x >= 0 && x < w && isRoad[y * w + x] === 1;
   for (let i = 0; i < 230 && !L.paved; i++) { // 小石頭和腳印
     const [x, y] = [Math.round(x0 + rand(i, 1) * (x1 - x0)), Math.round(y0 + rand(i, 2) * (y1 - y0))];
@@ -198,7 +256,7 @@ export function terrain(id, w, h, horizon, rows, { left, top, tw, th }) {
   for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { // 描邊，和牆腳的影子
     if (part[y * w + x]) continue;
     if (is(x - 1, y, 1) || is(x + 1, y, 1) || is(x, y + 1, 1)) put(x, y, L.top.line);
-    else if (is(x - 1, y, 2) || is(x + 1, y, 2) || is(x, y - 1, 2)) put(x, y, L.wall.crack);
+    else if (is(x - 1, y, 2) || is(x + 1, y, 2) || is(x, y - 1, 2)) put(x, y, L.wall.edge ?? L.wall.crack);
     else for (let j = 2; j < 8; j++) if (is(x - 2, y - j, 2)) { put(x, y, blend(at(x, y), '#1f2a4a', 0.4 - j * 0.03)); break; }
   }
   const hang = x => Math.round(HANG[L.hang](x + 700));
@@ -231,7 +289,7 @@ export function terrain(id, w, h, horizon, rows, { left, top, tw, th }) {
       }
     }
   }));
-  return toCanvas(g);
+  return typeof document === 'undefined' ? g : toCanvas(g); // 測試時沒有畫布，直接給格子
 }
 
 // 傷害數字 ----------------------------------------------------------------
@@ -258,6 +316,7 @@ const INKS = { // 上、中、下三階、外框
   thorn: ['#fbffd8', '#c8ec7c', '#7cbc4a', '#2c5030'], zap: ['#ffffff', '#fff27a', '#ffc42e', '#3a3a9a'],
   heal: ['#f0ffe4', '#a4f09a', '#4cc87c', '#1c5648'], ouch: ['#ffe4e0', '#ff9a98', '#ec5470', '#5a1238'],
   burn: ['#ffe9a8', '#ff9f3c', '#f0642c', '#5a1c14'], blaze: ['#fff0fa', '#ff9ad6', '#ec4fa8', '#5a1246'], // 灼燒、疊滿的灼燒
+  hell: ['#ffe4f0', '#ff6a9a', '#d8305f', '#3a0a24'], lava: ['#fff0b0', '#ffb04a', '#f0642c', '#4c1c20'], soul: ['#f0fff8', '#9af0d4', '#3cbca0', '#16484a'], // 地獄之火、岩漿、靈體
 };
 const nums = new Map();
 // big：外面多一圈亮邊

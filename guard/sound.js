@@ -3,6 +3,7 @@ import * as synth from '../squad/js/audio.js';
 
 // 每首曲子循環一次幾秒。檔案前後各多接了 PAD 秒，從中間循環，聽不出接縫
 const SONGS = { 'town-nemora': 90, 'town-serusha': 110.34483, 'town-bythos': 112.34043, 'town-shamayim': 75.50562, 'fight-1': 54.85717, 'fight-2': 124.23531, 'fight-3': 113.54839, 'boss-dryas': 80, 'boss-bashmu': 92.90324, 'boss-lanterna': 80.96388, 'boss-procella': 58.5366 };
+const SAME = { 'town-tartaro': 'town-serusha', 'boss-cerbos': 'boss-bashmu' }; // 塔塔羅還沒有自己的曲子，先借用
 const PAD = 0.2;
 // 音效：[有幾種（隨機挑）, 音量]
 const SOUNDS = { click: [1, 0.35], buy: [1, 0.6], sell: [1, 0.6], pay: [1, 0.7], place: [2, 0.7], flip: [2, 0.7], no: [1, 0.6], clash: [1, 0.8], slash: [3, 0.45], bump: [3, 0.4], sprout: [1, 0.8], gem: [3, 0.35], shine: [1, 0.7], spell: [2, 0.5], bite: [1, 0.9], roar: [1, 1], leak: [1, 0.9], fall: [1, 0.8], die: [1, 1], pop: [5, 0.45], ink: [3, 0.4], vine: [1, 0.45], splash: [2, 0.8], heal: [1, 0.6], soft: [1, 0.7], rain: [1, 0.7] };
@@ -72,6 +73,7 @@ let tryAt = 0;
 // 每一幀呼叫：現在該放 name；next 是等一下會用到的，先載好
 export function song(name, next) {
   if (!ctx) return;
+  [name, next] = [SAME[name] ?? name, SAME[next] ?? next];
   if (!musicOn) return stop();
   if (playing?.name === name) wanted = null;
   if (playing?.name === name || (wanted === name && performance.now() < tryAt)) return;

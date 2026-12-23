@@ -250,3 +250,37 @@ export const ursa = {
     win: { palm: false, aim: -70, aimF: -110 },
   },
 };
+
+// 恩黛娜：靈契師。符杖和一圈浮在身邊的符片，把靈體請出來幫忙
+const ROBE = { f: '#3a4c8c', d: '#28366c', l: '#7088cc', line: '#141c40' };
+const JADE = { f: '#7ce8c4', d: '#48b8a0', l: '#e4fff4', line: '#1c5c5c' };
+const slip = (g, x, y, glow) => { // 一張符片：上面是自己畫的雲紋
+  stamp(g, box(x - 2.6, y - 5, x + 2.6, y + 5), glow ? '#d8fff0' : '#fff8e4', glow ? JADE.line : '#8a7058', [[(i, j) => j > y + 3.4, glow ? JADE.f : '#f0606c']]);
+  dots(g, Math.round(x) - 1, Math.round(y) - 3, ['r.r', '.r.', 'rrr', '.r.', 'r.r'], { r: glow ? JADE.d : '#d84a5c' });
+};
+export const endana = {
+  C: { hair: '#4c5c9c', hairM: '#3c4a84', hairD: '#2c3868', hairDD: '#202a54', hairL: '#a8b8ec', hairLine: '#121a38', eyeD: '#1c8874', eye: '#5ce8bc', eyeL: '#f0fff8', pupil: '#0c4438' },
+  rest: { armB: [53, 57], aim: -84, ring: 0 },
+  eyes: LASH.calm,
+  sleeve: { r: [2.8, 5.4], fill: WHITE.f, dark: WHITE.d, line: WHITE.line, cuff: ROBE.f, drop: 10, trim: 2 },
+  leg: { sockAt: 0, sock: WHITE.f, sockD: WHITE.d, sockLine: WHITE.line, band: ROBE.f, shoe: shoe(3, { fill: ROBE.f, dark: ROBE.d, light: ROBE.l, sole: JADE.d, line: ROBE.line }) },
+  behind({ g, p, b }) { for (const [x, y, k] of [[8, 40, 0], [3, 56, 1], [13, 25, 1], [66, 32, 0]]) slip(g, x - (p.ring ?? 0) * 1.4, y + b + (p.hair + k) % 2 * 2 - (p.ring ?? 0) * 2, p.ring); },
+  hairBack: back('long', JADE.f),
+  skirt: skirt(ROBE, { bottom: 12.6, h: 16, n: 5, hem: JADE.f, mark: { c: WHITE.f, at: 6, n: 4 } }),
+  top(g, cx, y) { // 交領、寬腰帶
+    bodice(WHITE)(g, cx, y); stamp(g, limb(cx + 4.6, y + 1, cx - 2, y + 8, 1), ROBE.f, null); stamp(g, limb(cx - 4.6, y + 1, cx + 1, y + 6, 1), ROBE.f, null);
+    stamp(g, box(cx - 6.4, y + 8, cx + 6.4, y + 13), ROBE.f, ROBE.line, [[x => x > cx + 3, ROBE.d], [(x, j) => Math.round(j - y) === 10, JADE.f]]); stamp(g, oval(cx, y + 10.4, 2.2, 2.2), JADE.f, JADE.line, [[(x, j) => x < cx && j < y + 10, '#ffffff']]);
+  },
+  over: cape(ROBE, JADE.f, 12),
+  hair: hair('hime'),
+  crown({ g, hx, hy, sw }) { // 小圓帽，兩邊流蘇
+    const X = hx + 35.5, f = both(oval(X, hy + 24, 15, 12), (x, y) => y < hy + 24); stamp(g, f, ROBE.f, ROBE.line, [[(x, y) => !f(x + 2.4, y + 1), ROBE.d], [(x, y) => !f(x - 1, y - 1.4), ROBE.l], [(x, y) => y > hy + 21, JADE.f], [(x, y) => y > hy + 21 && every(3)(x), JADE.d]]);
+    stamp(g, oval(X, hy + 11, 2.6, 2.6), JADE.f, JADE.line, [[(x, y) => x < X && y < hy + 11, '#ffffff']]);
+    for (const d of [-1, 1]) { stamp(g, limb(X + d * 14.6, hy + 24, X + d * 16 - sw * 0.6, hy + 36, 0.6), JADE.f, JADE.line); stamp(g, poly([X + d * 16 - sw * 0.6 - 1.6, hy + 36], [X + d * 16 - sw * 0.6 + 1.6, hy + 36], [X + d * 16 - sw + 2.4, hy + 43], [X + d * 16 - sw - 2.4, hy + 43]), JADE.f, JADE.line); }
+  },
+  hold({ g, p }) { // 符杖：頂端一個環，環裡一團靈光
+    const at = held(p); stick(g, at, -22, 18, 0.9, WOOD); const [x, y] = at(26); stamp(g, both(oval(x, y, 8.4, 8.4), not(oval(x, y, 6, 6))), GOLD.f, GOLD.line, [[i => i > x + 3, GOLD.d]]);
+    const r = p.ring ? 5 : 3.6; stamp(g, oval(x, y, r, r), JADE.f, JADE.line, [[oval(x - 1, y - 1, r * 0.5, r * 0.5), '#ffffff']]); for (const d of [-1, 1]) slip(g, x + d * 9 - p.hair * 0.4, y + 11, p.ring);
+  },
+  moves: { attack: CAST.attack.map((a, i) => ({ ...a, ring: i === 1 || i === 2 ? 1 : 0 })), skill: SWING.skill.map((a, i) => ({ ...a, ring: 1 + (i % 2) * 0.6, eye: 'shut', mouth: 'small' })), hurt: SWING.hurt, dizzy: SWING.dizzy, win: { palm: false, aim: -88, ring: 1 } },
+};

@@ -2,7 +2,7 @@
 import { any, both, box, chain, dots, every, limb, not, oval, poly, stamp } from '../squad/js/art/grid.js';
 import { shoe } from '../squad/js/art/body.js';
 import { GOLD, PINK, leaf, lit } from '../squad/js/art/shade.js';
-import { BASH, LASH, SWING, back, bodice, cape, hair, held, patch, skirt, stick } from './wear.js';
+import { BASH, CAST, LASH, SWING, back, bodice, cape, hair, held, patch, skirt, stick } from './wear.js';
 
 const TAN = { skin: '#f0bd8e', skinD: '#d08f66', skinLine: '#7c452f', chin: '#6e3b2e', blush: '#ee8a72' }; // 曬過的膚色
 const SAND = { f: '#f6dca8', d: '#d8b076', l: '#fff3d0', line: '#7a5230' };
@@ -178,4 +178,80 @@ export const vipera = {
     hurt: { armB: [48, 60], armF: [28, 60], pot: [38, 60] }, dizzy: { armB: [47, 69], armF: [28, 69], pot: [38, 69], hot: 0.4 },
     win: { palm: false, armB: [48, 26], armF: [26, 26], pot: [37, 15] },
   },
+};
+
+// 絲柯琵：蠍子族，大尾巴從背後彎到頭上，尾針有毒；兩把短刀
+const STING = { f: '#7a4a9c', d: '#583274', l: '#b888d4', line: '#2c1440' };
+export const scorpia = {
+  C: { ...TAN, hair: '#5c3c78', hairM: '#4c2e66', hairD: '#38204e', hairDD: '#2a163c', hairL: '#a47cc4', hairLine: '#1c0e2c', eyeD: '#147a4c', eye: '#3cd07c', eyeL: '#d4ffc4', pupil: '#0a3420' },
+  rest: { armB: [53, 59], armF: [20, 59], aim: -30, aimF: -150 },
+  eyes: LASH.bold,
+  sleeve: { r: [2.4, 3], fill: STING.f, dark: STING.d, line: STING.line, cuff: GOLD.f, trim: 1.6, short: 4 },
+  leg: { sockAt: 0.1, sock: STING.d, sockD: '#402254', sockLine: STING.line, band: GOLD.f, shoe: shoe(5, { fill: GOLD.f, dark: GOLD.d, light: GOLD.l, sole: '#8a4a24', line: GOLD.line }) },
+  behind({ g, p, b }) { // 一節一節的尾巴
+    const w = p.tail * 1.2, pts = [[33, 67, 4.6], [22, 72, 4.8], [11 - w * 0.3, 67, 4.8], [4 - w * 0.6, 56, 4.6], [3 - w * 0.6, 44, 4.4], [5 + w * 0.4, 32, 4.2], [10 + w, 22, 4]];
+    for (const [i, [x, y, r]] of pts.flatMap((q, i) => (pts[i + 1] ? [q, q.map((v, k) => (v + pts[i + 1][k]) / 2)] : [q])).entries()) stamp(g, oval(x, y + b, r + 0.8, r + 0.8), STING.f, STING.line, [[(a, c) => a - x + c - y - b > r * 0.7, STING.d], [oval(x - 1.4, y + b - 1.6, 1.8, 1.2), STING.l], [() => i === 0, STING.d]]);
+    const [x, y] = [18 + w * 1.4, 13 + b]; stamp(g, any(oval(x, y, 6, 5.4)), '#e8505c', '#5c1430', [[(a, c) => a - x + c - y > 3, '#b03050'], [oval(x - 2, y - 2, 2, 1.2), '#ffb0a4']]);
+    stamp(g, poly([x + 3, y - 4], [x + 13, y + 2 + w * 0.4], [x + 4, y + 4]), GOLD.f, GOLD.line, [[(a, c) => c > y + 1, GOLD.d], [(a) => a > x + 9, '#9cf08c']]);
+  },
+  hairBack: back('bob'),
+  skirt: skirt(STING, { bottom: 10, h: 10, n: 5, hem: GOLD.f, band: CLAY.f }),
+  top(g, cx, y) { bodice(STING, { front: SAND.f, belt: CLAY.f, buckle: GOLD.f })(g, cx, y); },
+  over(g, cx, y) { // 沙漠面巾圍在脖子上
+    const f = poly([cx - 9, y], [cx + 9, y], [cx + 10, y + 4], [cx + 3, y + 7], [cx - 2, y + 10], [cx - 10, y + 4]); stamp(g, f, CLAY.f, CLAY.line, [[x => x > cx + 3, CLAY.d], [(x, j) => !f(x, j + 1.4), GOLD.f], [(x, j) => every(4)(x) && Math.round(j - y) === 3, GOLD.l]]);
+  },
+  hair: hair('part', ({ g, hx, hy, sw }) => { // 側邊一條長辮子
+    for (let i = 0; i < 5; i++) stamp(g, oval(hx + 52 - sw * 0.25 * i, hy + 42 + i * 5, 3.6 - i * 0.24, 3.2), '#4c2e66', '#1c0e2c', [[(x, y) => y < hy + 41 + i * 5, '#7c58a0']]);
+    stamp(g, box(hx + 49.6 - sw, hy + 65, hx + 54 - sw, hy + 67), GOLD.f, GOLD.line);
+  }),
+  crown({ g, hx, hy }) { // 兩隻螯夾成的髮飾、額飾
+    const X = hx + 35.5;
+    for (const d of [-1, 1]) { const q = (x, y) => [X + d * x, hy + y]; stamp(g, any(oval(...q(15, 23), 4.6, 5), poly(q(11, 21), q(13, 10), q(17, 17)), poly(q(17, 18), q(22, 11), q(20, 23))), GOLD.f, GOLD.line, [[(x) => d > 0 && x > X + 16, GOLD.d]]); }
+    stamp(g, chain([[X - 14, hy + 30, 0.7], [X, hy + 25.6, 0.9], [X + 14, hy + 30, 0.7]]), GOLD.f, GOLD.line); stamp(g, oval(X, hy + 27.6, 1.8, 2.4), '#9cf08c', GOLD.line);
+  },
+  hold({ g, p }) { // 兩把彎短刀，刀刃上抹了毒
+    for (const [hand, aim] of [['armB', p.aim], ['armF', p.aimF]]) { const at = held({ ...p, aim }, hand), s = hand === 'armF' ? -1 : 1, f = poly(at(2, -1.4), at(9, -2.4 * s), at(16, 1.6 * s), at(9, 1.6), at(2, 1.4)); stamp(g, f, '#eef6ff', '#4f5f84', [[(i, j) => at.v(i, j) * s > 0.2, '#b4c4e0'], [(i, j) => at.u(i, j) > 11, '#9cf08c']]); stick(g, at, -3, 1, 0.9, GOLD); }
+  },
+  moves: { ...SWING, attack: [
+    { lean: -2, armB: [46, 54], armF: [18, 52], aim: -60, aimF: -120, tail: -2 },
+    { lean: 3, armB: [62, 53], armF: [44, 58], aim: 0, aimF: -20, tail: 4, hair: 2 },
+    { lean: 3, armB: [56, 60], armF: [60, 52], aim: 20, aimF: -10, tail: 4, hair: 2 },
+    { lean: 1, armB: [54, 59], armF: [21, 60], aim: -30, tail: 1 }], win: { palm: false, aim: -70, aimF: -110 }, hurt: { aim: -20 }, dizzy: { aim: 30, aimF: 150 } },
+};
+
+// 席格娜：戰地支援官。軍帽、急救包、號角，一面大旗子插在哪裡，大家就跟到哪裡
+const FIELD = { f: '#7c9a5c', d: '#5a7844', l: '#b4cc88', line: '#2c4024' };
+export const signa = {
+  C: { hair: '#f4c49c', hairM: '#e0a478', hairD: '#b87c58', hairDD: '#946044', hairL: '#fff0d8', hairLine: '#5c3828', eyeD: '#2c5c8c', eye: '#58a4d8', eyeL: '#d4f4ff', pupil: '#142c48' },
+  rest: { armB: [53, 58], aim: -86 },
+  eyes: LASH.bold,
+  mouth: { smile: ['.ow'], open: ['oRo', 'wRo'] },
+  sleeve: { r: [2.8, 3.8], fill: FIELD.f, dark: FIELD.d, line: FIELD.line, cuff: SAND.f, trim: 1.8 },
+  leg: { sockAt: 0.2, sock: SAND.f, sockD: SAND.d, sockLine: SAND.line, band: FIELD.f, shoe: shoe(7, { fill: '#8a5236', dark: '#673b2a', light: '#ba7a50', sole: '#3a201a', line: '#34201a' }) },
+  hairBack: back('long'),
+  skirt: skirt(FIELD, { bottom: 11, h: 11, n: 6, hem: SAND.f }),
+  top(g, cx, y) { // 軍服、斜背帶、急救包
+    bodice(FIELD, { front: SAND.f, belt: '#8a5236', buckle: GOLD.f })(g, cx, y); stamp(g, limb(cx + 6, y + 1, cx - 7, y + 12, 1), '#8a5236', '#40241c');
+    stamp(g, box(cx - 15, y + 14, cx - 3, y + 25), '#ffffff', '#7a5a50', [[(x, j) => j < y + 16, '#e8dcd0']]);
+    dots(g, Math.round(cx) - 12, Math.round(y) + 18, ['..rr..', '..rr..', 'rrrrrr', 'rrrrrr', '..rr..', '..rr..'], { r: '#f0506c' });
+  },
+  over(g, cx, y) { // 肩章、紅領巾、掛在脖子上的小號角
+    for (const d of [-1, 1]) stamp(g, oval(cx + d * 8, y + 2.4, 4, 2.2), GOLD.f, GOLD.line, [[(x, j) => j > y + 3, GOLD.d]]);
+    stamp(g, poly([cx - 6, y], [cx + 6, y], [cx + 2, y + 4], [cx + 3, y + 9], [cx, y + 6], [cx - 3, y + 9], [cx - 2, y + 4]), '#f0506c', '#6c1c34', [[x => x > cx + 1, '#c03454']]);
+    stamp(g, any(limb(cx + 5, y + 10, cx + 9, y + 9, 1), poly([cx + 8, y + 7.6], [cx + 13, y + 5], [cx + 13, y + 13], [cx + 8, y + 10.4])), GOLD.f, GOLD.line, [[(x, j) => j > y + 9.6, GOLD.d]]);
+  },
+  hair: hair('side'),
+  crown({ g, hx, hy }) { // 斜戴的軍帽
+    const X = hx + 34, f = poly([X - 15, hy + 23], [X - 17, hy + 14], [X - 4, hy + 9], [X + 12, hy + 11], [X + 17, hy + 18], [X + 15, hy + 24]);
+    stamp(g, f, FIELD.f, FIELD.line, [[(x, y) => !f(x + 2.4, y + 2), FIELD.d], [(x, y) => !f(x - 1, y - 1.6), FIELD.l], [(x, y) => y > hy + 19.6, SAND.f]]);
+    stamp(g, poly([X - 14, hy + 23], [X + 15, hy + 23], [X + 11, hy + 27.4], [X - 10, hy + 27.4]), '#5a4038', '#2c1c1c', [[(x, y) => y < hy + 24.6, '#8c6a58']]);
+    patch(g, X + 1, hy + 16, ['...L...', '..LyL..', 'LLyyyLL', '.LyyyL.', '.LyLyL.', '.L...L.'], { L: GOLD.line, y: GOLD.f });
+  },
+  hold({ g, p }) { // 大旗：旗面會飄
+    const at = held(p), s = p.hair + (p.tail > 0 ? 1 : 0); stick(g, at, -24, 32, 1, WOOD); stamp(g, oval(...at(33), 2.4, 2.4), GOLD.f, GOLD.line);
+    const n = 6, up = [], low = []; for (let i = 0; i <= n; i++) { const u = i * 4.6, w = Math.sin(i * 1.1 + s * 1.6) * 1.8; up.push(at(30 + w * (i > 0), u)); low.unshift(at(13 + w * (i > 0) + (i === n ? 4 : 0), u - (i === n ? 5 : 0))); }
+    const f = poly(...up, ...low); stamp(g, f, '#f0506c', '#6c1c34', [[(i, j) => every(7)(Math.round(at.v(i, j) + s * 2)), '#c83a5c'], [(i, j) => at.u(i, j) > 27.6 || at.u(i, j) < 15, GOLD.f]]);
+    const [x, y] = at(21.6, 11); patch(g, x, y, ['...w...', '..www..', '.wwwww.', 'www.www', 'ww...ww', 'w.....w'], { w: '#fff8e0' });
+  },
+  moves: { ...CAST, attack: CAST.attack.map((a, i) => ({ ...a, armB: [a.armB[0] - 5, a.armB[1]], aim: [-100, -62, -70, -84][i] })) },
 };

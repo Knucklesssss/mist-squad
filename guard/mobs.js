@@ -1,9 +1,9 @@
-// 守路版的怪物：20 種小怪、4 隻 Boss，還有米瑟娜種出來的小苗。夥伴都是人，不在這裡。每個姿勢都由同一組形狀重畫，不縮放、不旋轉。
+// 守路版的怪物：25 種小怪、5 隻 Boss，還有米瑟娜種出來的小苗。夥伴都是人，不在這裡。每個姿勢都由同一組形狀重畫，不縮放、不旋轉。
 // 座標：腳底中央是 (0, 0)，往上是負的，臉朝右。dark 被黑霧控制、calm 恢復原狀、hurt 被打
 import { any, both, box, chain, dots, every, flip, grid, limb, not, oval, poly, stamp } from '../squad/js/art/grid.js';
 import { CREAM, GOLD, INK, MOSS, PINK, ball, leaf, lit, puffs } from '../squad/js/art/shade.js';
 import { crown } from '../squad/js/art/foes.js';
-import { BOSSES } from '../squad/js/art/bosses.js';
+import { BOSSES as OLD } from '../squad/js/art/bosses.js';
 import { blit, keep, toCanvas } from './look.js';
 
 // 動作 ------------------------------------------------------------------
@@ -329,6 +329,60 @@ export const FOES = {
     stamp(g, oval(6, -4.6, 9, 3.2), CREAM.f, null);
     face(g, 6, -13, 7, s, { mouth: 5.8 });
   },
+  hellpup(g, s, { foot, lag }) { // 炭尾犬：四隻腳的小地獄犬，尾巴尖燒著，跑起來一路掉火星
+    const B = { f: '#5c4c6c', d: '#403450', l: '#8c7a9c', line: '#1e1628' }, E = { f: '#ff8a3c', d: '#dc5a28', l: '#ffd88a', line: '#7a2a1c' }, w = lag * 0.7;
+    const tail = chain([[-15, -14, 3.4], [-23, -18, 3], [-26 - w, -26, 2.2]]); stamp(g, ...lit(tail, B));
+    stamp(g, poly([-30 - w, -25], [-31 - w, -31], [-27 - w * 1.4, -42], [-23 - w, -33], [-21 - w, -26], [-25 - w, -23]), E.f, E.line, [[poly([-28 - w, -26], [-28 - w, -31], [-26 - w * 1.2, -36], [-24 - w, -31], [-24 - w, -26]), E.l]]);
+    for (const [x, k] of [[-12, 1], [-5, -1], [6, 1], [13, -1]]) { const up = foot === k ? 3 : 0, f = any(limb(x, -9, x + (foot ? k * foot * 1.6 : 0), -3 - up, 3), oval(x + 1.4 + (foot ? k * foot * 1.6 : 0), -2 - up, 4, 2.2)); stamp(g, f, k > 0 ? B.d : B.f, B.line, [[(i, j) => j > -4 - up, E.d]]); }
+    mochi(g, any(oval(-3, -13, 16, 8.6), oval(3, -14, 13, 8.4)), B, -9, -18, [[(x, y) => y < -18.5 && Math.abs(((x + 60) % 6) - 3) < 1.1 && x < 4, E.f]]); // 背上一條一條的炭火
+    for (const d of [-1, 1]) { const f = poly([7 + d * 6, -33], [7 + d * 13 - w * 0.4, -44 + Math.abs(w) * 0.6], [7 + d * 14, -28]); stamp(g, f, B.f, B.line, [[poly([7 + d * 8, -33], [7 + d * 12 - w * 0.4, -40 + Math.abs(w) * 0.6], [7 + d * 12.4, -30]), E.f]]); }
+    mochi(g, any(oval(7, -26, 14.5, 11), oval(9, -21, 13, 7.4)), B, 0, -32);
+    stamp(g, oval(11, -19.6, 8.4, 4.8), CREAM.f, null, [[(x, y) => y > -17.4, CREAM.d]]); // 口鼻
+    face(g, 10, -26, 6.4, s, { mouth: 6.6 }); dots(g, Math.round(10 * g.kx) - 1, Math.round(-22.6 * g.ky), ['kkk', '.k.'], { k: B.line });
+    stamp(g, ...ball(6, -13, 3, 3, GOLD)); // 項圈上的鈴鐺
+  },
+  kettle(g, s, { foot, lag }) { // 鐵鍋怪：一口倒扣著長了腳的大鍋，蓋子一直在跳
+    const I = { f: '#74789c', d: '#545878', l: '#b4b8d4', line: '#24263e' }, w = lag * 0.6, up = Math.abs(lag) * 0.9;
+    feet(g, foot, 8, { ...I, f: I.d, d: '#3e4260' });
+    for (const d of [-1, 1]) stamp(g, both(oval(d * 19, -19, 5.4, 5.4), not(oval(d * 19, -19, 2.8, 2.8))), I.d, I.line, [[(x, y) => y < -21, I.f]]); // 兩邊的把手
+    for (const [x, h] of [[-9, 5], [1, 8], [10, 4]]) stamp(g, oval(x + w * 0.4, -30 - h * 0.4 - up, 3.4, 3), '#fff2c4', '#d86a34', [[(i, j) => j > -30 - up, '#ffb84c']]); // 冒泡的湯
+    const pot = any(oval(0, -13, 19.5, 12.6), box(-17.5, -26, 17.5, -14)); stamp(g, both(pot, (x, y) => y < -0.8), I.f, I.line, [[(x, y) => !pot(x + 3.6, y + 2), I.d], [oval(-10, -19, 2.4, 5), I.l], [(x, y) => y > -5 && Math.sin(x * 0.9) * 1.6 + y > -4, '#ff8a3c']]);
+    stamp(g, limb(-18.6, -26.4, 18.6, -26.4, 1.9), I.l, I.line, [[(x, y) => y > -26, I.f]]);
+    const lid = both(oval(0, -28 - up, 17, 8.4), (x, y) => y < -28 - up + w * x * 0.04); stamp(g, lid, I.f, I.line, [[(x, y) => !lid(x + 3, y + 1), I.d], [oval(-7, -33 - up, 4, 1.3), I.l]]); stamp(g, ...ball(0, -38 - up, 3, 2.8, { f: '#f0606c', d: '#c03c58', l: '#ffb0a8', line: '#6a1c38' }));
+    face(g, 2, -17, 7, s, { mouth: 6 });
+  },
+  wisp(g, s, { lag, flap }) { // 鬼火：一團青色的火，中間一張臉，飛來飛去
+    const w = lag, C = { f: '#58d4c8', d: '#2f9cac', l: '#c8fff0', line: '#1a5470' };
+    const tongue = (k, dy) => poly([-14 * k, -14], [-16 * k, -22], [-12 * k - w * 0.4, -33 * k - 2 + dy], [-7 * k, -27], [-3 * k - w, -47 * k + dy - flap], [4 * k, -31], [9 * k - w * 0.6, -39 * k + dy + flap], [13 * k, -28], [16 * k, -20], [14 * k, -13]);
+    const f = any(tongue(1, 0), oval(0, -14, 15.6, 12)); stamp(g, f, C.f, C.line, [[(x, y) => !f(x + 3, y + 2), C.d], [(x, y) => !f(x - 2, y - 1) && y > -30, C.l]]);
+    stamp(g, any(tongue(0.7, 3), oval(0, -13, 11.6, 9)), C.l, null, [[any(tongue(0.44, 5), oval(1, -12, 8.6, 6.6)), '#ffffff']]);
+    for (const d of [-1, 1]) stamp(g, chain([[d * 13, -13, 3], [d * 19, -16 - flap * 3, 2.4], [d * 23, -21 - flap * 5, 1.2]]), C.f, C.line, [[(x) => d > 0 && x > 18, C.d]]);
+    for (const [x, y] of [[-20, -36], [18, -41], [23, -6]]) dots(g, x - Math.round(w), y + Math.round(flap * 2), ['.c.', 'cwc', '.c.'], { c: C.f, w: '#ffffff' });
+    face(g, 1.5, -16, 6.4, s, { mouth: 5.6, cheek: '#8fb8ff' });
+  },
+  lavahog(g, s, { foot, lag }) { // 岩漿豬：背上一塊一塊冷掉的石頭，縫裡流著岩漿
+    const R = { f: '#6a5564', d: '#4a3a4a', l: '#9c8490', line: '#281c2c' }, P = { f: '#f08a6c', d: '#c85a50', l: '#ffc4a0', line: '#702a34' }, w = lag * 0.5;
+    stamp(g, chain([[-20, -16, 1.8], [-25, -20, 1.7], [-22 - w, -24, 1.5], [-26 - w, -27, 1]]), P.f, P.line); // 捲尾巴
+    for (const [x, k] of [[-13, 1], [-6, -1], [8, 1], [14, -1]]) stamp(g, ...ball(x + 1, -2.4 - (foot === k ? 2.5 : 0), 4.6, 3.4, { ...P, f: P.d, d: '#9c3c44' }));
+    const body = any(oval(0, -15, 21, 13.6), oval(5, -13, 18, 11.6)); mochi(g, both(body, (x, y) => y < -1), P, 6, -21);
+    const shell = both(any(oval(-4, -19, 20.5, 14), oval(-6, -25, 14, 10)), (x, y) => y < -13 + Math.sin(x * 0.7) * 1.6 && x < 2 + (y + 22) * 0.2);
+    stamp(g, shell, R.f, R.line, [[(x, y) => { const c = Math.abs(((x + y * 0.5 + 90) % 11) - 5.5) < 0.9 || Math.abs(((y - x * 0.24 + 90) % 9) - 4.5) < 0.8; return c; }, '#ff9a3c'], [(x, y) => !shell(x + 3, y + 2), R.d], [(x, y) => !shell(x - 1.4, y - 1.6), R.l]]);
+    for (const [x, y, h] of [[-15, -31, 7], [-7, -35, 9], [2, -33, 7]]) stamp(g, poly([x - 4, y + 3], [x - 1 - w, y - h], [x + 4, y + 3]), R.f, R.line, [[(i) => i > x, R.d], [(i, j) => j > y + 1, '#ff9a3c']]);
+    for (const d of [-1, 1]) stamp(g, ...lit(poly([10 + d * 6, -24], [10 + d * 12 - w, -33 + Math.abs(w)], [10 + d * 13, -21]), P));
+    face(g, 9, -17, 6.8, s, { mouth: 8 });
+    stamp(g, oval(9.6, -11.6, 5.4, 3.4), P.l, P.line, [[(x, y) => y > -10.4, P.f]]); for (const x of [7, 11]) dots(g, Math.round(x * g.kx), Math.round(-12 * g.ky), ['k', 'k'], { k: P.line });
+    for (const d of [-1, 1]) stamp(g, poly([9.6 + d * 6, -8], [9.6 + d * 9, -14], [9.6 + d * 9.4, -8]), '#fff6e2', '#80604e');
+  },
+  chilibomb(g, s, { foot, lag }) { // 辣椒球：圓滾滾的紅辣椒，氣到頭頂冒火，碰到就爆
+    const C = { f: '#f0484c', d: '#b82c44', l: '#ff9c80', line: '#5c1428' }, w = lag * 0.7;
+    feet(g, foot, 7, { ...MOSS, f: MOSS.d, d: '#3c7a40' });
+    const tip = chain([[-12, -9, 6], [-20, -8, 4], [-26 - w, -13, 2.4], [-28 - w * 1.4, -20, 1]]); stamp(g, ...lit(tip, C));
+    mochi(g, any(oval(0, -16, 18.5, 14.6), oval(2, -11, 17, 10.4)), C, -7, -25, [[(x, y) => ((x + 8) / 3) ** 2 + ((y + 17) / 7) ** 2 < 1, C.l]]);
+    const cap = both(oval(0, -28, 13.6, 7), (x, y) => y < -27 + Math.abs(((x + 60) % 7) - 3.5) * 1.1); stamp(g, cap, MOSS.f, MOSS.line, [[(x) => x > 4, MOSS.d], [(x, y) => !cap(x, y - 1.4), MOSS.l]]);
+    stamp(g, chain([[0, -33, 2.4], [2 + w * 0.4, -39, 2], [7 + w, -42, 1.8]]), MOSS.d, MOSS.line);
+    const [X, Y] = [8 + w, -43]; stamp(g, poly([X - 4, Y + 1], [X - 5, Y - 4], [X - w * 0.6, Y - 13], [X + 5, Y - 4], [X + 4, Y + 1]), '#ff8a3c', '#8c2a24', [[poly([X - 2, Y + 1], [X - 2.6, Y - 3], [X - w * 0.3, Y - 8], [X + 2.6, Y - 3], [X + 2, Y + 1]), '#fff2a8']]);
+    face(g, 2.5, -15.5, 7, s, { mouth: 6 });
+  },
   sprout(g, s, { lag }) { // 小苗：不是怪，是米瑟娜留下來擋路的小蘑菇，頭上兩片嫩葉
     const w = lag * 0.6, cap = both(oval(-w * 0.5, -15, 11.5, 11), box(-14, -28, 14, -14));
     for (const [dx, dy] of [[-7, -5], [7, -6]]) stamp(g, ...lit(leaf(-w * 0.5, -25, dx - w, dy, 0.4), MOSS, 1));
@@ -339,11 +393,54 @@ export const FOES = {
     dots(g, X - 5, Y + 4, ['cc..L.L..cc', '.....L.....'], k);
   },
 };
+// 刻洛斯：三顆頭的地獄犬，塔塔羅的看門狗。四隻腳著地，三顆頭各看各的；q 是呼吸
+function cerbos(g, s, w, q) {
+  const B = { f: '#544468', d: '#3a2e4c', l: '#8a78a0', line: '#181022' }, E = { f: '#ff8a3c', d: '#dc5a28', l: '#ffe08a', line: '#7a2a1c' }, M = { f: '#ff7044', d: '#c43c38', l: '#ffb45c', line: '#5c1c28' };
+  const fire = (x, y, k, t) => { const f = z => poly([x - 5 * k * z, y], [x - 6 * k * z, y - 6 * k * z], [x - 2 * k * z + t, y - 11 * k * z], [x + t * 1.6, y - 18 * k * z], [x + 3 * k * z + t, y - 10 * k * z], [x + 6 * k * z, y - 6 * k * z], [x + 5 * k * z, y]); stamp(g, f(1), E.f, E.line); stamp(g, f(0.62), E.l, null); };
+  const tail = chain([[-36, -30, 7], [-52, -36, 6], [-60 - w, -50, 5], [-56 - w * 2, -64, 3.4]]); stamp(g, ...lit(tail, B, 2)); fire(-56 - w * 2, -62, 1.3, -w);
+  for (const [x, k] of [[-30, 0], [26, 1]]) { const f = any(limb(x, -28, x - 2, -8, 9, 7), oval(x + 2, -5, 10, 5.4)); stamp(g, f, B.d, B.line, [[(i, j) => j > -4, '#2a2038']]); } // 遠的那兩隻腳
+  const body = any(oval(-8, -36, 40, 22), oval(18, -38, 28, 23)); stamp(g, body, B.f, B.line, [[(x, y) => !body(x + 5, y + 5), B.d], [(x, y) => !body(x - 2, y - 2.6), B.l], [(x, y) => y < -44 && Math.abs(((x + y * 0.4 + 120) % 13) - 6.5) < 1.6 && x < 6, E.f]]);
+  for (const [i, x] of [-42, -30, -18, -6].entries()) fire(x, -53 - (i === 1 || i === 2 ? 4 : 0) + Math.abs(i - 1.5), 0.86, -w * 0.8); // 背上的火鬃
+  for (const [x, k] of [[-20, 1], [38, 0]]) { const up = (w > 0) === (k > 0) && w ? 2 : 0, f = any(limb(x, -30, x + 2, -8 - up, 10, 8), oval(x + 5, -5.6 - up, 12, 6)); stamp(g, f, B.f, B.line, [[(i, j) => !f(i + 3, j + 1), B.d], [(i, j) => j > -4.4 - up, '#2a2038']]); for (const d of [-4, 2, 8]) stamp(g, poly([x + 5 + d - 2, -4 - up], [x + 5 + d + 3, 0.6 - up], [x + 5 + d + 2.6, -5 - up]), '#fff2dc', '#6c5444'); }
+  const head = (x, y, r, k) => { // 一顆狗頭：k 1 中間那顆比較大
+    for (const d of [-1, 1]) { const f = poly([x + d * r * 0.42, y - r * 0.7], [x + d * r * 1.02 - w * 0.5, y - r * 1.8 + Math.abs(w) * 0.6], [x + d * r * 1.04, y - r * 0.2]); stamp(g, f, B.f, B.line, [[poly([x + d * r * 0.62, y - r * 0.7], [x + d * r * 0.92 - w * 0.5, y - r * 1.4 + Math.abs(w) * 0.6], [x + d * r * 0.92, y - r * 0.34]), M.f], [i => d > 0 && i > x + r * 0.96, B.d]]); }
+    const f = any(oval(x, y, r * 1.08, r * 0.94), oval(x + 1, y + r * 0.46, r * 0.98, r * 0.66)); stamp(g, f, B.f, B.line, [[(i, j) => !f(i + r * 0.24, j + r * 0.2), B.d], [oval(x - r * 0.46, y - r * 0.58, r * 0.36, r * 0.13), B.l], [(i, j) => Math.abs(i - x) < r * 0.12 && j < y - r * 0.34, E.f]]);
+    const jaw = oval(x + r * 0.1, y + r * 0.52, r * 0.68, r * 0.46); stamp(g, jaw, '#cbb6c4', B.line, [[(i, j) => j > y + r * 0.72, '#9c849c']]);
+    eyes(g, x, y - r * 0.06, r * 0.5, r * 0.25, s);
+    stamp(g, oval(x + r * 0.1, y + r * 0.26, r * 0.2, r * 0.13), B.line, null, [[(i, j) => i < x && j < y + r * 0.26, '#8a78a0']]);
+    if (s === 'dark') { stamp(g, both(oval(x + r * 0.1, y + r * 0.5, r * 0.46, r * 0.36), (i, j) => j > y + r * 0.5), E.f, M.line, [[(i, j) => j > y + r * 0.66, E.l]]); for (const d of [-1, 1]) stamp(g, poly([x + r * 0.1 + d * r * 0.3 - 2, y + r * 0.48], [x + r * 0.1 + d * r * 0.3 + 2, y + r * 0.48], [x + r * 0.1 + d * r * 0.3, y + r * 0.74]), '#ffffff', null); }
+    else for (let i = -Math.round(r * 0.3); i <= Math.round(r * 0.3); i++) dots(g, Math.round(x + r * 0.1) + i, Math.round(y + r * 0.6 + (s === 'hurt' ? Math.abs(i) * 0.4 : -Math.abs(i) * 0.3)), ['L'], { L: B.line });
+    if (k) for (const [i, n] of [[-0.5, 0.7], [0, 1], [0.5, 0.7]]) fire(x + i * r, y - r * 0.86 + Math.abs(i) * 3, n, -w * 0.6);
+  };
+  const b = q * 0.6; head(-2 + w * 0.4, -66 + b, 15, 0); head(52 - w * 0.4, -60 - b, 15, 0); head(26, -72 + b * 0.5, 20, 1);
+  const neck = chain([[8, -46, 4], [26, -42, 4.4], [44, -46, 4]]); stamp(g, neck, M.d, M.line, [[(x) => every(6)(x), GOLD.f], [(x, y) => !neck(x, y - 1.6), M.f]]); stamp(g, ...ball(26, -37, 6, 6, GOLD)); dots(g, 24, -38, ['LLLLL', '..L..'], { L: GOLD.line });
+}
+export const BOSSES = { ...OLD, cerbos };
+// 大眼睛，跟其他 Boss 同一種
+function eyes(g, x, y, gap, r, s) {
+  for (const d of [-1, 1]) {
+    const X = x + d * gap;
+    if (s === 'hurt') stamp(g, any(limb(X + d * r, y - r * 0.8, X - d * r * 0.8, y, 0.9), limb(X - d * r * 0.8, y, X + d * r, y + r * 0.8, 0.9)), '#f0dcff', null);
+    else if (s === 'calm') stamp(g, oval(X, y, r, r * 1.15), '#2c1c3c', INK, [[oval(X - r * 0.3, y - r * 0.42, r * 0.42, r * 0.42), '#ffffff']]);
+    else { stamp(g, both(oval(X, y, r * 1.1, r * 1.1), (i, j) => j > y - r * 0.5 + d * (X - i) * 0.45), '#ff4fc8', INK, [[oval(X, y + r * 0.3, r * 0.5, r * 0.5), '#ffd9f7']]); stamp(g, limb(X + d * r * 1.25, y - r * 1.35, X - d * r * 0.9, y - r * 0.25, 1), INK, null); }
+  }
+}
+// 靈體：恩黛娜用符片請出來的小幫手，不是怪。一片青色的紗，額頭貼著符，拖著兩條飄帶；i 是第幾格
+export const soul = i => keep(`soul/${i}`, () => {
+  const g = grid(26, 30, 28, 13), C = { f: '#a8f4dc', d: '#5cc8b4', l: '#ffffff', line: '#1c6c6c' }, w = [0, 1, 0, -1][i];
+  for (const d of [-1, 1]) stamp(g, chain([[d * 5, -10, 2.4], [d * 8 + w, -4, 1.8], [d * 6 + w * 2, 0, 0.8]]), C.f, C.line);
+  const f = any(oval(0, -16, 8, 8.4), poly([-7.6, -15], [7.6, -15], [6 + w, -5], [2 + w, -8], [w, -3], [-3 + w, -8], [-6 + w, -5])); stamp(g, f, C.f, C.line, [[(x, y) => !f(x + 2, y + 1.6), C.d], [(x, y) => !f(x - 1.4, y - 1.4), C.l]]);
+  stamp(g, box(-2, -26, 2, -18), '#fff8e4', '#8a7058', [[(x, y) => y > -20, '#f0606c']]); dots(g, -1, -25, ['r.r', '.r.', 'rrr'], { r: '#d84a5c' });
+  dots(g, -4, -15, ['LL...LL', 'LL...LL', '...L...'], { L: '#1c4c54' }); dots(g, -6, -13, ['pp.......pp'], { p: '#ffb4c8' });
+  return { img: toCanvas(g), foot: 28, mid: 13 };
+});
+// 測試用：不碰畫布，直接給格子
+export function shape(id, s, f) { const boss = BOSSES[id], g = boss ? grid(168, 148, 140, 84) : grid(104, 80, 72, 52); if (boss) boss(g, s, f.lag, f.flap); else FOES[id](g, s, f); return g; }
 // 蜜蜂：蜂巢球身上兩隻，打架時飛出去的也是這一張
 const BEE = ['.ww.ww.', '.wwwww.', '.LyLyL.', 'LyLyLyL', 'LyLyLwL', '.LyLyL.'], BEEKEY = { w: '#e4f4ff', L: '#4a2a1c', y: '#ffd257' };
 export const bee = () => keep('bee', () => { const g = grid(9, 8, 7, 4); dots(g, -3, -6, BEE, BEEKEY); return { img: toCanvas(g), foot: 7, mid: 4 }; });
-export const HOVER = { fogfly: 8, puffer: 6, jellylamp: 6, chimebird: 8, papercrane: 6 }; // 會飛的離地幾格
-const BROW = { mossball: -39, vinemouse: -29, fogfly: -36, cactball: -39, dunelizard: -32, bonefox: -35, puffer: -34, inkling: -38, jellylamp: -39, cloudsheep: -38, chimebird: -38, sparkball: -32, malletbird: -30, bottlecrab: -38, snailhouse: -44, potsnake: -43, papercrane: -29, beehive: -39, drumbear: -35, isleturtle: -35 }; // 王冠底邊的高度
+export const HOVER = { fogfly: 8, puffer: 6, jellylamp: 6, chimebird: 8, papercrane: 6, wisp: 8 }; // 會飛的離地幾格
+const BROW = { mossball: -39, vinemouse: -29, fogfly: -36, cactball: -39, dunelizard: -32, bonefox: -35, puffer: -34, inkling: -38, jellylamp: -39, cloudsheep: -38, chimebird: -38, sparkball: -32, malletbird: -30, bottlecrab: -38, snailhouse: -44, potsnake: -43, papercrane: -29, beehive: -39, drumbear: -35, isleturtle: -35, hellpup: -36, kettle: -38, wisp: -34, lavahog: -33, chilibomb: -33 }; // 王冠底邊的高度
 
 // 畫 --------------------------------------------------------------------
 

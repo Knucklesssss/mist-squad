@@ -1,22 +1,12 @@
 // 續玩：把打到一半的一輪存起來。只存「買東西的時候」，打架是算得出來的，不用存。不碰畫面，Node 也能跑。
 // fighting：已經按了開打，讀回來要重打同一波（結果一定一樣）；paid：這一波的霧晶已經給過了
-import { COLS, ELITES, FOES, BOSSES, ITEMS, PACTS, REGIONS, RELICS, ROWS, SIDES, STOPS, T, UNITS, WHEN, fieldMax, renamed, spotAt } from './sim.js';
+import { AIMS, BASE, COLS, ELITES, FIVE, FOES, BOSSES, ITEMS, MISTS, PACTS, REGIONS, RELICS, ROWS, RULES, SIDES, STOPS, T, UNITS, WHEN, canStand, dice, fieldMax, renamed } from './sim.js';
 import { TALENTS } from './camp.js';
+export { dice };
 
 export const VERSION = 1; // 規則大改、舊的一輪讀不回來的時候加 1
-// 亂數：記得現在走到哪，讀回來會接著同一串。重新整理也換不到別的牌
-export function dice(seed) {
-  let s = seed | 0;
-  const next = () => {
-    s = (s + 0x6d2b79f5) | 0;
-    let x = Math.imul(s ^ (s >>> 15), s | 1);
-    x = (x + Math.imul(x ^ (x >>> 7), x | 61)) ^ x;
-    return ((x ^ (x >>> 14)) >>> 0) / 4294967296;
-  };
-  return Object.assign(next, { at: () => s });
-}
 // 後來才加的欄位：舊的一輪沒有，就用這裡的
-const LATER = { stop: 'recruit', stops: ['recruit', 'forge', 'supply'], ore: 0, boosts: [], flag: null, vow: null, vows: [], items: [], scout: 0, heals: 0 };
+const LATER = { stop: 'recruit', stops: ['recruit', 'forge', 'supply'], ore: 0, boosts: [], flag: null, vow: null, vows: [], items: [], scout: 0, heals: 0, asks: [], aimed: false, mist: null, rules: [], mode: null, gratis: false, buys: 0, traded: false, luck: 0, track: [] };
 const SAVED = [...Object.keys(LATER), 'talents', 'goods', 'pool', 'level', 'upAt', 'cores', 'free', 'no', 'hearts', 'gold', 'units', 'offers', 'gifts', 'waves', 'foxed', 'uid', 'relics', 'stats', 'dust', 'key'];
 export const pack = (run, ms, more) => JSON.stringify({ v: VERSION, seed: run.rng.at(), ms: Math.round(ms), run: Object.fromEntries(SAVED.map(k => [k, run[k]])), ...more });
 
@@ -31,7 +21,9 @@ function fine(r) { // 每一格都要看得懂；有一格不對，就當作沒�
   if (!own(STOPS, r.stop) || !all(r.stops, id => own(STOPS, id), 4) || !int(r.ore, 0, 9999) || !int(r.scout, 0, 9999) || !int(r.heals, 0, T.supply.heals)) return false;
   if (!all(r.boosts, id => own(PACTS, id), 9) || !(r.flag === null || own(PACTS, r.flag)) || !(r.vow === null || side(r.vow)) || !all(r.vows, side, 3) || !all(r.items, id => own(ITEMS, id), 3)) return false;
   if (!all(r.talents, id => own(TALENTS, id)) || !all(r.goods, id => own(RELICS, id)) || !all(r.relics, id => own(RELICS, id))) return false;
-  if (!all(r.pool, unit) || !T.pool.every((n, i) => r.pool.filter(id => UNITS[id].tier === i + 1).length === n)) return false;
+  if (!int(r.free, 0, 9) || !int(r.buys, 0, 999) || !int(r.luck, 0, 9999) || !all(r.track, n => int(n, 0, T.hearts), 9999)) return false;
+  if (!(r.mist === null || own(MISTS, r.mist)) || !all(r.rules, id => own(RULES, id), 9) || !all(r.asks, ask, 9) || !fineMode(r.mode)) return false;
+  if (!all(r.pool, unit, 60) || new Set(r.pool).size !== r.pool.length || !T.pool.every((n, i) => r.pool.filter(id => UNITS[id].tier === i + 1).length >= n)) return false;
   if (!Array.isArray(r.offers) || r.offers.length !== T.offers || !r.offers.every(o => o === null || unit(o?.id))) return false;
   if (!all(r.gifts, g => all(g, unit, 3) && g.length > 0)) return false;
   if (!r.stats || typeof r.stats !== 'object' || !['stars', 'rolls', 'bought', 'perfect', 'leaks', 'shines', 'fused', 'elites', 'bosses'].every(k => int(r.stats[k], 0, 999999))) return false;
@@ -39,14 +31,17 @@ function fine(r) { // 每一格都要看得懂；有一格不對，就當作沒�
   if (!all(r.waves, w => w && (w.boss === null || own(BOSSES, w.boss)) && all(w.groups, group, 9) && w.groups.length > 0, 9999) || r.waves.length < Math.max(T.waves, r.no)) return false;
   const seats = new Set();
   const good = u => {
-    if (!u || !unit(u.id) || !int(u.uid, 1, r.uid - 1) || !int(u.star, 1, 3) || ![u.dAtk, u.dHp, u.dig ?? 0].every(n => num(n, 0, 1e6)) || [u.shine, u.forged].some(x => x !== undefined && typeof x !== 'boolean') || (u.when !== undefined && !own(WHEN, u.when)) || (u.alt !== undefined && !own(REGIONS, u.alt))) return false;
+    if (!u || !unit(u.id) || !int(u.uid, 1, r.uid - 1) || !int(u.star, 1, 3) || ![u.dAtk, u.dHp, u.dig ?? 0].every(n => num(n, 0, 1e6)) || [u.shine, u.forged].some(x => x !== undefined && typeof x !== 'boolean') || (u.when !== undefined && !own(WHEN, u.when)) || (u.alt !== undefined && !own(REGIONS, u.alt)) || (u.five !== undefined && !own(FIVE, u.five)) || (u.aim !== undefined && !own(AIMS, u.aim))) return false;
     const at = u.cell == null ? `s${u.seat}` : `c${u.cell}`;
     if (seats.has(at) || seats.has(`u${u.uid}`)) return false;
     seats.add(at).add(`u${u.uid}`);
-    return u.cell == null ? int(u.seat, 0, T.bench - 1) : int(u.cell, 0, COLS * ROWS - 1) && spotAt(u.cell, r.no) === UNITS[u.id].spot;
+    return u.cell == null ? int(u.seat, 0, T.bench - 1) : int(u.cell, 0, COLS * ROWS - 1) && canStand(u, u.cell, r.no);
   };
-  return all(r.units, good, 99) && r.units.filter(u => u.cell != null).length <= fieldMax(r.no);
+  return all(r.units, good, 99) && r.units.filter(u => u.cell != null).length <= fieldMax(r.no, r.rules);
 }
+const ASKS = { troop: REGIONS, pack: { gold: 1, relic: 1 }, guest: UNITS, aim: AIMS, mist: MISTS };
+const ask = a => a && own(ASKS, a.kind) && all(a.list, id => own(ASKS[a.kind], id), 9) && a.list.length > 0 && (a.uid === undefined || int(a.uid, 1, 999999));
+const fineMode = m => m === null || (m && ['daily', 'duel', 'trial', 'deal', 'pal', 'boss'].includes(m.kind) && (m.id === undefined || (typeof m.id === 'string' && m.id.length < 20)) && (m.kind !== 'pal' || unit(m.id)) && (m.kind !== 'boss' || own(BOSSES, m.id)) && (m.seed === undefined || Number.isInteger(m.seed)) && (m.last === undefined || int(m.last, 1, 99)) && (m.rival === undefined || all(m.rival, n => int(n, 0, T.hearts))));
 // 讀回來：{ run, ms, fighting, paid }；沒有、壞掉、版本不對都回傳 null
 export function unpack(text) {
   let s = null;
@@ -59,10 +54,12 @@ export function unpack(text) {
     run.pool = run.pool.map(renamed); // 舊存檔：夥伴改過名字
     run.gifts = run.gifts.map(g => g.map(renamed));
     for (const u of [...run.units, ...run.offers]) if (u) u.id = renamed(u.id);
+    if (run.pool.every(id => UNITS[id]?.tier !== 5)) run.pool.push(...BASE.filter(id => UNITS[id].tier === 5)); // 營地五級是後來才有的
+    run.free = run.free === true ? 1 : run.free || 0; // 以前只記有沒有免費，現在記幾次
     if (!fine(run)) return null;
   } catch {
     return null;
   }
-  Object.assign(run, { rng: dice(s.seed), free: run.free === true, wave: run.waves[run.no - 1], phase: 'shop', treasure: null });
+  Object.assign(run, { rng: dice(s.seed), wave: run.waves[run.no - 1], phase: 'shop', treasure: null });
   return { run, ms: num(s.ms, 0, 1e12) ? s.ms : 0, fighting: s.fighting === true, paid: s.paid === true };
 }
