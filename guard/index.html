@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>驅霧小隊・守路試玩版</title>
+<meta name="description" content="買夥伴、升星、擺位置，擋住沿路走來的怪物。打架自動，撐過 10 波就通關。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://knucklesssss.github.io/mist-squad/guard/">
+<meta property="og:title" content="驅霧小隊・守路試玩版">
+<meta property="og:description" content="買夥伴、升星、擺位置，擋住沿路走來的怪物。打架自動，撐過 10 波就通關。建議用電腦玩。">
+<link rel="icon" href="data:,">
+<style>
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: #120c1e; color: #f6f0ff; font: 16px/1.45 system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif; user-select: none; }
+img { image-rendering: pixelated; display: block; }
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; padding: 0; }
+button:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
+#stage { position: fixed; overflow: hidden; }
+#canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#ui { position: absolute; left: 0; top: 0; height: 720px; transform-origin: 0 0; }
+.dark { background: rgba(28, 18, 48, .86); border-radius: 12px; }
+
+#top { position: absolute; left: 14px; right: 14px; top: 10px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; }
+#top > * { pointer-events: auto; }
+#round { font-weight: 800; font-size: 18px; padding: 4px 14px; }
+#hearts { color: #ff6b88; margin-left: 10px; font-variant-numeric: tabular-nums; }
+#track { display: flex; gap: 5px; align-items: center; padding: 5px 12px; height: 35px; }
+#track i { width: 20px; height: 10px; border-radius: 5px; background: #54487a; }
+#track i.boss { width: 24px; height: 24px; border-radius: 50%; font: 900 13px/24px system-ui; font-style: normal; text-align: center; color: #d8ccec; }
+#track i.done { background: #ffd34d; color: #3b2208; }
+#track i.now { box-shadow: 0 0 0 3px #ff7ab8; }
+.tool { padding: 5px 13px; font-weight: 700; font-size: 15px; }
+
+#perks { position: absolute; left: 14px; top: 54px; display: grid; gap: 4px; width: 200px; }
+.perk { padding: 2px 10px 3px; font-size: 13px; line-height: 1.35; opacity: .8; width: fit-content; }
+.perk.on { opacity: 1; box-shadow: inset 0 0 0 2px var(--c); }
+.perk b { font-size: 14px; }
+.perk b i { font-style: normal; color: var(--c); }
+
+.lane { position: absolute; right: 10px; display: grid; gap: 4px; padding: 6px 8px; box-shadow: inset 0 0 0 2px #ff7ab8; }
+.lane button { display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: 18px; text-align: left; }
+.lane img { width: 48px; height: 43px; object-fit: cover; object-position: 50% 20%; }
+.lane .boss img { width: 72px; height: 66px; object-fit: contain; }
+.kind { font-size: 13px; font-weight: 900; border-radius: 7px; padding: 0 7px; background: #6a5a90; }
+.kind.fast { background: #2f8f6a; } .kind.hard { background: #7a7f8f; } .kind.fly { background: #3f7fd0; } .kind.thick { background: #a0663a; } .kind.sore { background: #c23a55; } .kind.king { background: #a03a8a; }
+
+.cell { position: absolute; }
+#tip { position: absolute; z-index: 5; left: 14px; bottom: 262px; width: 284px; padding: 9px 13px 11px; background: #fff6dc; color: #3b2233; border-radius: 14px; font-size: 15px; pointer-events: none; box-shadow: 0 5px 0 rgba(0, 0, 0, .3); }
+#tip.hold { pointer-events: auto; }
+#tip.high { bottom: 118px; }
+#tip strong { font-size: 18px; margin-right: 8px; }
+#tip p { margin: 3px 0 0; }
+#tip small { color: #8a6a78; display: block; margin-top: 3px; line-height: 1.35; }
+#tip button { margin-top: 7px; padding: 5px 16px; border-radius: 10px; background: #d8465f; color: #fff; font-weight: 800; }
+.tag { font-size: 13px; font-weight: 800; color: #fff; background: var(--c); border-radius: 99px; padding: 1px 9px; }
+
+#shop { position: absolute; left: 0; right: 0; bottom: 0; height: 254px; padding: 7px 12px 8px; display: flex; gap: 12px; background: linear-gradient(rgba(28, 18, 48, .94), rgba(20, 12, 36, .98)); border-top: 3px solid #4b3a72; transition: transform .28s ease-in; }
+#shop.away { transform: translateY(270px); }
+.side { flex: 0 0 134px; display: flex; flex-direction: column; gap: 8px; justify-content: center; }
+#gold { font-weight: 900; font-size: 34px; line-height: 1; color: #ffd34d; text-align: center; }
+#gold small { font-size: 14px; color: #e8d9b0; margin-left: 6px; }
+.big { padding: 11px 8px; border-radius: 14px; font-weight: 900; font-size: 18px; background: #4b3a72; text-align: center; }
+.big:hover:enabled { filter: brightness(1.15); }
+.big:disabled { opacity: .45; cursor: default; }
+.big small { display: block; font-size: 13px; font-weight: 700; opacity: .85; }
+.go { background: #ffd34d; color: #3b2208; }
+#fight { padding: 20px 8px; font-size: 26px; }
+#cap { text-align: center; font-weight: 800; font-size: 15px; color: #d8ccec; }
+#cap.room { color: #7fe0a0; }
+#mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; position: relative; }
+#bench { display: flex; gap: 6px; height: 74px; align-items: stretch; justify-content: center; }
+#bench > b { width: 58px; font-size: 14px; line-height: 1.25; align-self: center; color: #cbbce6; }
+.seat { position: relative; flex: 1 1 0; max-width: 96px; border-radius: 11px; border: 2px dashed #54457c; background: rgba(255, 255, 255, .04); touch-action: none; overflow: hidden; }
+.seat.full { border: 2px solid var(--c); background: #37285a; }
+.seat.sel, .seat.can { border: 3px solid #fff; background: #54407f; }
+.seat img { width: 74px; height: 66px; margin: 3px auto 0; object-fit: cover; object-position: 50% 0; }
+.seat span { position: absolute; left: 4px; top: 1px; font-size: 13px; color: #ffd34d; text-shadow: 0 0 3px #000, 0 1px 0 #000; }
+.seat em { position: absolute; right: 3px; bottom: 2px; font: 900 11px/1.4 system-ui; padding: 0 5px; border-radius: 6px; }
+.road { background: #a8743c; color: #fff; } .high { background: #3f6fc0; color: #fff; }
+#offers { flex: 1; display: flex; gap: 8px; justify-content: center; min-height: 0; }
+.slot { position: relative; flex: 1 1 0; max-width: 214px; min-width: 0; display: flex; }
+.card { position: relative; flex: 1 1 0; min-width: 0; padding: 4px 8px 5px; border-radius: 13px; background: #37285a; border: 3px solid #4b3a72; border-top: 6px solid var(--c); text-align: left; font-size: 13.5px; line-height: 1.34; touch-action: none; display: grid; grid-template-columns: 66px 1fr; grid-template-rows: 60px 1fr; column-gap: 7px; }
+.card:hover { background: #443270; border-color: #fff; border-top-color: var(--c); }
+.card.poor { filter: brightness(.62); }
+.card.same { box-shadow: 0 0 0 3px #7fe0a0; }
+.card.up { box-shadow: 0 0 0 4px #ffd34d, 0 0 18px #ffd34d; }
+.card.kept { background: #2c4a66; }
+.card img { width: 67px; height: 60px; object-fit: cover; object-position: 50% 0; }
+.card .n { font-weight: 900; font-size: 17px; line-height: 1.2; white-space: nowrap; }
+.card .where { display: inline-block; font-size: 12px; font-weight: 800; border-radius: 7px; padding: 0 6px; white-space: nowrap; }
+.card .nums2 { font-size: 13px; font-weight: 800; white-space: nowrap; color: #ffd9b0; }
+.card p { grid-column: 1 / -1; margin: 3px 0 0; }
+.cost { position: absolute; left: 9px; bottom: 4px; color: #ffd34d; font-weight: 800; font-size: 13px; }
+.flag { position: absolute; bottom: 5px; left: 60px; white-space: nowrap; padding: 0 9px; border-radius: 99px; background: #7fe0a0; color: #123524; font-weight: 900; font-size: 12px; }
+.up .flag { background: #ffd34d; color: #3b2208; }
+.lock { position: absolute; right: 7px; bottom: 7px; padding: 0 7px; border-radius: 8px; background: rgba(20, 12, 36, .75); font-size: 12px; font-weight: 800; }
+.lock.on { background: #7fc4ff; color: #10283c; }
+.gone { flex: 1 1 0; max-width: 214px; border-radius: 13px; border: 2px dashed #4b3a72; }
+#sell { position: absolute; left: 0; right: 0; bottom: 0; top: 80px; display: grid; place-items: center; background: rgba(130, 26, 52, .95); border-radius: 13px; font-size: 26px; font-weight: 900; }
+#hint { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); padding: 5px 18px; border-radius: 12px; background: #fff6dc; color: #3b2233; font-weight: 800; font-size: 17px; white-space: nowrap; pointer-events: none; z-index: 3; }
+#hint.bad { background: #ffd0d8; }
+
+#battle { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; gap: 12px; align-items: flex-end; justify-content: space-between; }
+#crew { display: flex; gap: 6px; }
+.chip { position: relative; width: 92px; padding: 3px 4px 4px; border: 2px solid var(--c); border-radius: 11px; background: rgba(28, 18, 48, .88); font-size: 12px; font-weight: 700; text-align: center; line-height: 1.25; }
+.chip img { width: 52px; height: 46px; margin: 0 auto; object-fit: cover; object-position: 50% 0; }
+.chip b { display: block; font-size: 13px; color: #ffe9b8; white-space: nowrap; }
+.chip.lit { background: #6a4fa0; border-color: #fff; }
+.chip.out { opacity: .4; }
+#speed { display: flex; gap: 8px; flex: none; }
+#speed button { padding: 9px 18px; font-weight: 800; }
+
+#ghost { position: fixed; z-index: 9; pointer-events: none; transform: translate(-50%, -70%); filter: drop-shadow(0 8px 0 rgba(0, 0, 0, .3)); }
+#sheet { position: absolute; inset: 0; z-index: 7; display: grid; place-content: center; justify-items: center; gap: 12px; background: rgba(16, 9, 30, .86); text-align: center; }
+#sheet.light { background: rgba(16, 9, 30, .72); }
+#sheet h1 { margin: 0; font-size: 40px; line-height: 1.15; }
+#sheet p { margin: 0; font-size: 18px; color: #e2d8f2; }
+#sheet .row { display: flex; gap: 14px; }
+#sheet .row .card { width: 214px; height: 158px; flex: none; }
+#sheet .go { padding: 11px 40px; font-size: 22px; border-radius: 14px; font-weight: 900; }
+.plainbtn { padding: 6px 18px; border-radius: 12px; background: #4b3a72; font-weight: 800; }
+.how { display: grid; grid-template-columns: repeat(3, 262px); gap: 14px; }
+.how div { padding: 13px 16px; text-align: left; font-size: 16px; }
+.how b { display: block; font-size: 20px; color: #ffd34d; }
+.report { display: grid; gap: 3px; padding: 9px 14px; width: 660px; text-align: left; font-size: 15px; }
+.report div { display: grid; grid-template-columns: 38px 92px 1fr 270px; gap: 8px; align-items: center; }
+.report img { width: 38px; height: 34px; object-fit: cover; object-position: 50% 0; }
+.report u { display: block; height: 14px; border-radius: 7px; background: var(--c); min-width: 2px; text-decoration: none; }
+.report span { color: #ffe9b8; font-weight: 700; }
+.plan { border-radius: 12px; box-shadow: 0 0 0 3px #4b3a72; }
+.two { display: flex; gap: 14px; align-items: center; }
+.nums { display: flex; gap: 36px; font-size: 15px; color: #d8ccec; }
+.nums b { display: block; font-size: 32px; color: #fff; line-height: 1.2; }
+#turn { display: none; }
+@media (orientation: portrait) and (max-width: 700px) { #turn { display: grid; place-content: center; position: fixed; inset: 0; z-index: 20; background: #1c1230; text-align: center; font-size: 20px; font-weight: 800; } }
+@media (prefers-reduced-motion: reduce) { #shop { transition: none; } }
+</style>
+</head>
+<body>
+<div id="turn">把手機轉成橫的來玩<br>（用電腦玩更清楚）</div>
+<div id="stage">
+  <canvas id="canvas"></canvas>
+  <div id="ui">
+    <div id="cells"></div>
+    <div id="top">
+      <div id="round" class="dark"><span id="roundno"></span><span id="hearts"></span></div>
+      <div id="track" class="dark"></div>
+      <div><button id="music" class="dark tool" type="button">音樂：開</button> <button id="sound" class="dark tool" type="button">音效：開</button></div>
+    </div>
+    <div id="perks"></div>
+    <div id="lanes"></div>
+    <div id="tip" hidden></div>
+    <div id="hint" hidden></div>
+    <div id="shop">
+      <div class="side">
+        <div id="gold"></div>
+        <button id="roll" class="big" type="button">換一批<small>1 金幣（R）</small></button>
+        <button id="gift" class="big go" type="button" hidden>領夥伴</button>
+      </div>
+      <div id="mid">
+        <div id="bench"></div>
+        <div id="offers"></div>
+        <div id="sell" hidden></div>
+      </div>
+      <div class="side"><div id="cap"></div><button id="fight" class="big go" type="button">開打</button></div>
+    </div>
+    <div id="battle" hidden>
+      <div id="crew"></div>
+      <div id="speed"><button id="fast" class="dark" type="button">速度 ×1</button><button id="skip" class="dark" type="button">跳過</button></div>
+    </div>
+    <div id="sheet"></div>
+  </div>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

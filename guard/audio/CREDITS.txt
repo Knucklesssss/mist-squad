@@ -1,0 +1,13 @@
+﻿這個資料夾的聲音都是 CC0（公眾領域貢獻，可自由使用和修改），2026-12-23 從 OpenGameArt 下載後轉檔、剪短、調音量。
+
+音樂：Juhani Junkala（SubspaceAudio），https://juhanijunkala.com/
+  town-*   JRPG Pack 2 Towns    https://opengameart.org/content/jrpg-pack-2-towns
+           nemora = Home Town，serusha = Bazaar，bythos = Sunshine Coast，shamayim = Where Time Stands Still
+  fight-*  JRPG Pack 5 Action   https://opengameart.org/content/jrpg-pack-5-action
+           1 = Preparing For Battle，2 = Army Approaching，3 = Encounter With The Witches
+  boss-*   JRPG Pack 3 Evil     https://opengameart.org/content/jrpg-pack-3-evil
+           dryas = Witch's Lair，bashmu = Ancient Evil Awakens，lanterna = Catacombs，procella = Apocalypse
+
+音效：rubberduck
+  ink、vine、splash、heal、soft、rain   40 CC0 water / splash / slime SFX   https://opengameart.org/content/40-cc0-water-splash-slime-sfx
+  其他                                  80 CC0 RPG SFX                      https://opengameart.org/content/80-cc0-rpg-sfx
