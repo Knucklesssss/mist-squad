@@ -1,7 +1,7 @@
 // 營地的畫面：天賦（和三格配置）、寶物（解鎖、寶箱候選池）、外觀。規則在 camp.js，工具由 main.js 給
-import { RELICS, rarityOf, typeOf } from './sim.js?v=bb64df3b';
-import * as home from './camp.js?v=bb64df3b';
-import { TRIALS } from './board.js?v=bb64df3b';
+import { RELICS, rarityOf, typeOf } from './sim.js?v=88c42e21';
+import * as home from './camp.js?v=88c42e21';
+import { TRIALS } from './board.js?v=88c42e21';
 import { drawHero } from '../squad/js/render/figure.js';
 
 export function makeCamp(k) {

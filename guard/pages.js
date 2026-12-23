@@ -1,7 +1,7 @@
 // 主頁和暫停選單打開的頁面：圖鑑和名單、招募、戰績、怎麼玩。只管畫面；規則在 camp.js，疊畫面和畫圖的工具由 main.js 給
-import { BOSSES, ELITES, FIVE, FOES, GIFTED, IDS, KIN, KINDS, MISTS, NEW, PACTS, REGIONS, RELICS, T, UNITS, foeName, needOf, rarityOf, typeOf, ultOf } from './sim.js?v=bb64df3b';
-import * as home from './camp.js?v=bb64df3b';
-import { setup } from './board.js?v=bb64df3b';
+import { BOSSES, ELITES, FIVE, FOES, GIFTED, IDS, KIN, KINDS, MISTS, NEW, PACTS, REGIONS, RELICS, T, UNITS, foeName, needOf, rarityOf, typeOf, ultOf } from './sim.js?v=88c42e21';
+import * as home from './camp.js?v=88c42e21';
+import { setup } from './board.js?v=88c42e21';
 
 const SIZE = T.pool.reduce((n, x) => n + x, 0); // 一輪帶幾個夥伴
 
