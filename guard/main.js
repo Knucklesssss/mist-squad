@@ -898,18 +898,27 @@ function render() {
     const slot = el('div', 'slot');
     const c = card(o.id);
     c.dataset.offer = i;
-    const have = run.units.filter(u => u.id === o.id && u.star === 1).length;
-    if (have) c.classList.add(have >= 2 ? 'up' : 'same');
+    const [have, twos] = [1, 2].map(n => run.units.filter(u => u.id === o.id && u.star === n).length);
+    const stars = have < 2 ? 0 : twos < 2 ? 2 : 3; // 買了會升到幾星（兩個 ★★ 在等，就一路升到 ★★★）
+    const poor = run.gold < T.price;
+    if (have) c.classList.add(stars ? 'up' : 'same');
     if (o.kept) c.classList.add('kept');
-    if (run.gold < T.price) c.classList.add('poor');
-    c.append(el('span', 'cost', `${T.price} 金幣`));
-    if (have) c.append(el('span', 'flag', have >= 2 ? '會升星！' : '有 1 個'));
+    if (poor) c.classList.add('poor');
+    const cost = el('span', 'cost', String(T.price));
+    cost.append(el('span', '', ' 金幣')); // 畫面窄的時候只留數字
+    c.append(cost);
+    if (have) c.append(el('span', 'flag', stars ? `升 ${'★'.repeat(stars)}` : '有 1 個'));
+    if (stars && !poor) { // 買得起又會升星：金光、掃過去的亮光、四個角閃星星
+      slot.classList.add('up');
+      slot.style.setProperty('--at', `${-(performance.now() % 2400)}ms`); // 畫面重畫時，動畫接著播、不從頭來
+      c.append(el('i', 'sheen'), ...[0, 1, 2, 3].map(() => el('i', 'spark')));
+    }
     const link = linkOf(o.id);
     if (link) {
       c.classList.add('linked');
       c.append(el('span', 'link', `上場就${link}`));
     }
-    c.setAttribute('aria-label', `買${UNITS[o.id].name}，${T.price} 金幣。${UNITS[o.id].text(1)}`);
+    c.setAttribute('aria-label', `買${UNITS[o.id].name}，${T.price} 金幣。${stars ? `買了會升到 ${stars} 星。` : have ? '已經有 1 個。' : ''}${UNITS[o.id].text(1)}`);
     const lock = button(`lock${o.kept ? ' on' : ''}`, o.kept ? '已留著' : '留著', () => {
       keep(run, i);
       render();
