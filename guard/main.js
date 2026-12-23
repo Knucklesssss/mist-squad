@@ -106,10 +106,13 @@ function kept() {
 }
 // 設定
 const SET = 'mist-guard-set';
-const set = { music: true, sound: true, speed: 1 };
+const set = { music: 100, sound: 100, speed: 1 }; // 音量 0～100
 try {
   const old = JSON.parse(localStorage.getItem(SET)) ?? {};
-  for (const k of ['music', 'sound']) if (typeof old[k] === 'boolean') set[k] = old[k];
+  for (const k of ['music', 'sound']) {
+    if (typeof old[k] === 'boolean') set[k] = old[k] ? 100 : 0; // 以前只有開和關
+    else if (Number.isFinite(old[k])) set[k] = Math.max(0, Math.min(100, old[k]));
+  }
   if ([1, 2, 4].includes(old.speed)) set.speed = old.speed;
 } catch { /* 沒有就用預設 */ }
 function setTo(more) {
@@ -2399,17 +2402,19 @@ function picture(id, w = 150, h = 130) { // 夥伴大一點的全身圖
   drawHero(g, { id, x: w / 2, y: h - 10 });
   return c;
 }
-function switches() { // 音樂、音效、打架速度
-  const box = el('div', 'row switches');
+function switches() { // 音樂和音效的音量、打架速度
+  const box = el('div', 'switches');
   for (const [k, name] of [['music', '音樂'], ['sound', '音效']]) {
-    const b = button('dark tool', '', () => {
-      setTo({ [k]: !set[k] });
-      show();
-      play('click');
-    });
-    const show = () => { put(b, `${name}：${set[k] ? '開' : '關'}`); b.setAttribute('aria-pressed', String(set[k])); };
+    const bar = document.createElement('input');
+    Object.assign(bar, { type: 'range', min: 0, max: 100, step: 5, value: set[k] });
+    const num = el('b');
+    const show = () => { put(num, set[k] ? `${set[k]}%` : '靜音'); bar.setAttribute('aria-valuetext', num.textContent); };
+    bar.addEventListener('input', () => { setTo({ [k]: Number(bar.value) }); show(); });
+    if (k === 'sound') bar.addEventListener('change', () => play('buy')); // 放開時響一聲，聽得出現在多大聲
     show();
-    box.append(b);
+    const line = el('label');
+    line.append(el('span', '', name), bar, num);
+    box.append(line);
   }
   const fast = button('dark tool', `打架速度：×${set.speed}`, () => {
     setTo({ speed: set.speed === 1 ? 2 : set.speed === 2 ? 4 : 1 });
