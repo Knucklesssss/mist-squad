@@ -1,6 +1,6 @@
 // 大招的樣子：每個夥伴一招，一眼就看得出是誰放的。只管畫面；打到誰、多痛寫在 sim.js 的 ULTS
 // 座標都是戰場的格子。at 是被打到的怪（身體中間），pals 是場上的夥伴（腳下）
-import { relicIcon } from './relics.js?v=88c42e21';
+import { relicIcon } from './relics.js?v=6d97534b';
 
 const pics = new Map();
 const pic = id => { if (!pics.has(id)) pics.set(id, relicIcon(id)); return pics.get(id); };

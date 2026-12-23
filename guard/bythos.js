@@ -2,7 +2,7 @@
 import { any, both, box, chain, dots, every, limb, not, oval, poly, stamp, put, tint } from '../squad/js/art/grid.js';
 import { flare, shoe } from '../squad/js/art/body.js';
 import { GOLD, leaf, lit } from '../squad/js/art/shade.js';
-import { BASH, CAST, LASH, SWING, back, bodice, cape, hair, held, patch, skirt, stick } from './wear.js?v=88c42e21';
+import { BASH, CAST, LASH, SWING, back, bodice, cape, hair, held, patch, skirt, stick } from './wear.js?v=6d97534b';
 
 const WHITE = { f: '#ffffff', d: '#d2e0f4', l: '#ffffff', line: '#7088b4' };
 const NAVY = { f: '#3f569c', d: '#2d3f78', l: '#7089d0', line: '#1a2450' };

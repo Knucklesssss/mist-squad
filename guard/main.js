@@ -1,23 +1,23 @@
 // 守路試玩版的畫面、操作和聲音。規則在 sim.js，主頁的其他頁面在 pages.js，停靠站在 stops.js。圖和共用程式借用 ../squad/js/，刪掉 squad 之前要先搬過來。存檔有三份：營地（camp.js）、打到一半的一輪（save.js）、設定；不碰正式版的存檔。
-import { AIMS, BOSSES, COLS, DT, actAs, foresee, guest, pactsOf, roams, ELITES, FIVE, FOES, KINDS, LASTING, MAPS, MISTS, ITEMS, NEW, PACTS, REGIONS, RELICS, ROWS, RULES, SOAKS, STOPS, T, TIMED, UNITS, WHEN, betterPlan, blockOf, bonuses, buy, canFight, canRoll, canTake, cellAt, createFight, createRun, cutOf, fieldMax, finish, foeName, foeNow, fuse, goOn, isPath, isTwin, keep, levelCost, levelDue, levelUp, lvOf, mapAt, move, needOf, nextWave, onBench, onField, optOf, plan, palHere, peekRoll, posOf, powerOf, prepare, priceOf, rangeOf, reach, regret, relicText, reroll, rise, rollCost, seenTo, sell, shine, spotAt, step, takeGift, takeRelic, tierOf, topUnit, twinOf, ultOf, mistDue, lastOf, canStand, rarityOf, typeOf, xy } from './sim.js?v=88c42e21';
-import { relicIcon } from './relics.js?v=88c42e21';
-import * as home from './camp.js?v=88c42e21';
-import { dice, pack, unpack } from './save.js?v=88c42e21';
-import { modeName, record } from './board.js?v=88c42e21';
-import { makePages } from './pages.js?v=88c42e21';
-import { makeCamp } from './camppage.js?v=88c42e21';
-import { makeBoard } from './challenge.js?v=88c42e21';
-import { makeStops } from './stops.js?v=88c42e21';
-import { makeUlts } from './ults.js?v=88c42e21';
-import { TALES } from './tales.js?v=88c42e21';
-import { peek, sleep, song, sound, turn, unlock } from './sound.js?v=88c42e21';
+import { AIMS, BOSSES, COLS, DT, actAs, foresee, guest, pactsOf, roams, ELITES, FIVE, FOES, KINDS, LASTING, MAPS, MISTS, ITEMS, NEW, PACTS, REGIONS, RELICS, ROWS, RULES, SOAKS, STOPS, T, TIMED, UNITS, WHEN, betterPlan, blockOf, bonuses, buy, canFight, canRoll, canTake, cellAt, createFight, createRun, cutOf, fieldMax, finish, foeName, foeNow, fuse, goOn, isPath, isTwin, keep, levelCost, levelDue, levelUp, lvOf, mapAt, move, needOf, nextWave, onBench, onField, optOf, plan, palHere, peekRoll, posOf, powerOf, prepare, priceOf, rangeOf, reach, regret, relicText, reroll, rise, rollCost, seenTo, sell, shine, spotAt, step, takeGift, takeRelic, tierOf, topUnit, twinOf, ultOf, mistDue, lastOf, canStand, rarityOf, typeOf, xy } from './sim.js?v=6d97534b';
+import { relicIcon } from './relics.js?v=6d97534b';
+import * as home from './camp.js?v=6d97534b';
+import { dice, pack, unpack } from './save.js?v=6d97534b';
+import { modeName, record } from './board.js?v=6d97534b';
+import { makePages } from './pages.js?v=6d97534b';
+import { makeCamp } from './camppage.js?v=6d97534b';
+import { makeBoard } from './challenge.js?v=6d97534b';
+import { makeStops } from './stops.js?v=6d97534b';
+import { makeUlts } from './ults.js?v=6d97534b';
+import { TALES } from './tales.js?v=6d97534b';
+import { peek, sleep, song, sound, turn, unlock } from './sound.js?v=6d97534b';
 import { CHAR_IDS, isBoss } from '../squad/js/art/index.js';
 import { drawHero, warm } from '../squad/js/render/figure.js';
 import { button, el, put } from '../squad/js/ui/dom.js';
-import { blit, burst, fog, number, smoke, terrain } from './look.js?v=88c42e21';
-import { blaze, fireLine, flame } from './fire.js?v=88c42e21';
-import { SQUASH, bee, drawMob, mobBox, shadow, soul, warmMobs, wrap } from './mobs.js?v=88c42e21';
-import './pals.js?v=88c42e21';
+import { blit, burst, fog, number, smoke, terrain } from './look.js?v=6d97534b';
+import { blaze, fireLine, flame } from './fire.js?v=6d97534b';
+import { SQUASH, bee, drawMob, mobBox, shadow, soul, warmMobs, wrap } from './mobs.js?v=6d97534b';
+import './pals.js?v=6d97534b';
 
 const $ = id => document.getElementById(id);
 const canvas = $('canvas');
@@ -1412,12 +1412,13 @@ function render() {
     row.title = `會來：${soon.map(defName).join('、')}`;
     $('roll').append(row);
   }
-  const price = levelCost(run);
-  $('level').hidden = price === null;
-  $('level').disabled = run.gold < price;
+  const price = levelCost(run), stop = noFive();
+  $('level').hidden = price === null && !stop;
+  $('level').disabled = !stop && run.gold < price;
   $('level').classList.toggle('free', price === 0);
-  put($('level').firstChild, `營地升 ${run.level + 1} 級`);
-  put($('level').lastChild, price ? `${price} 金幣（E）` : '免費（E）');
+  $('level').classList.toggle('capped', stop);
+  put($('level').firstChild, stop ? `營地 ${run.level} 級` : `營地升 ${run.level + 1} 級`);
+  put($('level').lastChild, stop ? '5 級要先招募' : price ? `${price} 金幣（E）` : '免費（E）');
   $('gift').hidden = !run.gifts.length && !run.prize;
   put($('gift'), run.gifts.length ? '領夥伴' : '王關獎勵');
   const [n, max] = [onField(run).length, fieldMax(run.no, run.rules)];
@@ -1703,7 +1704,9 @@ function tipRelic(id) {
   top.append(el('strong', '', RELICS[id].name), rare(rarityOf(id), `・${typeOf(id)}`));
   tip([top, el('p', '', relicText(id)), el('small', '', fight ? `本波：${RELICS[id].saw(fight.relics[id] ?? 0)}` : '本場生效')]);
 }
+const noFive = () => levelCost(run) === null && run.level < T.pool.length; // 還沒招募到五級的夥伴：營地只到四級
 function tipLevel() { // 營地升級：會開放誰、什麼時候免費
+  if (noFive()) return tip([el('strong', '', `營地 ${run.level} 級`), el('p', '', '第 5 級是史詩以上的夥伴。先在主頁的「招募」請到一個，下一場就升得上去')]);
   const [cost, next] = [levelCost(run), run.level + 1];
   learned.level = next;
   const who = el('div', 'who');
@@ -1841,6 +1844,7 @@ const ask = () => { // 開局、升星、換地圖之後，還有東西要選的
 };
 function doLevel() {
   if (!canShop()) return;
+  if (noFive()) return warn('第 5 級要先在主頁招募到史詩以上的夥伴');
   if (!run.units.length && levelCost(run) && run.gold - levelCost(run) < priceOf(run)) return warn(`先留 ${priceOf(run)} 金幣買一個夥伴`);
   if (!levelUp(run)) return;
   const n = tierOf(run, run.level).length;

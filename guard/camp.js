@@ -1,6 +1,6 @@
 // 營地：一輪打完還會留著的東西（霧晶、天賦、買過的東西、招募來的夥伴、戰績）。不碰畫面，Node 也能跑。
 // 只多給選擇，不加攻擊和血：以後跟朋友一起玩，先玩的人才不會比較強
-import { BASE, BOSSES, ELITES, FOES, IDS, NEW, PACTS, RARITY, RELICS, T, UNITS, renamed } from './sim.js?v=88c42e21';
+import { BASE, BOSSES, ELITES, FIVES, FOES, IDS, NEW, PACTS, RARITY, RELICS, T, UNITS, rarityOf, renamed } from './sim.js?v=6d97534b';
 export { BASE };
 
 export const TALENTS = {
@@ -40,33 +40,39 @@ export const TENTS = { // 布、門口、旗子、（星星）
   night: { name: '星空帳篷', cost: 15, paint: ['#6a56c8', '#1f1650', '#ffd34d', '#fff3b0'] },
 };
 
-// 招募：用霧晶抽，只會多出新的夥伴，不會變強。機率寫在畫面上，用的就是這一份
-export const PULL = { cost: 8, trade: 3 }; // 抽一次幾霧晶（第一次免費）；幾個碎片可以自己挑一個
-export const ODDS = [
-  { ...RARITY[0], rate: 0.6, tiers: [1, 2] },
-  { ...RARITY[1], rate: 0.3, tiers: [3] },
-  { ...RARITY[2], rate: 0.1, tiers: [4] },
-].map(o => ({ ...o, ids: NEW.filter(id => o.tiers.includes(UNITS[id].tier)) }));
+// 招募：用霧晶抽，史詩以上（營地五級）的夥伴只有這裡會來。機率寫在畫面上，用的就是這一份
+export const PULL = { cost: 8, sure: 10, high: 3 }; // 抽一次幾霧晶（第一次免費）；第幾次一定來一個史詩以上；重複的史詩以上變幾個碎片（其他的 1 個）
+// 每一級稀有度：百分之幾會來、幾個碎片換一個。照這樣，第一個史詩以上大約抽 4 次，湊滿三個 15 次，全部到齊 55 次
+const CHANCE = [[45, 3], [20, 3], [18, 3], [6, 6], [4, 6], [3, 6], [1.5, 9], [1.2, 9], [0.8, 9], [0.5, 12]];
+export const ODDS = RARITY.map((r, i) => ({ ...r, rate: CHANCE[i][0] / 100, trade: CHANCE[i][1], high: i > 2, ids: NEW.filter(id => rarityOf(id) === r) }));
 export const oddsOf = id => ODDS.find(o => o.ids.includes(id));
 export const chanceOf = id => oddsOf(id).rate / oddsOf(id).ids.length;
 export const hasFriend = (c, id) => !NEW.includes(id) || c.friends.includes(id);
 export const pullCost = c => (c.pulls ? PULL.cost : 0);
-// 抽一次：新的就收進來，已經有的變成一個碎片。霧晶不夠回傳 null
+const lacking = c => FIVES.filter(id => !c.friends.includes(id));
+export const sureIn = c => (lacking(c).length ? PULL.sure - c.pity : 0); // 保底：再抽幾次，一定來一個還沒有的史詩以上。0 是都到齊了
+const join = (c, id) => { // 來了一個：名單的五級有空位，就直接坐進去
+  c.friends = [...c.friends, id];
+  c.deck = fill(c.deck, c.friends);
+};
+// 抽一次：新的就收進來，已經有的變成碎片。霧晶不夠回傳 null
 export function pull(c, rng = Math.random) {
   if (!pay(c, pullCost(c))) return null;
+  const from = sureIn(c) === 1 ? lacking(c) : NEW;
+  let r = rng() * from.reduce((n, id) => n + chanceOf(id), 0);
+  const id = from.find(x => (r -= chanceOf(x)) < 0) ?? from[0];
+  const odds = oddsOf(id);
+  const shards = !c.friends.includes(id) ? 0 : odds.high ? PULL.high : 1;
   c.pulls++;
-  let r = rng();
-  const odds = ODDS.find(o => (r -= o.rate) < 0) ?? ODDS[0];
-  const id = odds.ids[Math.floor(rng() * odds.ids.length)];
-  const fresh = !c.friends.includes(id);
-  if (fresh) c.friends = [...c.friends, id];
-  else c.shards++;
-  return { id, fresh, odds };
+  c.pity = odds.high ? 0 : Math.min(PULL.sure - 1, c.pity + 1);
+  c.shards += shards;
+  if (!shards) join(c, id);
+  return { id, fresh: !shards, shards, odds };
 }
-export function trade(c, id) { // 用碎片挑一個還沒有的
-  if (c.shards < PULL.trade || !NEW.includes(id) || c.friends.includes(id)) return false;
-  c.shards -= PULL.trade;
-  c.friends = [...c.friends, id];
+export function trade(c, id) { // 用碎片挑一個還沒有的，越稀有要越多
+  if (!NEW.includes(id) || c.friends.includes(id) || c.shards < oddsOf(id).trade) return false;
+  c.shards -= oddsOf(id).trade;
+  join(c, id);
   return true;
 }
 // 名單：一輪會遇到的夥伴，每一批的人數固定，只能一個換一個
@@ -141,14 +147,15 @@ export function parse(text) {
   const tents = ['red', ...list(s.tents, id => own(TENTS, id) && id !== 'red')];
   const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
   const pals = v => (Array.isArray(v) ? v.map(renamed) : []);
-  const friends = list(pals(s.friends), id => NEW.includes(id));
-  const mine = list(pals(s.deck), id => own(UNITS, id) && (!NEW.includes(id) || friends.includes(id)));
-  const deck = fill(mine);
+  const kept = s.pity === undefined ? FIVES.filter(id => count(obj(s.pals)[id]?.[0], 1)) : []; // 2026-12-24 以前五級的每個人都送：一起守過的留著，沒帶過的要抽
+  const friends = [...new Set([...list(pals(s.friends), id => NEW.includes(id)), ...kept])];
+  const mine = id => own(UNITS, id) && (!NEW.includes(id) || friends.includes(id));
+  const deck = fill(pals(s.deck).filter(mine), friends);
   const goods = list(s.goods, id => GOODS.includes(id));
   const out = list(s.out, id => STOCK.includes(id) || goods.includes(id));
   const things = id => own(FOES, id) || own(BOSSES, id) || own(RELICS, id) || own(ELITES, id);
   return {
-    friends, deck, shards: count(s.shards, 999), pulls: count(s.pulls, 9999),
+    friends, deck, shards: count(s.shards, 999), pulls: count(s.pulls, 9999), pity: count(s.pity, PULL.sure - 1),
     total: Object.fromEntries(TOTAL.map(k => [k, count(obj(s.total)[k], 999999)])),
     medals: list(s.medals, id => own(MEDALS, id)), seen: list(s.seen, things),
     log: (Array.isArray(s.log) ? s.log : []).filter(e => e && typeof e === 'object').slice(0, KEEP).map(e => ({
@@ -159,7 +166,7 @@ export function parse(text) {
     dust: Math.min(99999, count(s.dust, 99999) + (Array.isArray(s.tree) ? 0 : back)),
     tree, on: TREE.flatMap(r => r.nodes.find(id => on.includes(id)) ?? r.nodes.filter(id => tree.includes(id)).slice(-1)),
     back, // 舊天賦退回來多少，畫面說一聲；開了新的就清掉
-    plans: [0, 1, 2].map(i => plan(s.plans?.[i], tree, id => !NEW.includes(id) || friends.includes(id))),
+    plans: [0, 1, 2].map(i => plan(s.plans?.[i], tree, mine)),
     pals: table(s.pals, IDS, v => (Array.isArray(v) ? [0, 1, 2, 3].map(i => count(v[i], 999999)) : null)),
     pacts: table(s.pacts, Object.keys(PACTS), v => count(v, 2) || null),
     best: table(s.best, Object.keys(RELICS), v => count(v, 9999) || null),
@@ -174,9 +181,9 @@ export function parse(text) {
 }
 // { 名字: 值 }：名字不認得的、值看不懂的都拿掉
 const table = (v, keys, fix) => Object.fromEntries(keys.filter(k => v && typeof v === 'object' && Object.hasOwn(v, k)).map(k => [k, fix(v[k])]).filter(e => e[1] !== null));
-// 名單每一批都要剛好湊滿：多的拿掉，少的從一開始就有的補
-const fill = mine => T.pool.flatMap((n, i) => [...new Set([...mine.filter(id => UNITS[id].tier === i + 1), ...BASE.filter(id => UNITS[id].tier === i + 1)])].slice(0, n));
-const plan = (p, tree, mine) => (p && Array.isArray(p.on) && Array.isArray(p.deck) ? { on: TREE.flatMap(r => r.nodes.find(id => p.on.includes(id) && tree.includes(id)) ?? []), deck: fill([...new Set(p.deck.filter(id => own(UNITS, id) && mine(id)))]) } : null);
+// 名單每一批都要剛好湊滿：多的拿掉，少的從一開始就有的補。五級沒有一開始就有的，用招募來的補，不夠就空著
+const fill = (mine, friends = []) => T.pool.flatMap((n, i) => [...new Set([...mine, ...BASE, ...friends])].filter(id => UNITS[id].tier === i + 1).slice(0, n));
+const plan = (p, tree, mine) => (p && Array.isArray(p.on) && Array.isArray(p.deck) ? { on: TREE.flatMap(r => r.nodes.find(id => p.on.includes(id) && tree.includes(id)) ?? []), deck: fill(p.deck.filter(mine)) } : null);
 // 配置：天賦和名單一起存起來，三格
 export function savePlan(c, i) {
   c.plans = c.plans.map((p, k) => (k === i ? { on: [...c.on], deck: [...c.deck] } : p));
@@ -184,10 +191,11 @@ export function savePlan(c, i) {
 }
 export function usePlan(c, i) {
   if (!c.plans[i]) return false;
-  Object.assign(c, { on: [...c.plans[i].on], deck: [...c.plans[i].deck] });
+  Object.assign(c, { on: [...c.plans[i].on], deck: fill(c.plans[i].deck, c.friends) });
   return true;
 }
-export const samePlan = (c, i) => Boolean(c.plans[i]) && ['on', 'deck'].every(k => [...c[k]].sort().join() === [...c.plans[i][k]].sort().join());
+const alike = (a, b) => [...a].sort().join() === [...b].sort().join();
+export const samePlan = (c, i) => Boolean(c.plans[i]) && alike(c.on, c.plans[i].on) && alike(c.deck, fill(c.plans[i].deck, c.friends));
 
 // 外觀：只換樣子。cost 用霧晶買；trial 通過試煉送；medal 達成成就送；deal 契約通關幾點送
 export const LOOKS = {

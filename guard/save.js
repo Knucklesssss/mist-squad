@@ -1,7 +1,7 @@
 // 續玩：把打到一半的一輪存起來。只存「買東西的時候」，打架是算得出來的，不用存。不碰畫面，Node 也能跑。
 // fighting：已經按了開打，讀回來要重打同一波（結果一定一樣）；paid：這一波的霧晶已經給過了
-import { AIMS, BASE, COLS, ELITES, FIVE, FOES, BOSSES, ITEMS, MISTS, PACTS, REGIONS, RELICS, ROWS, RULES, SIDES, STOPS, T, UNITS, WHEN, canStand, dice, fieldMax, renamed } from './sim.js?v=88c42e21';
-import { TALENTS } from './camp.js?v=88c42e21';
+import { AIMS, COLS, ELITES, FIVE, FOES, BOSSES, ITEMS, MISTS, PACTS, REGIONS, RELICS, ROWS, RULES, SIDES, STOPS, T, UNITS, WHEN, canStand, dice, fieldMax, renamed } from './sim.js?v=6d97534b';
+import { TALENTS } from './camp.js?v=6d97534b';
 export { dice };
 
 export const VERSION = 1; // 規則大改、舊的一輪讀不回來的時候加 1
@@ -23,7 +23,7 @@ function fine(r) { // 每一格都要看得懂；有一格不對，就當作沒�
   if (!all(r.talents, id => own(TALENTS, id)) || !all(r.goods, id => own(RELICS, id)) || !all(r.relics, id => own(RELICS, id))) return false;
   if (!int(r.free, 0, 9) || !int(r.buys, 0, 999) || !int(r.luck, 0, 9999) || !all(r.track, n => int(n, 0, T.hearts), 9999)) return false;
   if (!(r.mist === null || own(MISTS, r.mist)) || !all(r.rules, id => own(RULES, id), 9) || !all(r.asks, ask, 9) || !fineMode(r.mode)) return false;
-  if (!all(r.pool, unit, 60) || new Set(r.pool).size !== r.pool.length || !T.pool.every((n, i) => r.pool.filter(id => UNITS[id].tier === i + 1).length >= n)) return false;
+  if (!all(r.pool, unit, 60) || new Set(r.pool).size !== r.pool.length || !T.pool.every((n, i) => i > 3 || r.pool.filter(id => UNITS[id].tier === i + 1).length >= n)) return false; // 五級的要招募，可能一個都沒有
   if (!Array.isArray(r.offers) || r.offers.length !== T.offers || !r.offers.every(o => o === null || unit(o?.id))) return false;
   if (!all(r.gifts, g => all(g, unit, 3) && g.length > 0)) return false;
   if (!r.stats || typeof r.stats !== 'object' || !['stars', 'rolls', 'bought', 'perfect', 'leaks', 'shines', 'fused', 'elites', 'bosses'].every(k => int(r.stats[k], 0, 999999))) return false;
@@ -54,7 +54,6 @@ export function unpack(text) {
     run.pool = run.pool.map(renamed); // 舊存檔：夥伴改過名字
     run.gifts = run.gifts.map(g => g.map(renamed));
     for (const u of [...run.units, ...run.offers]) if (u) u.id = renamed(u.id);
-    if (run.pool.every(id => UNITS[id]?.tier !== 5)) run.pool.push(...BASE.filter(id => UNITS[id].tier === 5)); // 營地五級是後來才有的
     run.free = run.free === true ? 1 : run.free || 0; // 以前只記有沒有免費，現在記幾次
     if (!fine(run)) return null;
   } catch {

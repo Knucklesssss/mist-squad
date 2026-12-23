@@ -22,7 +22,7 @@ export const T = {
   forge: { gift: 2, skill: 3, copy: 2, melt: [1, 3, 9] }, // 鍛造站：一到就送幾個素材、強化招式、補一張各要幾個、熔掉 1～3 星拿幾個
   pact: { boost: 4, flag: 2 }, // 強化一個盟約（王關獎勵）、盟約增員（盟約站）各要幾金幣
   supply: { heal: 3, heals: 2, scout: 1, see: 3 }, // 補給站：補一顆心幾金幣、一次最多補幾顆、偵查幾金幣、看得到後面幾波
-  pool: [6, 5, 5, 4, 3], // 一輪帶幾個第 1～5 批的夥伴
+  pool: [6, 5, 5, 4, 3], // 一輪帶幾個第 1～5 批的夥伴。第 5 批都要招募，還沒來就先空著
   five: { cost: 2, n: 0.2, en: 40 }, // 五星：要幾顆星核、能力再多幾成、接力給多少能量
   eliteAt: [5, 7, 9], elite: { hp: 5, atk: 1.4, speed: 0.8, leak: 2, gold: 3, near: 1.6 }, // 菁英怪：第幾波、比普通的強幾倍、漏掉扣幾顆心、打贏給幾金幣
   sand: 0.5, surge: { every: 7, time: 0.5, speed: 2.6 }, // 流沙剩幾成速度；水流多久一次、沖多久、多快
@@ -181,9 +181,9 @@ export const UNITS = {
 };
 export const IDS = Object.keys(UNITS);
 export const FIVES = IDS.filter(id => UNITS[id].tier === 5);
-export const GIFTED = ['orthra', 'barona', ...FIVES]; // 每個人都送：地獄犬裔和男爵，一來就湊得到塔塔羅；還有營地五級的
-export const NEW = IDS.slice(IDS.indexOf('picus')).filter(id => !GIFTED.includes(id)); // 招募才會來
-export const BASE = [...IDS.slice(0, IDS.indexOf('picus')), ...FIVES.slice(0, T.pool[4])]; // 一開始就在名單裡的
+export const GIFTED = ['orthra', 'barona']; // 每個人都送：地獄犬裔和男爵，一來就湊得到塔塔羅
+export const NEW = IDS.slice(IDS.indexOf('picus')).filter(id => !GIFTED.includes(id)); // 招募才會來，營地五級（史詩以上）的都在裡面
+export const BASE = IDS.slice(0, IDS.indexOf('picus')); // 一開始就在名單裡的
 // 附加盟約是誰的。沒寫的只有核心盟約；最多兩個，加上核心一共不超過 3 個
 const WITH = {
   mycena: ['guard', 'call'], felis: ['fist'], liana: ['hold'], luciola: ['burn', 'air'], sagitta: ['air'], picus: ['air'], cochlea: ['guard', 'mend'], melissa: ['call'],
@@ -1499,7 +1499,7 @@ export function createRun(rng = Math.random, { talents = [], goods = [], out = [
   if (mode?.from > 1) { // 頭目練習：直接站在那一波前面，錢一次給夠
     run.no = mode.from - 1;
     run.gold = 14 * mode.from;
-    run.level = T.unlock.filter(n => n <= mode.from).length;
+    run.level = Math.min(topOf(run), T.unlock.filter(n => n <= mode.from).length);
     run.upAt = mode.from;
     run.cores = 1;
     more(run);
@@ -1572,7 +1572,8 @@ export function peekRoll(run) {
 // 營地升級：開放下一批夥伴。越早升越貴，等到 T.unlock 那一波就免費；不升也可以，夥伴種類少，比較好湊三個一樣的。
 // 晚升的人不能一次免費補滿：升完一級，下一級至少隔兩波才免費
 export const levelDue = run => Math.max(T.unlock[run.level], run.upAt + 2); // 下一級在第幾波免費
-export const levelCost = run => (run.level >= T.unlock.length ? null : Math.max(0, levelDue(run) - run.no) * T.rush * (knows(run, 'hike') ? 0.5 : 1));
+const topOf = run => Math.max(...run.pool.map(id => UNITS[id].tier)); // 最高升到幾級：還沒有五級的夥伴，就只到四級
+export const levelCost = run => (run.level >= topOf(run) ? null : Math.max(0, levelDue(run) - run.no) * T.rush * (knows(run, 'hike') ? 0.5 : 1));
 export function levelUp(run) {
   const cost = levelCost(run);
   if (cost === null || run.gold < cost) return false;
@@ -1631,7 +1632,7 @@ export function fuse(run, uid) {
   run.gifts.push(present(run));
   return '';
 }
-const present = run => mix(tierOf(run, Math.min(T.pool.length, run.level + 1)), run.rng).slice(0, 3); // 升星送的三選一：高一階的夥伴
+const present = run => mix(tierOf(run, Math.min(topOf(run), run.level + 1)), run.rng).slice(0, 3); // 升星送的三選一：高一階的夥伴
 export const optOf = run => ({ gold: run.gold, relics: run.relics, boosts: run.boosts, plus: [run.vow, run.flag].filter(Boolean), items: run.items, rules: run.rules, mist: run.mist, lost: heartMax(run) - run.hearts });
 // 下一波，停在選的那一站。run.stops 是「這一波打完可以去哪」，買東西的時候就先看得到
 export function nextWave(run, stop = 'recruit') {
