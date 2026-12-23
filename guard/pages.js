@@ -1,7 +1,7 @@
 // 主頁和暫停選單打開的頁面：圖鑑和名單、招募、戰績、怎麼玩。只管畫面；規則在 camp.js，疊畫面和畫圖的工具由 main.js 給
-import { BOSSES, ELITES, FIVE, FOES, GIFTED, IDS, KIN, KINDS, MISTS, NEW, PACTS, REGIONS, RELICS, T, UNITS, foeName, needOf, rarityOf, typeOf, ultOf } from './sim.js?v=6d97534b';
-import * as home from './camp.js?v=6d97534b';
-import { setup } from './board.js?v=6d97534b';
+import { BOSSES, ELITES, FIVE, FOES, GIFTED, IDS, KIN, KINDS, MISTS, NEW, PACTS, REGIONS, RELICS, T, UNITS, foeName, needOf, rarityOf, typeOf, ultOf } from './sim.js?v=ee528b9e';
+import * as home from './camp.js?v=ee528b9e';
+import { setup } from './board.js?v=ee528b9e';
 
 
 export function makePages(k) {
@@ -224,10 +224,11 @@ export function makePages(k) {
       const cost = home.pullCost(c);
       const all = c.friends.length === NEW.length;
       const left = el('section', 'dark draw');
-      const b = button('go', all ? '全部到齊了' : cost ? `招募一次　${cost} 霧晶` : '招募一次　免費', () => act(home.pull)); // 固定在圖的下面，連抽的時候不會跑掉
-      b.disabled = all || c.dust < cost;
+      const short = all ? 0 : Math.max(0, cost - c.dust); // 還差幾霧晶。寫在按鈕上，不另外多一行，不然最下面的按鈕會被擠出畫面
+      const b = button('go', all ? '全部到齊了' : `招募一次　${short ? `還差 ${short} 霧晶` : cost ? `${cost} 霧晶` : '免費'}`, () => act(home.pull)); // 固定在圖的下面，連抽的時候不會跑掉
+      b.disabled = all || short > 0;
       const sure = home.sureIn(c);
-      const press = [b, ...(sure ? [el('p', 'sure', sure === 1 ? '這一次一定來一個還沒有的史詩以上' : `再抽 ${sure} 次以內，一定來一個還沒有的史詩以上`)] : []), ...(!all && c.dust < cost ? [el('small', '', `還差 ${cost - c.dust} 霧晶。每守住一波 +1，打贏 Boss 再 +2`)] : [])];
+      const press = [b, ...(sure ? [el('p', 'sure', sure === 1 ? '這一次一定來一個還沒有的史詩以上' : `再抽 ${sure} 次以內，一定來一個還沒有的史詩以上`)] : [])];
       if (got || eye) {
         const id = eye ?? got.id;
         const odds = home.oddsOf(id), mine = c.friends.includes(id), lucky = !eye && got.fresh, only = odds === home.ODDS.at(-1);
@@ -249,7 +250,7 @@ export function makePages(k) {
       } else {
         const stage = el('div', 'stage');
         stage.append(relicIcon('ticket'));
-        left.append(stage, ...press, el('h2', '', all ? `${NEW.length} 個新夥伴都在營地了` : `還有 ${NEW.length - c.friends.length} 個新夥伴在路上`), el('p', '', '招募到的夥伴會一直留著，每一場都能帶上路'));
+        left.append(stage, ...press, el('h2', '', all ? `${NEW.length} 個新夥伴都在營地了` : `還有 ${NEW.length - c.friends.length} 個新夥伴在路上`), el('p', '', short ? '每守住一波 +1 霧晶，打贏 Boss 再 +2' : '招募到的夥伴會一直留著，每一場都能帶上路'));
       }
       const right = el('section', 'dark odds');
       right.append(el('h2', '', '會來的人和機率'), el('small', '', `重複的變成碎片（史詩以上變 ${home.PULL.high} 個），碎片可以換還沒來的，越稀有要越多`));
