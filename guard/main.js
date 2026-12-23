@@ -1,5 +1,6 @@
 // 守路試玩版的畫面、操作和聲音。規則在 sim.js。圖和共用程式借用 ../squad/js/，刪掉 squad 之前要先搬過來。用完就丟：不存檔，不碰正式版的存檔。
-import { BOSSES, COLS, DT, FOES, KINDS, MAP, REGIONS, NEED, ROUTES, ROWS, T, UNITS, betterPlan, bonuses, buy, canTake, cellAt, createFight, createRun, fieldMax, finish, foeName, foeStats, keep, move, nextWave, onBench, onField, posOf, prepare, reach, reroll, sell, sellPrice, spotAt, statsOf, step, takeGift, xy } from './sim.js';
+import { BOSSES, COLS, DT, FOES, KINDS, MAPS, REGIONS, RELICS, NEED, ROWS, SOAKS, T, TIMED, UNITS, betterPlan, blockOf, bonuses, buy, canTake, cellAt, createFight, createRun, cutOf, fieldMax, finish, foeName, foeStats, isPath, isTwin, keep, mapAt, move, nextWave, onBench, onField, optOf, posOf, prepare, rangeOf, reach, relicText, reroll, sell, sellPrice, spotAt, statsOf, step, takeGift, takeRelic, topUnit, xy } from './sim.js';
+import { relicIcon } from './relics.js';
 import { peek, sleep, song, sound, turn, unlock } from './sound.js';
 import { CHAR_IDS, MONSTER_IDS, foeBox, isBoss } from '../squad/js/art/index.js';
 import { backdrop, drawFoe, drawHero, warm } from '../squad/js/render/figure.js';
@@ -31,7 +32,8 @@ let shakeSize = 0;
 let flash = null;
 let banner = null;
 let busy = false;
-let place = 'nemora';
+let map = MAPS[0];
+let fresh = false; // 剛換地圖，還沒調整過位置
 let selected = 0; // 點選的夥伴 uid
 let hover = 0;
 let drag = null;
@@ -42,6 +44,10 @@ const heard = {};
 const pops = new Map();
 const rnd = (a, b) => a + Math.random() * (b - a);
 const hero = id => CHAR_IDS.includes(id);
+const spot = c => spotAt(c, map.waves[0]);
+const onPath = (x, y) => isPath(x, y, map.waves[0]);
+const has = id => Boolean(run?.relics.includes(id));
+const trick = () => map.trick?.name;
 
 // 小工具 ----------------------------------------------------------------
 
@@ -124,7 +130,7 @@ function lightning(x, y) {
 
 const left = () => Math.round((view.w - COLS * TW) / 2);
 const footOf = (x, y, up) => [left() + (x + 0.5) * TW, TOP + (y + 1) * TH - 14 - (up ? RISE : 0)];
-const cellFoot = c => footOf(...xy(c), spotAt(c) === 'high');
+const cellFoot = c => footOf(...xy(c), spot(c) === 'high');
 const PAINT = {
   nemora: { path: '#c8a56c', dot: '#a8844e', edge: '#7d5f38', top: '#7cba62', lip: '#a5dc82', side: '#4c7a44', line: '#33552f' },
   serusha: { path: '#f3dda6', dot: '#d9b878', edge: '#a87b48', top: '#cf8a58', lip: '#eeb07c', side: '#8c5238', line: '#5e3426' },
@@ -133,6 +139,7 @@ const PAINT = {
 };
 const boards = new Map();
 function board(id) { // 背景加上路和高台，一個地區只畫一次
+  const m = MAPS.find(o => o.id === id);
   const key = `${id}/${view.w}`;
   if (boards.has(key)) return boards.get(key);
   const c = document.createElement('canvas');
@@ -141,21 +148,23 @@ function board(id) { // 背景加上路和高台，一個地區只畫一次
   const g = c.getContext('2d');
   const p = PAINT[id];
   g.drawImage(backdrop(id, view.w, H + CAM, 118), 0, 0);
-  const isPath = (x, y) => '=@AB'.includes(MAP[y]?.[x] ?? '.');
+  const kind = (x, y) => m.rows[y]?.[x] ?? '.';
+  const solid = (x, y) => '=~@AB'.includes(kind(x, y)); // 橋另外畫
   const box = (x, y, w, h, color) => {
     g.fillStyle = color;
     g.fillRect(x, y, w, h);
   };
   for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
     const [px, py] = [left() + x * TW, TOP + y * TH];
-    if (isPath(x, y)) {
-      box(px, py, TW, TH, p.path);
-      for (let i = 0; i < 9; i++) box(px + ((i * 37 + x * 19 + y * 7) % (TW - 6)) + 2, py + ((i * 23 + x * 11) % (TH - 8)) + 3, i % 3 ? 3 : 5, 2, p.dot);
-      if (!isPath(x, y - 1)) box(px, py - 2, TW, 3, p.edge);
-      if (!isPath(x, y + 1)) box(px, py + TH - 1, TW, 4, p.edge);
-      if (!isPath(x - 1, y)) box(px - 2, py, 3, TH, p.edge);
-      if (!isPath(x + 1, y) && x < COLS - 1) box(px + TW - 1, py, 3, TH, p.edge);
-      if (spotAt(cellAt(x, y))) { // 能站人的格子有四個角
+    if (solid(x, y)) {
+      const sand = kind(x, y) === '~';
+      box(px, py, TW, TH, sand ? '#d8a45a' : p.path);
+      for (let i = 0; i < 9; i++) box(px + ((i * 37 + x * 19 + y * 7) % (TW - 6)) + 2, py + ((i * 23 + x * 11) % (TH - 8)) + 3, i % 3 ? 3 : 5, 2, sand ? '#b57f3c' : p.dot);
+      if (!solid(x, y - 1)) box(px, py - 2, TW, 3, p.edge);
+      if (!solid(x, y + 1)) box(px, py + TH - 1, TW, 4, p.edge);
+      if (!solid(x - 1, y)) box(px - 2, py, 3, TH, p.edge);
+      if (!solid(x + 1, y) && x < COLS - 1) box(px + TW - 1, py, 3, TH, p.edge);
+      if (kind(x, y) === '=') { // 能站人的格子有四個角
         for (const [cx, cy, dx, dy] of [[4, 4, 1, 1], [TW - 5, 4, -1, 1], [4, TH - 5, 1, -1], [TW - 5, TH - 5, -1, -1]]) {
           box(px + cx + (dx < 0 ? -7 : 0), py + cy, 8, 2, p.edge);
           box(px + cx, py + cy + (dy < 0 ? -5 : 0), 2, 7, p.edge);
@@ -163,7 +172,7 @@ function board(id) { // 背景加上路和高台，一個地區只畫一次
       }
     }
   }
-  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (spotAt(cellAt(x, y)) === 'high') {
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (kind(x, y) === 'H') {
     const [px, py] = [left() + x * TW, TOP + y * TH - RISE];
     box(px + 1, py + 1, TW - 2, TH + RISE - 3, p.line);
     box(px + 3, py + TH - 4, TW - 6, RISE, p.side);
@@ -193,7 +202,7 @@ function camp(t) { // 要保護的營地：帳篷和燈
   poly([[x + 25, y], [x + 25, y - 16], [x + 35, y - 16], [x + 35, y]], '#ffe27a');
 }
 function mist(t) { // 霧的入口
-  for (const [x, y] of [[10, 1], [10, 3]]) {
+  for (const { path: [[x, y]] } of map.routes) {
     const [cx, cy] = footOf(x, y);
     for (let i = 0; i < 9; i++) {
       const a = t * 0.8 + i * 0.7;
@@ -205,11 +214,11 @@ function mist(t) { // 霧的入口
 }
 function arrows(t) { // 這一波會走的路
   for (const route of new Set(run.wave.groups.map(g => g.route))) {
-    const end = ROUTES[route].path.length - 2;
+    const end = map.routes[route].path.length - 2;
     for (let i = 0; i < 6; i++) {
       const k = ((t * 0.55 + i * (end / 6)) % end) + 0.3;
-      const [ax, ay] = posOf(route, k);
-      const [bx, by] = posOf(route, k + 0.1);
+      const [ax, ay] = posOf(run.no, route, k);
+      const [bx, by] = posOf(run.no, route, k + 0.1);
       const [x, y] = footOf(ax, ay);
       const a = Math.atan2((by - ay) * TH, (bx - ax) * TW);
       ctx.save();
@@ -223,9 +232,77 @@ function arrows(t) { // 這一波會走的路
     }
   }
 }
+// 地圖的機關 ---------------------------------------------------------------
+function sands(t) { // 流沙：慢慢轉的漩渦
+  for (const { path, at } of map.routes) at.forEach((ch, i) => {
+    if (ch !== '~') return;
+    const [x, y] = footOf(...path[i]);
+    for (let k = 0; k < 3; k++) {
+      const q = 1 - ((t * 0.35 + k / 3) % 1);
+      ctx.globalAlpha = 0.75 * Math.min(1, (1 - q) * 4);
+      stroke(oval(x, y - 12, 31 * q, 0.55), k % 2 ? '#a8702e' : '#c08a44', 2.5);
+    }
+    ctx.globalAlpha = 1;
+  });
+}
+function currents(t) { // 水流：平常細細地流，沖的時候又快又粗
+  const rush = fight?.rush > 0;
+  for (const { path } of map.routes) for (let i = 0; i < (rush ? 22 : 9); i++) {
+    const end = path.length - 1.6;
+    const k = (i * 1.37 + t * (rush ? 9 : 0.8)) % end;
+    const [ax, ay] = path[Math.floor(k)];
+    const [bx, by] = path[Math.floor(k) + 1];
+    const q = k % 1;
+    const [x, y] = footOf(ax + (bx - ax) * q, ay + (by - ay) * q);
+    const len = rush ? 26 : 10;
+    const side = ((i * 7) % 5) * 7 - 26;
+    const down = by !== ay;
+    ctx.globalAlpha = rush ? 0.95 : 0.6;
+    const p = new Path2D(down ? `M${x + side + 14} ${y - 12}v${-len * Math.sign(by - ay)}` : `M${x} ${y + side + 2}h${len}`);
+    if (rush) stroke(p, '#3f7fd0', 6);
+    stroke(p, rush ? '#ffffff' : '#7fb0ea', rush ? 3 : 2);
+  }
+  ctx.globalAlpha = 1;
+}
+const cutNow = () => (fight ? fight.cut : run && run.phase === 'shop' ? cutOf(run.wave, run.no) : null);
+function bridges() {
+  const cut = cutNow();
+  map.routes.forEach(({ path, bridge: [a, b] }, i) => {
+    const y = TOP + path[a][1] * TH;
+    const x = left() + path[b][0] * TW;
+    const n = ((path[a][0] - path[b][0] + 1) * TW) / 12;
+    const gone = fight?.broken && cut?.route === i;
+    const weak = cut?.route === i && !gone;
+    for (let k = 0; k < n; k++) {
+      if (gone && k > 0 && k < n - 1) continue;
+      const drop = gone ? 9 : weak ? [0, 2, 0, 3, 1][k % 5] : 0;
+      ctx.fillStyle = '#4a2c1c';
+      ctx.fillRect(x + k * 12, y + 5 + drop, 11, TH - 8);
+      ctx.fillStyle = weak && k % 4 === 1 ? '#8f5a34' : k % 2 ? '#c08a54' : '#b27a46';
+      ctx.fillRect(x + k * 12 + 1, y + 6 + drop, 9, TH - 11);
+      if (weak && k % 3 === 0) stroke(new Path2D(`M${x + k * 12 + 3} ${y + 10 + drop}l4 9l-4 8l3 10`), '#3a2016', 2);
+    }
+    if (!gone) for (const d of [5, TH - 3]) {
+      ctx.fillStyle = '#fff1d2';
+      ctx.fillRect(x - 3, y + d, n * 12 + 6, 3);
+    }
+    if (weak) later.push(() => label('這座橋會斷', x + n * 6, y + (path[a][1] ? -4 : TH + 14) - camY, '#ff8a94', 14));
+  });
+}
+const TRICKS = { 流沙: sands, 水流: currents, 斷橋: bridges };
+function trickText() { // 右上角的小牌：現在這個機關怎麼了
+  $('trick').hidden = !map.trick;
+  if (!map.trick) return;
+  const cut = cutNow();
+  const lane = i => map.routes[i].name;
+  const soon = fight && trick() === '水流' && fight.surge < 2;
+  put($('trick').firstChild, trick());
+  put($('trick').lastChild, { 流沙: '怪走過去慢一半', 水流: fight ? (fight.rush > 0 ? '沖！' : `${Math.ceil(fight.surge)} 秒後沖`) : `每 ${T.surge.every} 秒沖一次`, 斷橋: !cut ? '這一波不會斷' : fight?.broken ? `斷了，改走${lane(1 - cut.route)}` : `${lane(cut.route)}的橋會斷` }[trick()]);
+  $('trick').classList.toggle('hot', Boolean(soon || fight?.rush > 0));
+}
 function shade(c, color, line) { // 把一格塗亮
   const [x, y] = xy(c);
-  const up = spotAt(c) === 'high' ? RISE : 0;
+  const up = spot(c) === 'high' ? RISE : 0;
   const [px, py] = [left() + x * TW, TOP + y * TH - up];
   ctx.fillStyle = color;
   ctx.fillRect(px + 2, py + 2, TW - 4, TH - 4);
@@ -241,6 +318,7 @@ const lookOf = (id, star) => (id === 'sprout' ? { size: 0.75 } : isBoss(id) || s
 const spriteOf = id => (id === 'sprout' ? 'mossball' : id);
 const foeLook = id => (FOES[id]?.kind === 'thick' ? { size: 1.25 } : id === 'vinemouse' || id === 'fogfly' ? { size: 0.75 } : {});
 const topOf = (id, look) => (hero(id) ? 82 : foeBox(spriteOf(id), look).top);
+const CROWN = relicIcon('crown');
 const later = []; // 數字和名字要疊在最上面，等戰場放大後才畫
 const lookAt = uid => {
   if (!looks.has(uid)) looks.set(uid, {});
@@ -255,7 +333,7 @@ function bar(x, y, k, color, w = 40) {
   ctx.fillRect(Math.round(x - w / 2), Math.round(y), Math.max(1, Math.round(w * Math.max(0, Math.min(1, k)))), 4);
 }
 // 夥伴：u 是隊伍裡的（買東西時）或 f.friends 裡的（打架時）
-function drawFriend(u, t, x, y, { dim = 1, hp = null } = {}) {
+function drawFriend(u, t, x, y, { dim = 1, hp = null, crown = u.crown, fast = u.haste > 1 } = {}) {
   const v = lookAt(u.uid);
   const look = lookOf(u.id, u.star);
   let [dx, dy] = [0, 0];
@@ -287,7 +365,11 @@ function drawFriend(u, t, x, y, { dim = 1, hp = null } = {}) {
   const top = y + dy - topOf(u.id, look);
   if (hp !== null) bar(x + dx, y + 7, hp, hp > 0.35 ? '#7fe08a' : '#ffb347');
   if (u.stun > 0) for (let i = 0; i < 3; i++) ball(x + Math.cos(t * 6 + i * 2.1) * 18, top + 4 + Math.sin(t * 6 + i * 2.1) * 5, 3, '#ffe27a');
-  if (u.haste > 1 && !u.stun) for (let i = 0; i < 2; i++) {
+  if (crown) {
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(CROWN, x + dx - 16, top - 17, 32, 32);
+  }
+  if (fast && !u.stun) for (let i = 0; i < 2; i++) {
     const k = (t * 0.9 + i / 2) % 1;
     ctx.globalAlpha = 1 - k;
     stroke(new Path2D(`M${x + 20 + i * 5} ${y - 14 - k * 26}l5 -5l5 5`), '#fff3a0', 2.4);
@@ -326,6 +408,7 @@ function drawEnemy(o, t) {
     }
   }
   if (since(v, 'bite') < 220) x -= Math.sin((since(v, 'bite') / 220) * Math.PI) * 14;
+  if (o.sunk && !o.out) y += 6; // 陷進流沙
   const lift = o.fly ? 26 + Math.sin(t * 4 + o.uid) * 4 : o.held || o.out ? 0 : Math.abs(Math.sin(t * 7 * Math.min(1.6, o.speed + 0.3) + o.uid)) * 3;
   const hit = since(v, 'hit');
   ctx.globalAlpha = alpha;
@@ -451,10 +534,10 @@ const ON = {
     const land = () => {
       lookAt(e.uid).hit = now;
       if (e.how === 'zap') play('kanaf', { vol: 0.5 }, 400);
-      else if (!['claw', 'splash', 'bolt'].includes(e.how)) play(HIT[u.id] ?? 'bump', { rate: u.id === 'sagitta' ? 1.5 : e.weak ? 0.8 : 1 }, 100);
+      else if (!['claw', 'splash', 'bolt', 'pop'].includes(e.how)) play(HIT[u.id] ?? 'bump', { rate: u.id === 'sagitta' ? 1.5 : e.weak ? 0.8 : 1 }, 100);
       const [x, y] = midE(o);
       const big = ['bolt', 'claw', 'splash', 'thorn'].includes(e.how);
-      const color = e.weak ? '#c9c2d8' : e.how === 'bolt' || e.how === 'zap' ? '#ffe27a' : e.how === 'thorn' ? '#dff2a0' : e.how === 'claw' ? '#ffb0c8' : e.how === 'splash' ? '#8fdcff' : '#ffffff';
+      const color = e.weak ? '#c9c2d8' : e.how === 'bolt' || e.how === 'zap' ? '#ffe27a' : e.how === 'thorn' ? '#dff2a0' : e.how === 'claw' ? '#ffb0c8' : e.how === 'splash' ? '#8fdcff' : e.how === 'pop' ? '#ffe9b0' : '#ffffff';
       text(`${e.n}${e.weak ? ' 硬' : ''}`, x + rnd(-9, 9), headE(o) + 4, color, big ? 16 : 11.5, big ? 850 : 600, big ? 26 : 17);
       add(180, k => bits(x, y, big ? 30 : 18, big ? 9 : 5, k, '#fff3b0', big ? 5 : 4));
       if (e.how === 'bolt') lightning(x, y);
@@ -624,6 +707,58 @@ const ON = {
     play('kanaf');
     flare('210, 220, 255', 0.2, 160);
   },
+  surge() {
+    play('splash', { rate: 0.7, big: 0.6 });
+    say('水流來了！', '沒被擋住的怪往前沖', '#9fe0ff', 900);
+  },
+  break(e) {
+    const { path, bridge: [a, b] } = map.routes[e.route];
+    const [x, y] = footOf((path[a][0] + path[b][0]) / 2, path[a][1]);
+    shake(420, 4);
+    play('die', { rate: 0.6, big: 0.8 });
+    play('bump', { rate: 0.6 }, 0);
+    for (let i = 0; i < 10; i++) {
+      const [px, spin, wait] = [x - 60 + i * 12, rnd(-3, 3), rnd(0, 160)];
+      add(800, k => {
+        ctx.globalAlpha = 1 - k * k;
+        ctx.translate(px, y - 14 + k * k * 120);
+        ctx.rotate(spin * k);
+        ctx.fillStyle = '#4a2c1c';
+        ctx.fillRect(-6, -20, 12, 40);
+        ctx.fillStyle = '#b27a46';
+        ctx.fillRect(-5, -19, 10, 38);
+      }, wait);
+    }
+    say('橋斷了！', `走路的怪全部改走${map.routes[1 - e.route].name}`, '#ffd0a0', 1700);
+  },
+  detour(e) {
+    const [x, y] = footOf(e.x, e.y);
+    Object.assign(lookAt(e.uid), { x: undefined, y: undefined, born: now });
+    text('繞路', x, y - 40, '#d8b8ff', 13, 800, 14);
+    add(420, k => {
+      ctx.globalAlpha = 0.8 * (1 - k);
+      for (let i = 0; i < 5; i++) ball(x + Math.cos(i * 1.3) * 26 * k, y - 18 + Math.sin(i * 1.3) * 20 * k, 13 * (1 - k * 0.4), i % 2 ? '#4a2a72' : '#6a4a9a');
+    });
+  },
+  spill(e) {
+    const [x, y] = midE(enemy(e.uid));
+    play('splash', { vol: 0.5, rate: 1.4 }, 250);
+    ring(x, y + 14, 92, '#8fdcff', 420, 6, 0.5);
+    add(420, k => { for (let i = 0; i < 10; i++) ball(x + Math.cos(i * 0.63) * 84 * k, y + Math.sin(i * 0.63) * 40 * k - Math.sin(k * Math.PI) * 26, 5 * (1 - k * 0.6), i % 2 ? '#4f86d8' : '#bfeaff'); });
+  },
+  pop(e) {
+    const [x, y] = midE(enemy(e.uid));
+    play('pop', { rate: 0.75, vol: 1.4 }, 120);
+    add(480, k => {
+      ctx.globalAlpha = Math.min(1, 2 - k * 2);
+      for (let i = 0; i < 9; i++) {
+        const [a, b] = [x + Math.cos(i * 0.7) * 74 * k, y + Math.sin(i * 0.7) * 34 * k - Math.sin(k * Math.PI) * 34];
+        ball(a, b, 6.5, '#8a5a34');
+        ball(a - 1.5, b - 1, 4.5, '#fff6dc');
+        ball(a + 2.5, b + 1.5, 3, '#ffe27a');
+      }
+    });
+  },
   fog() { say('霧越來越濃', '敵人越打越痛', '#d8b8ff', 1800); },
   stun() {},
   end() {},
@@ -698,11 +833,13 @@ function render() {
     else d.title = `場上 ${NEED[0]} 種：${r.text(r.n[0])}`;
     return d;
   }));
+  renderRelics();
+  trickText();
   $('gold').replaceChildren(document.createTextNode(String(run.gold)), el('small', '', '金幣'));
   $('roll').disabled = run.gold < 1;
   $('gift').hidden = !run.gifts.length;
   const [n, max] = [onField(run).length, fieldMax(run.no)];
-  put($('cap'), `上場 ${n}／${max}`);
+  put($('cap'), `上場 ${n}／${max}${has('emptychair') && n < max ? `　空椅子 +${Math.round((max - n) * RELICS.emptychair.n * 100)}%` : ''}`);
   $('cap').className = n < max && onBench(run).length ? 'room' : '';
   $('fight').disabled = !n;
   $('offers').replaceChildren(...run.offers.map((o, i) => {
@@ -730,6 +867,15 @@ function render() {
   renderLanes();
   hint();
 }
+function renderRelics() {
+  $('relics').replaceChildren(...run.relics.map(id => {
+    const b = button('dark relic');
+    b.dataset.relic = id;
+    b.append(relicIcon(id), el('span', '', id === 'photo' ? `${new Set(onField(run).map(u => UNITS[u.id].region)).size}/4` : ''));
+    b.setAttribute('aria-label', `${RELICS[id].name}：${relicText(id)}`);
+    return b;
+  }));
+}
 function renderBench() {
   const seats = Array.from({ length: T.bench }, (_, i) => {
     const u = onBench(run).find(o => o.seat === i);
@@ -750,16 +896,16 @@ function renderBench() {
 }
 // 能站的格子各一個透明按鈕：滑鼠、鍵盤都用它；有人的格子按鈕高一點，點到頭也算
 function renderCells() {
-  $('cells').replaceChildren(...Array.from({ length: COLS * ROWS }, (_, c) => c).filter(spotAt).map(c => {
+  $('cells').replaceChildren(...Array.from({ length: COLS * ROWS }, (_, c) => c).filter(spot).map(c => {
     const u = run.units.find(o => o.cell === c);
     const [x, y] = xy(c);
-    const up = spotAt(c) === 'high' ? RISE : 0;
+    const up = spot(c) === 'high' ? RISE : 0;
     const more = u ? (hero(u.id) ? 34 : 14) : 0;
     const b = button('cell');
     b.dataset.cell = c;
     if (u) b.dataset.uid = u.uid;
     b.style.cssText = `left:${(left() + x * TW) * UI}px;top:${(TOP + y * TH - up - CAM - more) * UI}px;width:${TW * UI}px;height:${(TH + more) * UI}px;z-index:${u ? y + 1 : 0};touch-action:none`;
-    b.setAttribute('aria-label', `${spotAt(c) === 'high' ? '高台' : '路'}第 ${x + 1} 行第 ${y + 1} 列：${u ? UNITS[u.id].name : '空的'}`);
+    b.setAttribute('aria-label', `${spot(c) === 'high' ? '高台' : '路'}第 ${x + 1} 行第 ${y + 1} 列：${u ? UNITS[u.id].name : '空的'}`);
     return b;
   }));
   $('cells').hidden = Boolean(fight);
@@ -769,7 +915,7 @@ function kindTag(id) {
   return el('span', `kind ${f ? f.kind : 'king'}`, f ? KINDS[f.kind].name : 'Boss');
 }
 function renderLanes() {
-  $('lanes').replaceChildren(...ROUTES.map((_, r) => {
+  $('lanes').replaceChildren(...map.routes.map((lane, r) => {
     const box = el('div', 'dark lane');
     const list = run.wave.groups.filter(g => g.route === r);
     box.append(...list.map(g => {
@@ -780,9 +926,9 @@ function renderLanes() {
       return b;
     }));
     box.hidden = !list.length;
-    const y = (TOP + (r ? 3.5 : 1.5) * TH - CAM) * UI;
-    box.style.top = `${y}px`;
-    box.style.transform = 'translateY(-50%)';
+    const row = lane.path[0][1]; // 最上面那排往下長、最下面那排往上長，才不會蓋到別的東西
+    box.style.top = `${row === 0 ? 100 : row === ROWS - 1 ? 460 : (TOP + (row + 0.5) * TH - CAM) * UI}px`;
+    box.style.transform = `translateY(${row === 0 ? 0 : row === ROWS - 1 ? -100 : -50}%)`;
     return box;
   }));
   $('lanes').hidden = Boolean(fight);
@@ -795,7 +941,7 @@ function tipUnit(u, mine) {
   const s = statsOf(u);
   const top = el('div');
   top.append(el('strong', '', `${d.name}${u.star > 1 ? ` ${'★'.repeat(u.star)}` : ''}`), tagOf(u.id));
-  const nodes = [top, el('p', '', `「${d.shout}」${d.text(u.star)}`), el('small', '', `${d.spot === 'road' ? `站路上，一次擋 ${d.block} 隻` : `站高台，${farOf(d)}`}・${s.atk ? `攻 ${s.atk}・` : ''}血 ${s.hp}`)];
+  const nodes = [top, el('p', '', `「${d.shout}」${d.text(u.star)}`), el('small', '', `${d.spot === 'road' ? `站路上，一次擋 ${blockOf(u.id, run.relics)} 隻` : `站高台，${farOf(d)}`}・${s.atk ? `攻 ${s.atk}・` : ''}血 ${s.hp}`)];
   if (u.star < 3) nodes.push(el('small', '', `三個一樣的升 ${'★'.repeat(u.star + 1)}：${d.text(u.star + 1)}`));
   if (mine) nodes.push(button('', `賣掉 +${sellPrice(u)} 金幣`, () => doSell(u.uid)));
   tip(nodes, mine);
@@ -806,6 +952,11 @@ function tipFoe(id) {
   const top = el('div');
   top.append(el('strong', '', foeName(id)), kindTag(id));
   tip([top, el('p', '', f ? KINDS[f.kind].text : BOSSES[id].text), el('small', '', `血 ${s.hp}${s.atk ? `・攻 ${s.atk}` : ''}${s.armor ? `・每一下少痛 ${s.armor}` : ''}${f ? '' : `・漏掉扣 ${T.bossLeak} 顆心`}`)]);
+}
+function tipRelic(id) {
+  const top = el('div');
+  top.append(el('strong', '', RELICS[id].name), el('small', '', '寶物，這一輪都有用'));
+  tip([top, el('p', '', relicText(id)), fight && el('small', '', `這一波：${RELICS[id].saw(fight.relics[id] ?? 0)}`)].filter(Boolean));
 }
 function tip(nodes, hold) {
   const box = $('tip');
@@ -819,7 +970,10 @@ function showTip(target) {
   const chipAt = target?.closest?.('[data-chip]');
   const uid = Number(target?.closest?.('[data-uid]')?.dataset.uid ?? 0);
   const offer = target?.closest?.('[data-offer]');
+  const relic = target?.closest?.('[data-relic]');
   hover = 0;
+  if (relic) return tipRelic(relic.dataset.relic);
+  if (target?.closest?.('#trick')) return tip([el('strong', '', trick()), el('p', '', map.trick.text)]);
   if (foe) {
     learned.foe = true;
     return tipFoe(foe.dataset.foe);
@@ -843,7 +997,7 @@ let warned = 0;
 function hint() {
   if (now < warned) return;
   const [n, max] = [onField(run).length, fieldMax(run.no)];
-  const say = busy || fight ? '' : !run.units.length ? '點下面的牌買夥伴，會先放到待機區' : !n ? '把待機區的夥伴拖到地圖上：路上擋怪，高台遠攻' : n < max && onBench(run).length ? `還能再上場 ${max - n} 個` : run.no < 3 && !learned.foe ? '滑鼠指到右邊的怪，看牠有什麼本事' : run.no < 4 && !learned.look ? '滑鼠指到夥伴，會亮出他打得到的地方' : '';
+  const say = busy || fight ? '' : fresh ? '換地圖了：夥伴先站到最近的格子，記得調整' : !run.units.length ? '點下面的牌買夥伴，會先放到待機區' : !n ? '把待機區的夥伴拖到地圖上：路上擋怪，高台遠攻' : n < max && onBench(run).length ? `還能再上場 ${max - n} 個` : run.no < 3 && !learned.foe ? '滑鼠指到右邊的怪，看牠有什麼本事' : run.no < 4 && !learned.look ? '滑鼠指到夥伴，會亮出他打得到的地方' : '';
   $('hint').hidden = !say;
   $('hint').className = '';
   put($('hint'), say);
@@ -903,6 +1057,7 @@ function doMove(uid, to) {
   const why = same ? '' : move(run, uid, to);
   if (why) warn(why);
   else if (!same) {
+    fresh = false;
     if (to.cell != null) pops.set(uid, now);
     play('place');
   }
@@ -930,13 +1085,14 @@ const seatUnder = e => {
 ui.addEventListener('pointerdown', e => {
   unlock();
   if (e.target.closest('.go, .lock, .tool, .plainbtn, #speed button')) play('click');
+  if (fight && e.target.closest('[data-relic], #trick')) return showTip(e.target);
   if (!canShop() || e.button) return;
   const o = e.target.closest('[data-offer]');
   const own = e.target.closest('[data-uid]');
   if (o) drag = { offer: Number(o.dataset.offer), id: run.offers[o.dataset.offer].id };
   else if (own) drag = { uid: Number(own.dataset.uid), id: unitOf(Number(own.dataset.uid)).id };
   else {
-    if (e.target.closest('[data-foe]')) return showTip(e.target); // 手機沒有滑鼠，點一下看說明
+    if (e.target.closest('[data-foe], [data-relic], #trick')) return showTip(e.target); // 手機沒有滑鼠，點一下看說明
     const spot = e.target.closest('[data-cell], [data-seat]');
     if (selected && spot) doMove(selected, spot.dataset.cell ? { cell: Number(spot.dataset.cell) } : { seat: Number(spot.dataset.seat) });
     else if (selected && !e.target.closest('#tip, button')) {
@@ -1040,10 +1196,11 @@ function startFight() {
   tip(null);
   busy = true;
   const grown = prepare(run);
-  fought = { units: run.units.map(u => ({ ...u })), gold: run.gold };
+  fresh = false;
+  fought = { units: run.units.map(u => ({ ...u })), opt: optOf(run) };
   looks = new Map();
   queue.length = 0;
-  fight = createFight(run.units, run.wave, run.no, { gold: run.gold });
+  fight = createFight(run.units, run.wave, run.no, optOf(run));
   acc = 0;
   play('clash');
   for (const g of grown) {
@@ -1084,6 +1241,18 @@ function crew() {
     c.classList.toggle('lit', since(lookAt(u.uid), 'chip') < 300);
   }
 }
+function relicCounts() { // 寶物幫了幾次，數字變了就亮一下
+  for (const b of $('relics').children) {
+    const id = b.dataset.relic;
+    const n = Math.round(fight.relics[id] ?? 0);
+    if (Number(b.dataset.n ?? 0) !== n) {
+      b.dataset.n = n;
+      b.dataset.lit = now;
+      put(b.lastChild, n && id !== 'crown' ? String(n) : '');
+    }
+    b.classList.toggle('lit', now - Number(b.dataset.lit ?? -1e9) < 250);
+  }
+}
 const chip = uid => (lookAt(uid).chip = now);
 function runFight(dt) {
   if (!fight) return;
@@ -1099,6 +1268,8 @@ function runFight(dt) {
       setTimeout(endFight, debug ? 0 : 900);
     }
     crew();
+    relicCounts();
+    trickText();
   }
   for (let i = queue.length - 1; i >= 0; i--) if (queue[i].at <= now) queue.splice(i, 1)[0].fn();
 }
@@ -1144,6 +1315,16 @@ function report(f) {
   }
   return box;
 }
+function relicReport(f) { // 每個寶物這一波幫了什麼
+  if (!Object.keys(f.relics).length) return null;
+  const box = el('div', 'got dark');
+  for (const [id, n] of Object.entries(f.relics)) {
+    const d = el('div');
+    d.append(relicIcon(id), el('b', '', RELICS[id].name), el('span', '', RELICS[id].saw(n)));
+    box.append(d);
+  }
+  return box;
+}
 function planPicture(units) { // 小地圖：同一隊怎麼站會更好
   const c = document.createElement('canvas');
   const [w, h, s] = [40, 32, 2];
@@ -1153,12 +1334,15 @@ function planPicture(units) { // 小地圖：同一隊怎麼站會更好
   c.style.width = `${COLS * w}px`;
   const g = c.getContext('2d');
   g.scale(s, s);
-  const p = PAINT[place];
+  const p = PAINT[map.id];
   g.fillStyle = '#2a1c48';
   g.fillRect(0, 0, COLS * w, ROWS * h);
-  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) if (MAP[y][x] !== '.') {
-    g.fillStyle = MAP[y][x] === 'H' ? p.side : p.path;
-    g.fillRect(x * w + (MAP[y][x] === 'H' ? 1 : 0), y * h + (MAP[y][x] === 'H' ? 1 : 0), w - (MAP[y][x] === 'H' ? 2 : 0), h - (MAP[y][x] === 'H' ? 2 : 0));
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) {
+    const ch = map.rows[y][x];
+    if (ch === '.') continue;
+    const gap = ch === 'H' ? 1 : 0;
+    g.fillStyle = { H: p.side, '~': '#b57f3c', '#': '#8f5a34' }[ch] ?? p.path;
+    g.fillRect(x * w + gap, y * h + gap, w - gap * 2, h - gap * 2);
   }
   for (const u of units) if (u.cell != null) {
     const [x, y] = xy(u.cell);
@@ -1185,27 +1369,75 @@ function endFight() {
   tip(null);
   hearts(run.hearts);
   if (run.phase !== 'result') return finale(f);
-  const go = button('go', '下一波', () => {
-    sheet.hidden = true;
-    fight = null;
-    busy = false;
-    fx.length = texts.length = 0;
-    banner = null;
-    looks = new Map();
-    nextWave(run);
-    place = placeOf(run.no);
-    $('shop').classList.remove('away');
-    render();
-  });
+  const go = button('go', run.treasure ? '打開 Boss 的寶箱' : '下一波', () => (run.treasure ? treasure() : next()));
   const money = el('p', '', `下一波 +${T.gold} 金幣${earn ? `，夥伴多賺 ${earn}` : ''}`);
   if (earn) play('pay');
   if (!f.leaks) {
     play('levelUp', { big: 1 });
-    return open(true, el('h1', '', '全部擋住了！'), report(f), money, go);
+    return open(true, el('h1', '', '全部擋住了！'), report(f), relicReport(f), money, go);
   }
-  const best = betterPlan(fought.units, wave, no, { gold: fought.gold, tries: 140 });
+  const best = betterPlan(fought.units, wave, no, { ...fought.opt, tries: 140 });
   const better = best.hearts < f.hearts;
-  open(true, el('h1', '', `漏掉 ${f.leaks} 隻，扣 ${f.hearts} 顆心`), el('p', '', better ? `同一隊換位置，${best.hearts ? `只會扣 ${best.hearts} 顆` : '就能全部擋住'}（粉紅框是換過的）` : '這隊換位置也擋不住更多，去湊更強的夥伴吧'), better && planPicture(best.units), report(f), money, go);
+  open(true, el('h1', '', `漏掉 ${f.leaks} 隻，扣 ${f.hearts} 顆心`), el('p', '', better ? `同一隊換位置，${best.hearts ? `只會扣 ${best.hearts} 顆` : '就能全部擋住'}（粉紅框是換過的）` : '這隊換位置也擋不住更多，去湊更強的夥伴吧'), better ? pair(planPicture(best.units), report(f)) : report(f), relicReport(f), money, go);
+}
+const pair = (a, b) => {
+  const d = el('div', 'two');
+  d.append(a, b);
+  return d;
+};
+function next() {
+  sheet.hidden = true;
+  fight = null;
+  busy = false;
+  fx.length = texts.length = 0;
+  banner = null;
+  looks = new Map();
+  nextWave(run);
+  $('shop').classList.remove('away');
+  if (mapAt(run.no) !== map) {
+    map = mapAt(run.no);
+    fresh = true;
+    arrive();
+  }
+  render();
+}
+function arrive() { // 換地圖：下面說明機關，上面直接看得到新地圖
+  open(false, el('h1', '', `到了${map.name}：${map.trick.name}`), el('p', '', map.trick.text), button('go', '知道了', () => {
+    sheet.hidden = true;
+    hint();
+  }));
+  sheet.className = 'low';
+}
+function fits(id) { // 這個寶物跟現在的隊伍合不合
+  const f = onField(run);
+  const roads = f.filter(u => UNITS[u.id].spot === 'road').length;
+  const twins = new Set(run.units.filter(u => run.units.some(o => o !== u && o.id === u.id)).map(u => u.id)).size;
+  return {
+    leakcloud: `場上 ${f.filter(u => SOAKS.includes(u.id)).length} 個夥伴會淋濕怪`,
+    emptychair: `下一波最多上場 ${fieldMax(run.no + 1)} 個，現在 ${f.length} 個`,
+    sleepbag: `手上有 ${twins} 組一樣的夥伴`,
+    pot: `場上 ${roads} 個擋路的`,
+    nightlight: `場上 ${roads} 個擋路的`,
+    rod: `場上 ${f.length - roads} 個站高台的`,
+    photo: `場上有 ${new Set(f.map(u => UNITS[u.id].region)).size} 個地區`,
+    clock: `場上 ${f.filter(u => TIMED.includes(u.id)).length} 個有這種招式`,
+    crown: f.length ? `現在會戴在${UNITS[topUnit(f).id].name}頭上` : '',
+    piggy: `手上有 ${run.gold} 金幣`,
+  }[id] ?? '什麼隊伍都用得上';
+}
+function treasure() {
+  const row = el('div', 'row');
+  for (const id of run.treasure) {
+    const b = button('card loot', undefined, () => {
+      if (!takeRelic(run, id)) return;
+      play('pullSR', { big: 1 });
+      next();
+    });
+    b.append(relicIcon(id), el('div', 'n', RELICS[id].name), el('p', '', relicText(id)), el('small', '', fits(id)));
+    row.append(b);
+  }
+  play('shine', { big: 0.8 });
+  open(true, el('h1', '', 'Boss 留下的寶物，選一個'), el('p', '', '效果一直到這一輪結束'), row);
 }
 function finale(f) {
   banner = null;
@@ -1219,7 +1451,7 @@ function finale(f) {
     d.append(el('b', '', String(n)), document.createTextNode(name));
     nums.append(d);
   }
-  open(false, el('h1', '', won ? '黑霧全散了！' : '營地被霧蓋住了'), report(f), nums, button('go', '再來一輪', start));
+  open(false, el('h1', '', won ? '黑霧全散了！' : '營地被霧蓋住了'), report(f), relicReport(f), nums, button('go', '再來一輪', start));
 }
 function gift() {
   const row = el('div', 'row');
@@ -1237,7 +1469,6 @@ function gift() {
 }
 
 const WAR = { nemora: 'fight-1', serusha: 'fight-2', bythos: 'fight-3', shamayim: 'fight-2' }; // 沒有 Boss 的那幾波放的曲子
-const placeOf = no => (no < 4 ? 'nemora' : no < 7 ? 'serusha' : no < 9 ? 'bythos' : 'shamayim');
 function start() {
   run = createRun();
   run.began = now;
@@ -1246,7 +1477,8 @@ function start() {
   busy = false;
   selected = hover = 0;
   looks = new Map();
-  place = placeOf(1);
+  map = mapAt(1);
+  fresh = false;
   sheet.hidden = true;
   $('shop').classList.remove('away');
   $('battle').hidden = true;
@@ -1254,7 +1486,7 @@ function start() {
 }
 function title() {
   const how = el('div', 'how');
-  for (const [name, t] of [['買夥伴', `每一波 ${T.gold} 金幣，一個 ${T.price} 金幣，先放待機區。三個一樣的合成高一星，再送你一個`], ['擺位置', '先看得到怪從哪條路來。擋路的放路上，遠攻的放高台'], ['看他們守', '打架是自動的，沒有運氣。打完會告訴你誰幫了多少']]) {
+  for (const [name, t] of [['買夥伴', `每一波 ${T.gold} 金幣，一個 ${T.price} 金幣，先放待機區。三個一樣的合成高一星，再送你一個`], ['擺位置', '先看得到怪從哪條路來。擋路的放路上，遠攻的放高台'], ['看他們守', '打架是自動的，沒有運氣。每打贏一隻 Boss，可以選一個寶物']]) {
     const d = el('div', 'dark');
     d.append(el('b', '', name), document.createTextNode(t));
     how.append(d);
@@ -1294,35 +1526,36 @@ function draw() {
   camY += (to - camY) * (calm ? 1 : 0.14);
   if (Math.abs(to - camY) < 0.5) camY = to;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  ctx.drawImage(board(place), 0, -Math.round(camY));
+  ctx.drawImage(board(map.id), 0, -Math.round(camY));
   if (run?.wave.boss) {
     ctx.fillStyle = 'rgba(30, 6, 50, .22)';
     ctx.fillRect(0, 0, view.w, H);
   }
   ctx.setTransform(1, 0, 0, 1, 0, -Math.round(camY));
   later.length = 0;
+  TRICKS[trick()]?.(calm ? 0 : t);
   if (run && !fight) arrows(t);
   // 亮出打得到的格子；拖著的時候亮出能放的格子
   if (run && !fight) {
     const d = drag?.moved ? drag : null;
-    if (d) for (let c = 0; c < COLS * ROWS; c++) if (spotAt(c) === UNITS[d.id].spot) shade(c, 'rgba(255, 211, 77, .28)', c === d.over ? '#ffffff' : '#ffd34d');
+    if (d) for (let c = 0; c < COLS * ROWS; c++) if (spot(c) === UNITS[d.id].spot) shade(c, 'rgba(255, 211, 77, .28)', c === d.over ? '#ffffff' : '#ffd34d');
     const u = d ? null : unitOf(selected || hover);
-    const at = d ? (spotAt(d.over ?? -1) === UNITS[d.id].spot ? d.over : null) : u?.cell;
+    const at = d ? (spot(d.over ?? -1) === UNITS[d.id].spot ? d.over : null) : u?.cell;
     if (at != null) {
-      for (const c of reach(at, UNITS[d?.id ?? u.id].range)) if ('=@AB'.includes(MAP[xy(c)[1]][xy(c)[0]])) shade(c, 'rgba(255, 90, 140, .42)', '#ff5a8c');
+      for (const c of reach(at, rangeOf(d?.id ?? u.id, run.relics))) if (onPath(...xy(c))) shade(c, 'rgba(255, 90, 140, .42)', '#ff5a8c');
       if (u) shade(at, 'rgba(255, 255, 255, .35)', '#ffffff');
     }
-  } else if (fight && hover && friend(hover)) for (const c of reach(friend(hover).cell, friend(hover).d.range)) if ('=@AB'.includes(MAP[xy(c)[1]][xy(c)[0]])) shade(c, 'rgba(255, 90, 140, .3)', '#ff5a8c');
+  } else if (fight && hover && friend(hover)) for (const c of reach(friend(hover).cell, friend(hover).d.range)) if (onPath(...xy(c))) shade(c, 'rgba(255, 90, 140, .3)', '#ff5a8c');
   const list = [{ y: footOf(0, 2)[1], draw: () => camp(t) }];
   if (fight) {
     for (const u of fight.friends) {
       const [x, y] = cellFoot(u.cell);
-      list.push({ y: y + (spotAt(u.cell) === 'high' ? RISE : 0), draw: () => drawFriend(u, t, x, y, { hp: u.hp / u.max }) });
+      list.push({ y: y + (spot(u.cell) === 'high' ? RISE : 0), draw: () => drawFriend(u, t, x, y, { hp: u.hp / u.max }) });
     }
     for (const o of fight.foes) list.push({ y: footOf(o.x, o.y)[1] + 0.5, draw: () => drawEnemy(o, t) });
   } else if (run) for (const u of onField(run)) {
     const [x, y] = cellFoot(u.cell);
-    list.push({ y, draw: () => drawFriend(u, t, x, y, { dim: drag?.moved && drag.uid === u.uid ? 0.3 : 1 }) });
+    list.push({ y, draw: () => drawFriend(u, t, x, y, { dim: drag?.moved && drag.uid === u.uid ? 0.3 : 1, crown: has('crown') && topUnit(onField(run)) === u, fast: has('sleepbag') && isTwin(u, onField(run)) }) });
   }
   mist(t);
   for (const x of list.sort((a, b) => a.y - b.y)) x.draw();
@@ -1379,9 +1612,9 @@ function tick(dt) {
     warned = 0;
     if (run) hint();
   }
-  const war = run && (run.wave.boss ? `boss-${run.wave.boss}` : WAR[place]);
+  const war = run && (run.wave.boss ? `boss-${run.wave.boss}` : WAR[map.id]);
   if (fight && !fight.ended) song(war);
-  else song(`town-${place}`, war);
+  else song(`town-${map.id}`, war);
   draw();
 }
 let last = performance.now();
@@ -1399,14 +1632,14 @@ for (const [id, name] of [['music', '音樂'], ['sound', '音效']]) {
   });
 }
 document.addEventListener('visibilitychange', () => sleep(document.hidden));
-if (debug) globalThis.trial = { peek, get run() { return run; }, get fight() { return fight; }, tick, start, render, startFight, skip };
+if (debug) globalThis.trial = { peek, next, treasure, get map() { return map; }, set map(m) { map = m; }, get run() { return run; }, get fight() { return fight; }, tick, start, render, startFight, skip };
 
 fit();
 title();
 requestAnimationFrame(frame);
 // 趁看說明的時候先把圖產生好，玩的時候才不會頓
 const jobs = (function* () {
-  for (const id of Object.keys(REGIONS)) yield board(id);
+  for (const m of MAPS) yield board(m.id);
   yield* warm(CHAR_IDS, MONSTER_IDS, [{}, { size: 0.75 }, { size: 1.25 }]);
 })();
 const warming = setInterval(() => {

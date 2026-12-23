@@ -5,38 +5,53 @@ export const T = {
   unlock: [1, 3, 5, 7], // 第幾波開始賣第 1～4 階
   field: [3, 4, 5, 6, 7, 8], // 第 1～6 波最多能上場幾個，之後都是 8
   grow: [1, 2.2, 4.6], // 每顆星的攻擊和血
-  foeHp: 1.26, foeAtk: 1.16, // 每一波的怪比上一波強多少
-  base: 0.8, boss: 1, count: [6, 0.75], // 第一波幾隻、每一波多幾隻
+  foeHp: 1.36, foeAtk: 1.16, // 每一波的怪比上一波強多少
+  base: 0.8, boss: 1.3, count: [6, 0.75], // 第一波幾隻、每一波多幾隻
   bossAt: [3, 6, 8, 10],
   fox: 3, maxWet: 6, fogFrom: 55,
+  sand: 0.5, surge: { every: 7, time: 0.5, speed: 2.6 }, // 流沙剩幾成速度；水流多久一次、沖多久、多快
 };
 export const DT = 1 / 20;
 
 // 地圖 ------------------------------------------------------------------
-// = 路（放擋路的夥伴）　H 高台（放遠攻和幫忙的夥伴）　@ 營地　A B 霧的入口
-export const MAP = [
-  '..HH..HHH..',
-  '..HH..====A',
-  '@======HHH.',
-  '..HH======B',
-  '..HH..HHH..',
-];
+// = 路（放擋路的夥伴）　H 高台（放遠攻和幫忙的夥伴）　~ 流沙、# 橋（怪走得過，夥伴不能站）　@ 營地　A B 霧的入口
 export const COLS = 11;
 export const ROWS = 5;
 export const cellAt = (x, y) => y * COLS + x;
 export const xy = c => [c % COLS, Math.floor(c / COLS)];
-export const spotAt = c => ({ '=': 'road', H: 'high' })[MAP[Math.floor(c / COLS)]?.[c % COLS]] ?? null;
-const line = (...pts) => pts.flatMap(([x0, y0, x1, y1]) => {
+const line = pts => pts.slice(1).flatMap(([x1, y1], i) => {
+  const [x0, y0] = pts[i];
   const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0));
-  return Array.from({ length: n }, (_, i) => [x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n]);
+  return Array.from({ length: n }, (_, k) => [x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n]);
 });
-export const ROUTES = [
-  { name: '上路', path: [...line([10, 1, 6, 1], [6, 1, 6, 2], [6, 2, 0, 2]), [0, 2]] },
-  { name: '下路', path: [...line([10, 3, 4, 3], [4, 3, 4, 2], [4, 2, 0, 2]), [0, 2]] },
-];
-const STEP = ROUTES.map(r => new Map(r.path.map(([x, y], i) => [cellAt(x, y), i])));
-export function posOf(route, pos) {
-  const p = ROUTES[route].path;
+// turns：每條路的轉彎點，從霧的入口到營地
+export function build(m) {
+  const routes = m.turns.map((pts, i) => {
+    const path = [...line(pts), pts.at(-1)];
+    const at = path.map(([x, y]) => m.rows[y][x]);
+    return { name: ['上路', '下路'][i], path, at, step: new Map(path.map(([x, y], k) => [cellAt(x, y), k])), bridge: [at.indexOf('#'), at.lastIndexOf('#')] };
+  });
+  return { ...m, routes };
+}
+export const MAPS = [
+  { id: 'nemora', name: '涅莫拉', waves: [1, 2, 3], trick: null,
+    rows: ['..HH..HHH..', '..HH..====A', '@======HHH.', '..HH======B', '..HH..HHH..'],
+    turns: [[[10, 1], [6, 1], [6, 2], [0, 2]], [[10, 3], [4, 3], [4, 2], [0, 2]]] },
+  { id: 'serusha', name: '瑟魯沙', waves: [4, 5, 6], trick: { name: '流沙', text: '怪走進流沙會慢一半，夥伴不能站。把高台的夥伴圍在旁邊，可以多打好幾下' },
+    rows: ['..HHHHHH...', '..H=~~~===A', '@===HHHH...', '..H===~~==B', '..HHHHHH...'],
+    turns: [[[10, 1], [3, 1], [3, 2], [0, 2]], [[10, 3], [3, 3], [3, 2], [0, 2]]] },
+  { id: 'bythos', name: '布托斯', waves: [7, 8], trick: { name: '水流', text: `每 ${T.surge.every} 秒一陣水流，把走路的怪往營地沖。被擋住的怪沖不動，擋路的要夠多` },
+    rows: ['.H.=======A', '.H.=HHHHH..', '@=====HHH..', '.H..H=HHH..', '.H..H=====B'],
+    turns: [[[10, 0], [3, 0], [3, 2], [0, 2]], [[10, 4], [5, 4], [5, 2], [0, 2]]] },
+  { id: 'shamayim', name: '夏瑪因', waves: [9, 10], trick: { name: '斷橋', text: '走過一半的怪，橋就斷了，後面走路的怪全部改走另一條路。兩邊都要有人' },
+    rows: ['.=====##==A', '.=HHHH.HHH.', '@=HHH...HH.', '.=HHHH.HHH.', '.=====##==B'],
+    turns: [[[10, 0], [1, 0], [1, 2], [0, 2]], [[10, 4], [1, 4], [1, 2], [0, 2]]] },
+].map(build);
+export const mapAt = no => MAPS.find(m => m.waves.includes(no)) ?? MAPS[0];
+export const spotAt = (c, no) => ({ '=': 'road', H: 'high' })[mapAt(no).rows[Math.floor(c / COLS)]?.[c % COLS]] ?? null;
+export const isPath = (x, y, no) => '=~#@AB'.includes(mapAt(no).rows[y]?.[x] ?? '.');
+export function posOf(no, route, pos) {
+  const p = mapAt(no).routes[route].path;
   const i = Math.max(0, Math.min(p.length - 2, Math.floor(pos)));
   const k = Math.min(1, Math.max(0, pos - i));
   return [p[i][0] + (p[i + 1][0] - p[i][0]) * k, p[i][1] + (p[i + 1][1] - p[i][1]) * k];
@@ -116,6 +131,30 @@ export const BOSSES = {
 };
 export const foeName = id => BOSSES[id]?.name ?? UNITS[id].name;
 
+// 寶物：打贏第 3、6、8 波的 Boss 三選一，留到這一輪結束 ---------------------
+// n 是強度；text 是玩家看到的說明；saw 是打完一波後說「這一波幫了什麼忙」
+export const RELICS = {
+  leakcloud: { name: '漏水的雲', n: 2, text: n => `淋濕讓怪更怕痛（每層 8% 變 ${8 * n}%）；倒下時把水潑給旁邊的怪`, saw: k => `潑濕 ${k} 隻` },
+  popcorn: { name: '爆米花', n: 0.15, text: n => `怪倒下時炸開：旁邊的怪受到牠 ${Math.round(n * 100)}% 血的傷害`, saw: k => `炸到 ${k} 隻` },
+  emptychair: { name: '空椅子', n: 0.25, text: n => `少上場一個，全部夥伴攻擊就 +${n * 100}%，空越多加越多`, saw: k => (k ? `空 ${k} 個，攻 +${k * 25}%` : '沒用到，試試少上場一個') },
+  sleepbag: { name: '雙人睡袋', n: 0.6, text: n => `兩個一樣的夥伴站隔壁：兩個出手都快 ${n * 100}%`, saw: k => (k ? `${k} 個夥伴變快` : '沒用到，一樣的要站隔壁') },
+  pot: { name: '大鐵鍋', n: 1, text: n => `擋路的夥伴全部多擋 ${n} 隻，血 +40%`, saw: k => `${k} 個夥伴多擋 1 隻` },
+  nightlight: { name: '小夜燈', n: 0.08, text: n => `擋路的夥伴沒在擋怪時，每秒補 ${n * 100}% 的血`, saw: k => `補了 ${Math.round(k)} 血` },
+  rod: { name: '長釣竿', n: 0.5, text: () => '高台上的夥伴全部打得更遠，圈子大一圈', saw: k => `${k} 個夥伴打更遠` },
+  photo: { name: '全家福', n: 0.4, text: n => `四個地區都有人上場：全部夥伴攻擊和血 +${n * 100}%`, saw: k => (k ? `${k} 個夥伴變強` : '四個地區還沒到齊') },
+  doorstep: { name: '門口踏墊', n: 0.35, text: n => `離營地 3 格內的怪，受到的傷害 +${n * 100}%`, saw: k => `多打 ${Math.round(k)}` },
+  clock: { name: '快轉鬧鐘', n: 1, text: n => `「每幾秒一次」的招式，等的時間少 ${Math.round((1 - 1 / (1 + n)) * 100)}%`, saw: k => (k ? `${k} 個夥伴招式變快` : '沒用到，場上沒人有這種招式') },
+  crown: { name: '紙皇冠', n: 1.8, text: n => `星星最多的那一個夥伴，攻擊和血變 ${n} 倍`, saw: () => '戴在星星最多的夥伴頭上' },
+  piggy: { name: '存錢筒', n: 5, text: n => `打完一波多拿 2 金幣；手上每 ${n} 金幣再多拿 1（最多 3）`, saw: k => `多拿 ${k} 金幣` },
+};
+export const relicText = id => RELICS[id].text(RELICS[id].n);
+export const TIMED = ['cloudsheep', 'puffer', 'nebula', 'kanaf', 'jellylamp', 'pelagos']; // 有「每幾秒一次」招式的夥伴
+export const SOAKS = ['inkling', 'nebula', 'pelagos']; // 會淋濕怪的夥伴
+export const rangeOf = (id, relics) => UNITS[id].range + (relics.includes('rod') && UNITS[id].spot === 'high' ? RELICS.rod.n : 0);
+export const blockOf = (id, relics) => UNITS[id].block + (relics.includes('pot') && UNITS[id].spot === 'road' ? RELICS.pot.n : 0);
+export const topUnit = field => [...field].sort((a, b) => b.star - a.star || UNITS[b.id].tier - UNITS[a.id].tier || a.uid - b.uid)[0]; // 紙皇冠戴在誰頭上
+export const isTwin = (u, field) => field.some(o => o !== u && o.id === u.id && near(...xy(u.cell), ...xy(o.cell), 1));
+
 const pickOne = (list, rng) => list[Math.floor(rng() * list.length)];
 const mix = (list, rng) => {
   const a = [...list];
@@ -166,21 +205,46 @@ export function bonuses(units) {
 
 // 打一波 ------------------------------------------------------------------
 // 畫面每一格呼叫 step；發生的事放進 f.events，畫面拿去放特效（log = false 就不記，量難度用）
-export function createFight(units, wave, no, { gold = 0, log = true } = {}) {
+export function createFight(units, wave, no, { gold = 0, relics = [], log = true } = {}) {
   const field = units.filter(u => u.cell != null);
   const perks = bonuses(field);
+  const has = id => (relics.includes(id) ? RELICS[id].n : 0);
+  const used = Object.fromEntries(relics.map(id => [id, 0])); // 每個寶物這一波幫了多少忙
+  const empty = Math.max(0, fieldMax(no) - field.length);
+  const whole = has('photo') && new Set(field.map(u => UNITS[u.id].region)).size === 4;
+  const top = has('crown') ? topUnit(field) : null;
   const f = {
-    t: 0, no, perks, log, events: [], leaks: 0, hearts: 0, left: 0, ended: false, fog: 0, revive: perks.nemora.n, foes: [], uid: 1000,
+    t: 0, no, map: mapAt(no), perks, log, events: [], leaks: 0, hearts: 0, left: 0, ended: false, fog: 0, revive: perks.nemora.n, foes: [], uid: 1000, has, relics: used, cut: cutOf(wave, no), broken: false, surge: T.surge.every, rush: 0,
     friends: field.map(u => {
       const s = statsOf(u);
-      const d = UNITS[u.id];
+      const d = { ...UNITS[u.id], block: blockOf(u.id, relics), range: rangeOf(u.id, relics) };
       const [x, y] = xy(u.cell);
-      return { uid: u.uid, id: u.id, star: u.star, cell: u.cell, x, y, atk: s.atk + (u.id === 'saltatrix' ? 2 * u.star * gold : 0), hp: s.hp, max: s.hp, d, held: 0, wait: 0.3, skill: 2, swings: 0, shield: perks.shamayim.n, stun: 0, down: false, did: { dmg: 0, extra: 0, casts: 0, heal: 0, held: 0 } };
+      const twin = has('sleepbag') && isTwin(u, field);
+      const more = (whole ? 1 + has('photo') : 1) * (u === top ? has('crown') : 1);
+      const hp = Math.round(s.hp * more * (has('pot') && d.spot === 'road' ? 1.4 : 1));
+      const add = (id, on) => { if (has(id) && on) used[id]++; };
+      add('pot', d.spot === 'road');
+      add('rod', d.spot === 'high');
+      add('photo', whole);
+      add('sleepbag', twin);
+      add('clock', TIMED.includes(u.id));
+      add('crown', u === top);
+      const atk = Math.round((s.atk + (u.id === 'saltatrix' ? 2 * u.star * gold : 0)) * more * (1 + empty * has('emptychair')));
+      return { uid: u.uid, id: u.id, star: u.star, cell: u.cell, x, y, atk, hp, max: hp, d, twin, crown: u === top, held: 0, wait: 0.3, skill: 2, swings: 0, shield: perks.shamayim.n, stun: 0, down: false, did: { dmg: 0, extra: 0, casts: 0, heal: 0, held: 0 } };
     }),
     coming: wave.groups.flatMap(g => Array.from({ length: g.n }, (_, i) => ({ id: g.id, route: g.route, at: g.from + i * g.gap }))).sort((a, b) => a.at - b.at),
   };
+  if (has('emptychair')) used.emptychair = empty;
   f.left = f.coming.length;
   return f;
+}
+// 斷橋：走路的怪比較多的那條路，走過去一半時斷掉。開打前就看得到是哪一條
+export function cutOf(wave, no) {
+  const map = mapAt(no);
+  if (map.trick?.name !== '斷橋') return null;
+  const at = [0, 1].map(r => wave.groups.filter(g => g.route === r && FOES[g.id]?.kind !== 'fly').flatMap(g => Array.from({ length: g.n }, (_, i) => g.from + i * g.gap + (map.routes[r].bridge[1] + 0.5) / foeStats(g.id, no).speed)).sort((a, b) => a - b));
+  const route = at[1].length > at[0].length ? 1 : 0;
+  return at[route].length ? { route, at: at[route][at[route].length >> 1] } : null;
 }
 const say = (f, e) => { if (f.log) f.events.push(e); };
 const cast = (f, u) => { u.did.casts++; say(f, { t: 'cast', uid: u.uid }); };
@@ -194,16 +258,22 @@ function wet(f, o, n, by) {
 }
 function hurtFoe(f, o, n, by, how, magic) {
   if (o.hp <= 0) return;
+  if (f.has('doorstep') && o.pos >= f.map.routes[o.route].path.length - 1 - 3.5) {
+    const more = n * f.has('doorstep');
+    n += more;
+    f.relics.doorstep += Math.min(o.hp, more);
+  }
+  const soak = 0.08 * (f.has('leakcloud') || 1);
   let real = magic ? n : Math.max(Math.ceil(n * 0.25), n - o.armor);
-  real += o.wet * Math.max(1, Math.round(n * 0.08)); // 每一層淋濕多痛 8%
+  real += o.wet * Math.max(1, Math.round(n * soak)); // 每一層淋濕多痛 8%
   real = Math.round(real);
-  if (o.wet && o.wetBy && o.wetBy !== by) o.wetBy.did.extra += Math.min(o.hp, real) * (1 - 1 / (1 + o.wet * 0.08));
+  if (o.wet && o.wetBy && o.wetBy !== by) o.wetBy.did.extra += Math.min(o.hp, real) * (1 - 1 / (1 + o.wet * soak));
   by.did.dmg += Math.min(o.hp, real);
   o.hp -= real;
   say(f, { t: 'hit', uid: o.uid, by: by.uid, n: real, how, weak: !magic && o.armor > 0 && n - o.armor < n * 0.5 });
-  if (o.hp <= 0) killed(f, o);
+  if (o.hp <= 0) killed(f, o, by);
 }
-function killed(f, o) {
+function killed(f, o, by) {
   if (o.held) o.held.held--;
   o.held = null;
   o.out = true;
@@ -213,6 +283,21 @@ function killed(f, o) {
     u.atk += 2 * u.star;
     u.did.casts++;
     say(f, { t: 'grow', uid: u.uid, n: 2 * u.star });
+  }
+  const beside = f.has('leakcloud') || f.has('popcorn') ? f.foes.filter(x => !x.out && x !== o && near(x.x, x.y, o.x, o.y, 1.5)) : [];
+  if (f.has('leakcloud') && o.wet && beside.length) {
+    say(f, { t: 'spill', uid: o.uid });
+    for (const x of beside) if (x.wet < T.maxWet) {
+      f.relics.leakcloud++;
+      wet(f, x, o.wet, o.wetBy);
+    }
+  }
+  if (f.has('popcorn') && beside.length) {
+    say(f, { t: 'pop', uid: o.uid });
+    for (const x of beside) if (x.hp > 0) {
+      f.relics.popcorn++;
+      hurtFoe(f, x, o.max * (o.boss ? 0.1 : f.has('popcorn')), by, 'pop', true);
+    }
   }
 }
 function hurtFriend(f, u, n, by) {
@@ -242,7 +327,7 @@ function hurtFriend(f, u, n, by) {
   if (u.id === 'mossball') {
     cast(f, u);
     const hp = 70 * u.star;
-    const s = { uid: f.uid++, id: 'sprout', star: 1, cell: u.cell, x: u.x, y: u.y, atk: 5 * u.star, hp, max: hp, d: SPROUT, held: 0, wait: 0.5, skill: 0, swings: 0, shield: 0, stun: 0, down: false, did: u.did };
+    const s = { uid: f.uid++, id: 'sprout', star: 1, cell: u.cell, x: u.x, y: u.y, atk: 5 * u.star, hp, max: hp, d: { ...SPROUT, block: 1 + f.has('pot') }, held: 0, wait: 0.5, skill: 0, swings: 0, shield: 0, stun: 0, down: false, did: u.did };
     f.friends.push(s);
     say(f, { t: 'sprout', uid: s.uid });
   }
@@ -255,7 +340,12 @@ function act(f, u) {
   const foes = f.foes.filter(o => !o.out && (u.d.spot === 'high' || !o.fly) && near(u.x, u.y, o.x, o.y, d.range));
   const mates = r => f.friends.filter(o => !o.down && near(u.x, u.y, o.x, o.y, r));
   // 每隔幾秒的招式
-  u.skill -= DT;
+  u.skill -= DT * (1 + f.has('clock'));
+  if (f.has('nightlight') && d.spot === 'road' && !u.held && u.hp < u.max) {
+    const n = Math.min(u.max - u.hp, u.max * f.has('nightlight') * DT);
+    u.hp += n;
+    f.relics.nightlight += n;
+  }
   if (u.skill <= 0) {
     if (u.id === 'cloudsheep') {
       const m = weakest(mates(d.range).filter(o => o !== u && o.d.spot === 'road' && o.shield < 3));
@@ -271,7 +361,7 @@ function act(f, u) {
       for (const o of f.foes.filter(o => o.held === u)) {
         o.held = null;
         o.pos = Math.max(0, o.pos - (o.boss ? 0.5 : s));
-        [o.x, o.y] = posOf(o.route, o.pos);
+        [o.x, o.y] = posOf(f.no, o.route, o.pos);
         say(f, { t: 'push', uid: o.uid, by: u.uid });
         hurtFoe(f, o, 20 * s, u, 'splash', true);
       }
@@ -304,12 +394,13 @@ function act(f, u) {
   // 普通攻擊
   let haste = 1;
   for (const m of f.friends) if (m.id === 'chimebird' && m !== u && !m.down && near(u.x, u.y, m.x, m.y, m.d.range)) haste = Math.max(haste, 1.35 + 0.15 * m.star);
+  if (u.twin) haste += f.has('sleepbag');
   u.haste = haste;
   u.wait -= DT * haste;
   if (u.wait > 0 || !u.atk || !foes.length) return;
   // 先打自己擋住的，再打最靠近營地的
   const target = foes.reduce((m, o) => {
-    const rank = (o.held === u ? 100 : 0) - (ROUTES[o.route].path.length - o.pos);
+    const rank = (o.held === u ? 100 : 0) - (f.map.routes[o.route].path.length - o.pos);
     return !m || rank > m.rank ? { o, rank } : m;
   }, null).o;
   u.wait = d.every;
@@ -343,7 +434,7 @@ function act(f, u) {
     u.hp = Math.min(u.max, u.hp + 40 * s);
     u.did.heal += 40 * s;
     say(f, { t: 'eat', uid: target.uid, by: u.uid });
-    killed(f, target);
+    killed(f, target, u);
   }
 }
 
@@ -380,11 +471,26 @@ export function step(f) {
   while (f.coming.length && f.coming[0].at <= f.t) {
     const c = f.coming.shift();
     const s = foeStats(c.id, f.no);
-    const [x, y] = posOf(c.route, 0);
-    const o = { uid: f.uid++, id: c.id, route: c.route, pos: 0, x, y, hp: s.hp, max: s.hp, atk: s.atk, speed: s.speed, armor: s.armor, fly: s.kind === 'fly', boss: Boolean(BOSSES[c.id]), wet: 0, slowT: 0, slowK: 0, held: null, wait: 0.6, skill: 3 };
+    const fly = s.kind === 'fly';
+    const route = f.broken && !fly && c.route === f.cut.route ? 1 - c.route : c.route;
+    const [x, y] = posOf(f.no, route, 0);
+    const o = { uid: f.uid++, id: c.id, route, pos: 0, x, y, hp: s.hp, max: s.hp, atk: s.atk, speed: s.speed, armor: s.armor, fly, boss: Boolean(BOSSES[c.id]), wet: 0, slowT: 0, slowK: 0, held: null, wait: 0.6, skill: 3 };
     f.foes.push(o);
     say(f, { t: 'spawn', uid: o.uid, boss: o.boss });
     if (f.perks.bythos.n) wet(f, o, f.perks.bythos.n, null);
+  }
+  if (f.cut && !f.broken && f.t >= f.cut.at) {
+    f.broken = true;
+    say(f, { t: 'break', route: f.cut.route });
+  }
+  if (f.map.trick?.name === '水流') {
+    f.surge -= DT;
+    f.rush = Math.max(0, f.rush - DT);
+    if (f.surge <= 0) {
+      f.surge = T.surge.every;
+      f.rush = T.surge.time;
+      say(f, { t: 'surge' });
+    }
   }
   if (f.t > T.fogFrom) {
     if (!f.fog) say(f, { t: 'fog' });
@@ -409,23 +515,32 @@ export function step(f) {
       if (o.id === 'bashmu') for (const m of f.friends) if (m !== u && !m.down && near(m.x, m.y, o.x, o.y, 1.6)) hurtFriend(f, m, o.atk * 0.6, o);
       continue;
     }
-    const next = o.pos + o.speed * (o.slowT > 0 ? 1 - o.slowK : 1) * DT;
+    const lane = f.map.routes[o.route];
+    if (f.broken && !o.fly && o.route === f.cut.route && o.pos >= lane.bridge[0] - 0.7 && o.pos < lane.bridge[1] + 0.4) { // 橋斷了：繞去另一條路重新走
+      say(f, { t: 'detour', uid: o.uid, x: o.x, y: o.y });
+      o.route = 1 - o.route;
+      o.pos = 0;
+      [o.x, o.y] = posOf(f.no, o.route, 0);
+      continue;
+    }
+    o.sunk = !o.fly && lane.at[Math.round(o.pos)] === '~';
+    const next = o.pos + (o.speed * (o.slowT > 0 ? 1 - o.slowK : 1) * (o.sunk ? T.sand : 1) + (f.rush > 0 && !o.fly ? T.surge.speed : 0)) * DT;
     if (!o.fly) {
-      const wall = f.friends.find(u => !u.down && u.d.spot === 'road' && u.held < u.d.block && STEP[o.route].has(u.cell) && (i => o.pos <= i - 0.4 + 1e-9 && next >= i - 0.4)(STEP[o.route].get(u.cell)));
+      const wall = f.friends.find(u => !u.down && u.d.spot === 'road' && u.held < u.d.block && lane.step.has(u.cell) && (i => o.pos <= i - 0.4 + 1e-9 && next >= i - 0.4)(lane.step.get(u.cell)));
       if (wall) {
-        o.pos = STEP[o.route].get(wall.cell) - 0.4;
+        o.pos = lane.step.get(wall.cell) - 0.4;
         o.held = wall;
         o.wait = 0.6;
         wall.held++;
         if (!o.met) wall.did.held++;
         o.met = true;
-        [o.x, o.y] = posOf(o.route, o.pos);
+        [o.x, o.y] = posOf(f.no, o.route, o.pos);
         continue;
       }
     }
     o.pos = next;
-    [o.x, o.y] = posOf(o.route, o.pos);
-    if (o.pos >= ROUTES[o.route].path.length - 1.35) { // 走進營地
+    [o.x, o.y] = posOf(f.no, o.route, o.pos);
+    if (o.pos >= lane.path.length - 1.35) { // 走進營地
       o.out = true;
       o.leaked = true;
       f.left--;
@@ -461,7 +576,7 @@ const freeSeat = run => {
 };
 
 export function createRun(rng = Math.random) {
-  const run = { rng, no: 0, hearts: T.hearts, gold: 0, units: [], offers: [], gifts: [], waves: makeWaves(rng), phase: 'shop', foxed: 0, uid: 1, stats: { stars: 0, rolls: 0, bought: 0, perfect: 0, leaks: 0 } };
+  const run = { rng, no: 0, hearts: T.hearts, gold: 0, units: [], offers: [], gifts: [], waves: makeWaves(rng), phase: 'shop', foxed: 0, uid: 1, relics: [], treasure: null, stats: { stars: 0, rolls: 0, bought: 0, perfect: 0, leaks: 0 } };
   nextWave(run);
   return run;
 }
@@ -469,13 +584,33 @@ function stock(run) {
   const pool = IDS.filter(id => UNITS[id].tier <= tierAt(run.no));
   run.offers = Array.from({ length: T.offers }, (_, i) => (run.offers[i]?.kept ? run.offers[i] : { id: pickOne(pool, run.rng), kept: false }));
 }
+export const optOf = run => ({ gold: run.gold, relics: run.relics });
 export function nextWave(run) {
+  if (run.no && mapAt(run.no) !== mapAt(run.no + 1)) resettle(run, run.no + 1);
   run.no++;
   run.gold += T.gold;
   run.foxed = 0;
   run.wave = run.waves[run.no - 1];
   stock(run);
   run.phase = 'shop';
+}
+// 換地圖：站得住的留在原地，站不住的搬到最近的空格
+function resettle(run, no) {
+  const field = onField(run);
+  const taken = new Set(field.filter(u => spotAt(u.cell, no) === UNITS[u.id].spot).map(u => u.cell));
+  for (const u of field) if (spotAt(u.cell, no) !== UNITS[u.id].spot) {
+    const [x, y] = xy(u.cell);
+    const far = c => (xy(c)[0] - x) ** 2 + (xy(c)[1] - y) ** 2;
+    u.cell = cellsOf(UNITS[u.id].spot, no).filter(c => !taken.has(c)).sort((a, b) => far(a) - far(b))[0];
+    taken.add(u.cell);
+  }
+}
+export const cellsOf = (spot, no) => Array.from({ length: COLS * ROWS }, (_, c) => c).filter(c => spotAt(c, no) === spot);
+export function takeRelic(run, id) {
+  if (!run.treasure?.includes(id)) return false;
+  run.relics.push(id);
+  run.treasure = null;
+  return true;
 }
 export function reroll(run) {
   if (run.gold < 1) return false;
@@ -554,7 +689,7 @@ export function sell(run, uid) {
   return true;
 }
 function blocked(run, u, cell) {
-  const spot = spotAt(cell);
+  const spot = spotAt(cell, run.no);
   const want = UNITS[u.id].spot;
   if (!spot) return '這裡不能站人';
   if (spot !== want) return want === 'road' ? '他是擋路的，要放在路上' : '他要站在高台上';
@@ -572,7 +707,7 @@ export function move(run, uid, { cell = null, seat = null }) {
   }
   const there = run.units.find(o => o !== u && (cell != null ? o.cell === cell : o.cell == null && o.seat === seat));
   if (there && from.cell != null) {
-    if (UNITS[there.id].spot !== spotAt(from.cell)) return UNITS[there.id].spot === 'road' ? '他們一個擋路、一個站高台，不能交換' : '他們一個站高台、一個擋路，不能交換';
+    if (UNITS[there.id].spot !== spotAt(from.cell, run.no)) return UNITS[there.id].spot === 'road' ? '他們一個擋路、一個站高台，不能交換' : '他們一個站高台、一個擋路，不能交換';
   }
   if (there) Object.assign(there, from);
   Object.assign(u, { cell, seat: cell == null ? seat : null });
@@ -596,26 +731,28 @@ export function prepare(run) {
   return grown;
 }
 export function finish(run, f) {
-  const earn = f.perks.serusha.n + onField(run).filter(u => u.id === 'dunelizard').reduce((n, u) => n + u.star, 0);
+  const saved = run.relics.includes('piggy') ? 2 + Math.min(3, Math.floor(run.gold / RELICS.piggy.n)) : 0;
+  const earn = f.perks.serusha.n + onField(run).filter(u => u.id === 'dunelizard').reduce((n, u) => n + u.star, 0) + saved;
+  if (saved) f.relics.piggy = saved;
   run.gold += earn;
   run.hearts = Math.max(0, run.hearts - f.hearts);
   run.stats.leaks += f.leaks;
   if (!f.leaks) run.stats.perfect++;
   run.phase = run.hearts <= 0 ? 'lost' : run.no >= T.waves ? 'won' : 'result';
+  if (run.phase === 'result' && run.wave.boss) run.treasure = mix(Object.keys(RELICS).filter(id => !run.relics.includes(id)), run.rng).slice(0, 3);
   return { earn };
 }
 
 // 同樣的人換個位置會不會更好？一次搬一個人（或兩個人交換），有進步就留下
-export function betterPlan(units, wave, no, { gold = 0, tries = 90, rng = Math.random, goal = 0 } = {}) {
+export function betterPlan(units, wave, no, { gold = 0, relics = [], tries = 90, rng = Math.random, goal = 0 } = {}) {
   let best = units.map(u => ({ ...u }));
   const score = list => {
-    const f = resolve(list, wave, no, { gold });
+    const f = resolve(list, wave, no, { gold, relics });
     return f.hearts * 1000 + f.t - f.friends.reduce((n, u) => n + (u.down ? 0 : u.hp / u.max), 0) * 0.2;
   };
   let mark = score(best);
   const field = best.map((u, i) => i).filter(i => best[i].cell != null);
-  const cells = { road: [], high: [] };
-  for (let c = 0; c < COLS * ROWS; c++) if (spotAt(c)) cells[spotAt(c)].push(c);
+  const cells = { road: cellsOf('road', no), high: cellsOf('high', no) };
   for (let n = 0; n < tries && mark >= goal * 1000 + 1000 && field.length; n++) {
     const next = best.map(u => ({ ...u }));
     for (let k = rng() < 0.35 ? 2 : 1; k > 0; k--) {
@@ -633,7 +770,12 @@ export function betterPlan(units, wave, no, { gold = 0, tries = 90, rng = Math.r
 
 // 程式玩家：量難度用 --------------------------------------------------------
 
-const HABIT = { road: [[4, 2], [3, 2], [6, 2], [5, 3], [5, 2], [2, 2], [7, 1], [7, 3]], high: [[7, 2], [3, 1], [3, 3], [8, 2], [2, 1], [2, 3], [7, 0], [7, 4], [9, 2], [6, 4], [6, 0]] };
+const HABIT = {
+  nemora: { road: [[4, 2], [3, 2], [6, 2], [5, 3], [5, 2], [2, 2], [7, 1], [7, 3]], high: [[7, 2], [3, 1], [3, 3], [8, 2], [2, 1], [2, 3], [7, 0], [7, 4], [9, 2], [6, 4], [6, 0]] },
+  serusha: { road: [[3, 2], [3, 1], [3, 3], [2, 2], [4, 3], [5, 3], [1, 2], [7, 1]], high: [[5, 2], [4, 2], [6, 2], [7, 2], [5, 0], [5, 4], [2, 1], [2, 3], [4, 0], [6, 4], [6, 0]] },
+  bythos: { road: [[3, 2], [2, 2], [5, 3], [3, 1], [4, 2], [1, 2], [5, 4], [4, 0]], high: [[4, 1], [4, 3], [5, 1], [6, 2], [4, 4], [6, 1], [1, 1], [1, 3], [6, 3], [7, 2], [7, 1]] },
+  shamayim: { road: [[1, 2], [1, 1], [1, 3], [2, 0], [2, 4], [3, 0], [3, 4], [5, 0]], high: [[2, 2], [2, 1], [2, 3], [3, 2], [3, 1], [3, 3], [4, 2], [4, 1], [4, 3], [5, 1], [5, 3]] },
+};
 export function shopTurn(run, { focus, wild = 0, rng = run.rng, roads = 0.5 } = {}) {
   const have = id => run.units.filter(u => u.id === id && u.star === 1).length;
   const worth = u => UNITS[u.id].tier * 4 + u.star * u.star * 9 + (UNITS[u.id].region === focus ? 6 : 0) + (u.dAtk ?? 0) * 0.5;
@@ -667,7 +809,7 @@ export function shopTurn(run, { focus, wild = 0, rng = run.rng, roads = 0.5 } = 
   for (const u of run.units) u.cell = null;
   for (const u of pick) {
     const spot = UNITS[u.id].spot;
-    const at = HABIT[spot][n[spot]++];
+    const at = HABIT[mapAt(run.no).id][spot][n[spot]++];
     if (at) Object.assign(u, { cell: cellAt(...at), seat: null });
   }
   onBench(run).forEach((u, i) => (u.seat = i));

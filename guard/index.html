@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>驅霧小隊・守路試玩版</title>
-<meta name="description" content="買夥伴、升星、擺位置，擋住沿路走來的怪物。打架自動，撐過 10 波就通關。">
+<meta name="description" content="買夥伴、升星、擺位置，擋住沿路走來的怪物。四張地圖各有機關，打贏 Boss 選一個寶物，撐過 10 波就通關。">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://knucklesssss.github.io/mist-squad/guard/">
 <meta property="og:title" content="驅霧小隊・守路試玩版">
-<meta property="og:description" content="買夥伴、升星、擺位置，擋住沿路走來的怪物。打架自動，撐過 10 波就通關。建議用電腦玩。">
+<meta property="og:description" content="買夥伴、升星、擺位置，擋住沿路走來的怪物。四張地圖各有機關，打贏 Boss 選一個寶物，撐過 10 波就通關。建議用電腦玩。">
 <link rel="icon" href="data:,">
 <style>
 * { box-sizing: border-box; }
@@ -31,6 +31,15 @@ button:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
 #track i.boss { width: 24px; height: 24px; border-radius: 50%; font: 900 13px/24px system-ui; font-style: normal; text-align: center; color: #d8ccec; }
 #track i.done { background: #ffd34d; color: #3b2208; }
 #track i.now { box-shadow: 0 0 0 3px #ff7ab8; }
+.line, #relics { display: flex; gap: 6px; }
+.relic { position: relative; width: 40px; height: 40px; margin-top: -2px; box-shadow: inset 0 0 0 2px #ffd34d; }
+.relic img { width: 32px; height: 32px; margin: 4px; }
+.relic span { position: absolute; right: -4px; bottom: -6px; font: 900 12px/15px system-ui; padding: 0 4px; border-radius: 7px; background: #ffd34d; color: #3b2208; }
+.relic span:empty { display: none; }
+.relic.lit { background: #6a4fa0; }
+#trick { position: absolute; right: 14px; top: 54px; padding: 3px 12px; font-size: 14px; }
+#trick b { color: #ffd34d; margin-right: 8px; font-size: 15px; }
+#trick.hot { background: #2f6fc4; }
 .tool { padding: 5px 13px; font-weight: 700; font-size: 15px; }
 
 #perks { position: absolute; left: 14px; top: 54px; display: grid; gap: 4px; width: 200px; }
@@ -115,11 +124,21 @@ button:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
 #ghost { position: fixed; z-index: 9; pointer-events: none; transform: translate(-50%, -70%); filter: drop-shadow(0 8px 0 rgba(0, 0, 0, .3)); }
 #sheet { position: absolute; inset: 0; z-index: 7; display: grid; place-content: center; justify-items: center; gap: 12px; background: rgba(16, 9, 30, .86); text-align: center; }
 #sheet.light { background: rgba(16, 9, 30, .72); }
+#sheet.low { background: linear-gradient(transparent 52%, rgba(16, 9, 30, .96) 66%); place-content: end center; padding-bottom: 34px; }
 #sheet h1 { margin: 0; font-size: 40px; line-height: 1.15; }
 #sheet p { margin: 0; font-size: 18px; color: #e2d8f2; }
 #sheet .row { display: flex; gap: 14px; }
 #sheet .row .card { width: 214px; height: 158px; flex: none; }
 #sheet .go { padding: 11px 40px; font-size: 22px; border-radius: 14px; font-weight: 900; }
+#sheet .row .loot { width: 250px; height: 236px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 16px; border: 3px solid #ffd34d; text-align: center; font-size: 16px; }
+.card.loot img { width: 80px; height: 80px; }
+.card.loot .n { font-size: 21px; color: #ffd34d; }
+.card.loot p { font-size: 16px; line-height: 1.4; flex: 1; }
+.card.loot small { color: #a8f0c0; font-size: 14px; font-weight: 700; }
+.got { display: flex; flex-wrap: wrap; justify-content: center; max-width: 1100px; gap: 4px 22px; padding: 6px 16px; font-size: 15px; }
+.got div { display: flex; align-items: center; gap: 7px; }
+.got img { width: 32px; height: 32px; }
+.got span { color: #ffe9b8; font-weight: 700; }
 .plainbtn { padding: 6px 18px; border-radius: 12px; background: #4b3a72; font-weight: 800; }
 .how { display: grid; grid-template-columns: repeat(3, 262px); gap: 14px; }
 .how div { padding: 13px 16px; text-align: left; font-size: 16px; }
@@ -145,11 +164,12 @@ button:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
   <div id="ui">
     <div id="cells"></div>
     <div id="top">
-      <div id="round" class="dark"><span id="roundno"></span><span id="hearts"></span></div>
+      <div class="line"><div id="round" class="dark"><span id="roundno"></span><span id="hearts"></span></div><div id="relics"></div></div>
       <div id="track" class="dark"></div>
       <div><button id="music" class="dark tool" type="button">音樂：開</button> <button id="sound" class="dark tool" type="button">音效：開</button></div>
     </div>
     <div id="perks"></div>
+    <button id="trick" class="dark" type="button" hidden><b></b><span></span></button>
     <div id="lanes"></div>
     <div id="tip" hidden></div>
     <div id="hint" hidden></div>
