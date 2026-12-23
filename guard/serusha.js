@@ -1,0 +1,181 @@
+// 瑟魯沙的四位夥伴：跟沙漠裡的怪同一族，但都是人。仙人掌、蜥蜴、戴獸骨帽的狐狸、蛇（芬妮克在 pals.js）
+import { any, both, box, chain, dots, every, limb, not, oval, poly, stamp } from '../squad/js/art/grid.js';
+import { shoe } from '../squad/js/art/body.js';
+import { GOLD, PINK, leaf, lit } from '../squad/js/art/shade.js';
+import { BASH, LASH, SWING, back, bodice, cape, hair, held, patch, skirt, stick } from './wear.js';
+
+const TAN = { skin: '#f0bd8e', skinD: '#d08f66', skinLine: '#7c452f', chin: '#6e3b2e', blush: '#ee8a72' }; // 曬過的膚色
+const SAND = { f: '#f6dca8', d: '#d8b076', l: '#fff3d0', line: '#7a5230' };
+const CLAY = { f: '#d9764a', d: '#ad5236', l: '#f4a678', line: '#5f2a20' };
+const TEAL = { f: '#35b8b0', d: '#238890', l: '#92ecdc', line: '#12494e' };
+const WOOD = { f: '#b9794a', d: '#8c5434', l: '#e2ac74', line: '#4a2a22' };
+const BONE = { f: '#fdf6e6', d: '#dccfb8', l: '#ffffff', line: '#7a6658' };
+const zig = (c, at, cx = 0) => [(x, y) => Math.round(y - at) === Math.round(Math.abs((((x - cx) % 6) + 6) % 6 - 3)), c]; // 鋸齒花紋
+
+// 歐潘蒂：仙人掌族護衛，頭上一朵大花，仙人掌手臂盾牌長滿刺
+const CACT = { f: '#4cb06c', d: '#2f8458', l: '#9ce49a', line: '#174a3c' };
+const thorns = (g, at, list) => { for (const [x, y] of list) dots(g, Math.round(at[0] + x) - 1, Math.round(at[1] + y) - 1, ['w.w', '.w.'], { w: '#fffbe0' }); };
+export const opuntia = {
+  C: { ...TAN, hair: '#5cc07a', hairM: '#46a468', hairD: '#2f7f56', hairDD: '#225f48', hairL: '#c4f4b4', hairLine: CACT.line, eyeD: '#96305c', eye: '#e8608c', eyeL: '#ffc2c8', pupil: '#4c1434' },
+  rest: { armB: [53, 60] },
+  eyes: LASH.bold,
+  sleeve: { r: [2.6, 3.6], fill: SAND.f, dark: SAND.d, line: SAND.line, cuff: CLAY.f, trim: 1.4, short: 3 },
+  leg: { sockAt: 0.5, sock: SAND.f, sockD: SAND.d, sockLine: SAND.line, band: CLAY.f, shoe: shoe(6, { fill: '#a85a3c', dark: '#80402e', light: '#d88a5c', sole: '#4a241e', line: '#40201c' }) },
+  hairBack: back('bob'),
+  skirt: skirt(SAND, { bottom: 11, h: 11, hem: CLAY.f, mark: { c: TEAL.f, at: 5, n: 3 } }),
+  top: bodice(SAND, { belt: TEAL.d, buckle: GOLD.f }),
+  over(g, cx, y) { // 斗篷：鋸齒花紋和流蘇
+    const f = poly([cx - 5, y - 0.4], [cx + 5, y - 0.4], [cx + 10, y + 4], [cx + 12, y + 9], [cx, y + 11], [cx - 12, y + 9], [cx - 10, y + 4]);
+    stamp(g, f, CLAY.f, CLAY.line, [[x => x > cx + 5, CLAY.d], [(x, j) => x < cx - 5 && j < y + 4, CLAY.l], zig(GOLD.f, y + 3, cx), [(x, j) => j > y + 7.6 && f(x, j + 1), TEAL.f], [(x, j) => !f(x, j + 1.4), SAND.l], [(x, j) => !f(x, j + 1.4) && every(2)(x), CLAY.d]]);
+  },
+  hair: hair('round', ({ g, hx, hy }) => { // 兩邊各一片仙人掌
+    for (const d of [-1, 1]) {
+      const [x, y] = [hx + 35.5 + d * 19, hy + 25], f = any(oval(x, y, 5.4, 8), limb(x - d * 2, y + 5, x - d * 4, y + 8, 2.4), limb(x + d * 3, y - 2, x + d * 8, y - 4, 2.2), limb(x + d * 8, y - 4, x + d * 8.4, y - 9, 2.2));
+      stamp(g, ...lit(f, CACT)); thorns(g, [x, y], [[-1, -4], [1, 1], [-1.6, 4], [d * 8, -8]]);
+    }
+  }),
+  crown({ g, hx, hy }) { // 大粉紅花
+    const [x, y] = [hx + 35.5, hy + 18];
+    for (let i = 0; i < 6; i++) { const a = (i * Math.PI) / 3 + Math.PI / 6; stamp(g, oval(x + Math.cos(a) * 6.4, y + Math.sin(a) * 5, 4.6, 4), PINK.f, PINK.line, [[(p, q) => q > y + Math.sin(a) * 5 + 1.4, PINK.d], [(p, q) => q < y + Math.sin(a) * 5 - 1.6, PINK.l]]); }
+    stamp(g, oval(x, y, 3.4, 3), GOLD.f, GOLD.line, [[(p, q) => q > y + 1, GOLD.d]]);
+  },
+  hold({ g, p }) { // 仙人掌盾：中間一片，上面兩隻小手臂
+    const [x, y] = [p.armB[0] + 2, p.armB[1] - 1], f = any(oval(x, y, 7.6, 12), limb(x - 6, y - 4, x - 9, y - 6, 2.4), limb(x - 9, y - 6, x - 9, y - 11, 2.4), limb(x + 6, y - 1, x + 10, y - 3, 2.4), limb(x + 10, y - 3, x + 10, y - 9, 2.4));
+    stamp(g, f, CACT.f, CACT.line, [[(i, j) => !f(i + 2.4, j + 1.6), CACT.d], [(i, j) => every(5)(i - Math.round(x)) && Math.abs(j - y) < 10, CACT.d], [(i, j) => !f(i - 1.4, j - 1.4), CACT.l]]);
+    thorns(g, [x, y], [[-3, -7], [3, -5], [-3, 1], [3, 4], [0, 8], [-9, -10], [10, -8]]);
+  },
+  hand: (k, at, how, side) => side === 'B',
+  moves: BASH,
+};
+
+// 拉瑟妲：沙丘蜥族的尋寶人，頭上一排鰭，腰上掛著錢袋，拿彎刀
+const LIZ = { f: '#f0924a', d: '#c56430', l: '#ffc78a', line: '#6b2f1e' };
+export const lacerta = {
+  C: { ...TAN, hair: '#fbe2a4', hairM: '#ecc678', hairD: '#c4934c', hairDD: '#9c6c3c', hairL: '#fffbe0', hairLine: '#7a4a26', eyeD: '#0f6a6c', eye: '#2ec0b4', eyeL: '#c0fff0', pupil: '#0c3a40' },
+  rest: { armB: [52, 59], aim: -52 },
+  eyes: LASH.bold,
+  mouth: { smile: ['.ow'], open: ['oRo', 'wRo'] },
+  sleeve: { r: [2.4, 3], fill: '#fff6e2', dark: '#e4cba4', line: '#8a6448', cuff: TEAL.f, short: 4 },
+  leg: { sockAt: 0.15, sock: '#7a5240', sockD: '#5c3c32', sockLine: '#35201c', band: GOLD.f, shoe: shoe(6, { fill: '#c07a44', dark: '#925632', light: '#eaae72', sole: '#4a2a22', line: '#40241c' }) },
+  behind({ g, p, b }) { // 又粗又長的條紋尾巴
+    const w = p.tail, f = chain([[33, 65 + b, 5], [25, 73 + b, 4.8], [14 - w * 0.4, 77 + b, 4], [4 - w * 0.9, 73 + b, 3], [0 - w * 1.3, 64 + b, 2], [2 - w * 1.6, 57 + b, 1]]);
+    for (const [x, y, dx, dy, k] of [[22, 69, -5, -6, 0.2], [13, 73, -5, -6, 0.5], [4, 70, -6, -3, 1]]) stamp(g, ...lit(poly([x + 4 - w * k, y + b], [x + dx - w * k, y + dy + b], [x - 3 - w * k, y + 2 + b]), TEAL, 1));
+    stamp(g, f, LIZ.f, LIZ.line, [[(x, y) => !f(x + 1, y + 2.6), SAND.f], [(x, y) => every(7)(x + Math.round((y - b) * 0.6)) && f(x + 1, y + 3), LIZ.d], [(x, y) => !f(x, y - 1.4), LIZ.l]]);
+  },
+  hairBack(k) { back('bob')(k); const { g, P, C } = k; stamp(g, P([44, 44], [52, 42], [57, 50, 1], [58, 60, 2], [53, 57, 1.6], [50, 63, 2], [47, 54, 1]), C.hair, C.hairLine, [[(x, y) => every(4)(x), C.hairM]]); },
+  skirt: skirt({ f: '#8a5a44', d: '#683f34', l: '#b48064', line: '#35201c' }, { bottom: 9.6, h: 8.6, n: 4, hem: '#b48064' }),
+  top(g, cx, y) { // 短背心、腰上的錢袋
+    bodice({ f: '#fff6e2', d: '#e4cba4', l: '#ffffff', line: '#8a6448' }, { belt: '#8a5236', buckle: GOLD.f })(g, cx, y);
+    for (const d of [-1, 1]) stamp(g, poly([cx + d * 6, y], [cx + d * 2.6, y + 1], [cx + d * 2, y + 8.6], [cx + d * 6.4, y + 8.6]), TEAL.f, TEAL.line, [[() => d > 0, TEAL.d], [(x, j) => j > y + 7, GOLD.f]]);
+    stamp(g, any(oval(cx - 8, y + 16, 4, 4), box(cx - 9.6, y + 11, cx - 6.4, y + 13)), '#c98a56', '#54301f', [[(x, j) => x > cx - 7, '#9c6240']]);
+    dots(g, cx - 10, y + 14, ['.yy.', 'ywyy', '.yy.'], { y: GOLD.f, w: '#ffffff' });
+  },
+  over(g, cx, y) { stamp(g, oval(cx, y + 2, 7.6, 3.2), LIZ.f, LIZ.line, [[(x, j) => j > y + 3, LIZ.d], zig(GOLD.f, y, cx)]); },
+  ears({ g, p, P }) { // 臉旁邊的鰭
+    const e = p.ear;
+    for (const m of [0, 1]) { const q = (x, y) => [m ? 71.4 - x : x, y], f = P(q(25, 42), q(16, 45 + e), q(17.6, 40 + e), q(11.6, 38 + e), q(16.6, 34.6 + e), q(12.6, 29 + e), q(25, 32)); stamp(g, f, TEAL.f, TEAL.line, [[(x, y) => !f(x, y + 3), TEAL.d], [(x, y) => !f(x, y - 1.4), TEAL.l]]); }
+  },
+  hair: hair('wild'),
+  crown({ g, hx, hy, sw }) { // 頭頂一排背鰭
+    for (const [x, y, dx, dy] of [[24, 28, -7, -7], [30, 23.6, -4, -11], [38, 22.4, 1, -13], [45, 24.6, 5, -9]]) stamp(g, ...lit(poly([hx + x - 4.6, hy + y], [hx + x + dx - sw * 0.6, hy + y + dy], [hx + x + 4.6, hy + y]), TEAL));
+  },
+  hold({ g, p }) { // 彎刀
+    const at = held(p), f = poly(at(2, -1.6), at(9, -3), at(16, -2.6), at(23, 2.6), at(15, 2), at(9, 2), at(2, 1.6));
+    stamp(g, f, '#eef6ff', '#4f5f84', [[(i, j) => at.v(i, j) > 0.3, '#b4c4e0']]);
+    stamp(g, limb(...at(2, -3), ...at(2, 3), 0.8), GOLD.f, GOLD.line);
+    stick(g, at, -4, 0, 1, WOOD);
+  },
+  moves: SWING,
+};
+
+// 芙碧娜：骨頭狐族的考古學家，斜戴獸骨帽，扛著大鏟子
+const FOX = { f: '#ef8c48', d: '#c4602f', l: '#ffbe84', line: '#642c1c' };
+export const vulpina = {
+  C: { hair: FOX.f, hairM: '#dc7638', hairD: '#b0532a', hairDD: '#8a3f26', hairL: '#ffd8a6', hairLine: FOX.line, eyeD: '#7c4a12', eye: '#dca02c', eyeL: '#fff0a4', pupil: '#442408' },
+  rest: { armB: [53, 58], aim: -78 },
+  mouth: { smile: ['.ow'] },
+  sleeve: { r: [2.5, 3.6], fill: SAND.f, dark: SAND.d, line: SAND.line, cuff: SAND.l, short: 2.5 },
+  leg: { sockAt: 0.45, sock: '#e8c48c', sockD: '#c49a60', sockLine: '#6e4a30', band: '#8a5236', shoe: shoe(7, { fill: '#8a5236', dark: '#673b2a', light: '#ba7a50', sole: '#3a201a', line: '#34201a' }) },
+  behind({ g, p, b }) { // 比身體還蓬的尾巴，尾尖白色
+    const w = p.tail, f = any(chain([[33, 67 + b, 2.4], [25, 71 + b, 4.4], [15 - w * 0.4, 67 + b, 7.4], [9 - w * 0.8, 56 + b, 7.4], [9 - w * 1.2, 46 + b, 5]]), poly([3 - w * 1.1, 49 + b], [10 - w * 1.6, 35 + b], [15 - w * 1.1, 48 + b])), tip = (x, y) => y < 51 + b + Math.abs(((x + 60) % 6) - 3);
+    stamp(g, f, FOX.f, FOX.line, [[(x, y) => !f(x + 2.6, y + 2), FOX.d], [(x, y) => !f(x - 1.6, y - 1), FOX.l], [tip, BONE.f], [(x, y) => tip(x, y) && !f(x + 2.6, y + 1), BONE.d]]);
+  },
+  hairBack: back('long', BONE.f),
+  skirt: skirt({ f: '#a8744a', d: '#825434', l: '#d2a070', line: '#43281e' }, { bottom: 9.4, h: 8.6, n: 4, hem: '#d2a070' }),
+  top(g, cx, y) { // 探險襯衫、斜背帶、捲起來的地圖
+    bodice(SAND, { belt: '#8a5236', buckle: GOLD.f })(g, cx, y);
+    stamp(g, limb(cx - 5, y + 1, cx + 5, y + 10, 0.7), '#8a5236', null);
+    stamp(g, limb(cx - 9, y + 12, cx - 6, y + 16, 2), BONE.f, BONE.line, [[(x, j) => Math.abs(j - y - 14) < 0.7, '#d85a58']]);
+  },
+  over(g, cx, y) { stamp(g, poly([cx - 7, y], [cx + 7, y], [cx + 5, y + 4], [cx + 1, y + 7.6], [cx - 6, y + 4]), TEAL.f, TEAL.line, [[x => x > cx + 2, TEAL.d], [(x, j) => every(3)(x) && every(3)(Math.round(j)), TEAL.l]]); },
+  ears({ g, p, hx, hy }) {
+    const e = p.ear;
+    for (const d of [-1, 1]) { const X = hx + 35.5, f = poly([X + d * 17, hy + 30], [X + d * (20 + e), hy + 8 + e * 1.5], [X + d * 4, hy + 23]); stamp(g, f, FOX.f, FOX.line, [[poly([X + d * 15, hy + 27], [X + d * (18 + e), hy + 13 + e * 1.5], [X + d * 8, hy + 23]), '#ffe4cc'], [(x, y) => y < hy + 13 + e * 1.5, '#6b3424']]); }
+  },
+  hair: hair('tuft'),
+  crown({ g, hx, hy }) { // 獸骨帽：眼窩、鼻孔、兩支短角
+    const X = hx + 36;
+    for (const d of [-1, 1]) stamp(g, ...lit(chain([[X + d * 9, hy + 19, 2.6], [X + d * 14, hy + 15, 2.2], [X + d * 14.6, hy + 9.6, 1.1]]), BONE, 1));
+    const f = any(oval(X, hy + 18, 11.4, 8.4), box(X - 7, hy + 20, X + 7, hy + 27.4));
+    stamp(g, f, BONE.f, BONE.line, [[(x, y) => !f(x + 2.6, y + 1), BONE.d], [oval(X - 5, hy + 12.6, 3.6, 1.4), BONE.l]]);
+    dots(g, X - 7, hy + 17, ['.kkk.....kkk.', 'kkkkk...kkkkk', 'kkkkk...kkkkk', '.kkk..k..kkk.', '.....kk......'], { k: '#3a2a3c' });
+    dots(g, X - 6, hy + 25, ['L.L.L.L.L.L.L', 'L.L.L.L.L.L.L'], { L: BONE.line });
+  },
+  hold({ g, p }) { // 大鏟子
+    const at = held(p);
+    stick(g, at, -20, 15, 0.9, WOOD);
+    stamp(g, limb(...at(-21, -3), ...at(-21, 3), 1), WOOD.f, WOOD.line);
+    const f = poly(at(14, -4.6), at(22, -5), at(27, -2), at(29, 0), at(27, 2), at(22, 5), at(14, 4.6));
+    stamp(g, f, '#d4dcec', '#4a5270', [[(i, j) => at.v(i, j) > 1, '#9aa6c4'], [(i, j) => Math.abs(at.v(i, j)) < 0.7 && at.u(i, j) < 23, '#7f8cb0'], [(i, j) => at.v(i, j) < -3, '#ffffff']]);
+  },
+  moves: SWING,
+};
+
+// 薇佩拉：蛇族祭司，陶罐裡養著一團不會熄的火
+const VIP = { f: '#a880e4', d: '#7c58bc', l: '#d8bcff', line: '#3c2470' };
+const FIRE = (g, x, y, k = 1, t = 0) => { // 火苗
+  const f = (s, dy) => poly([x - 5 * s * k, y], [x - 5.6 * s * k, y - 5 * s * k], [x - (2.6 - t) * s * k, y - 8 * s * k], [x + t, y - 14 * s * k + dy], [x + 3 * s * k, y - 8 * s * k], [x + 5.8 * s * k, y - 5 * s * k], [x + 5 * s * k, y]);
+  stamp(g, f(1, 0), '#ff7a34', '#9a2e20'); stamp(g, f(0.68, 1), '#ffb83c', null); stamp(g, f(0.36, 1), '#fff4b0', null);
+};
+export const vipera = {
+  C: { hair: '#b48cec', hairM: '#9a70d8', hairD: '#7350b2', hairDD: '#573c90', hairL: '#ecd8ff', hairLine: VIP.line, eyeD: '#8c5a08', eye: '#ecb42c', eyeL: '#fff4a0', pupil: '#3a1a10', skin: '#fbe6d6' },
+  rest: { armB: [47, 67], armF: [28, 67], pot: [38, 67] },
+  eyes: LASH.bold,
+  sleeve: { r: [2.8, 5], fill: CLAY.f, dark: CLAY.d, line: CLAY.line, cuff: GOLD.f, trim: 1.6 },
+  leg: { sockAt: 0, sock: SAND.f, sockD: SAND.d, sockLine: SAND.line, band: GOLD.f, shoe: shoe(2, { fill: GOLD.f, dark: GOLD.d, light: GOLD.l, sole: '#8a4a24', line: GOLD.line }) },
+  behind({ g, p, b }) { // 細長的蛇尾巴，捲一圈
+    const w = p.tail, f = chain([[34, 66 + b, 3.6], [25, 76 + b, 3.6], [13 - w * 0.4, 80 + b, 3.4], [4 - w, 74 + b, 2.8], [7 - w * 1.2, 66 + b, 2.2], [13 - w * 1.2, 67 + b, 1.4], [13 - w, 71 + b, 0.8]]);
+    stamp(g, f, VIP.f, VIP.line, [[(x, y) => !f(x, y + 2), VIP.d], [(x, y) => every(6)(x + Math.round(y - b)) && f(x, y + 2), '#ffe27a'], [(x, y) => !f(x, y - 1.3), VIP.l]]);
+  },
+  hairBack: back('long', '#f0b8f0'),
+  skirt: skirt(CLAY, { bottom: 12.4, h: 16, n: 5, hem: GOLD.f, band: SAND.f, mark: { c: SAND.f, at: 7, n: 3 } }),
+  top: bodice(CLAY, { front: SAND.f, belt: GOLD.d, buckle: TEAL.f }),
+  over(g, cx, y) { // 大圓領：一圈一圈的金色和青色
+    const f = both(oval(cx, y - 1, 12, 9), box(cx - 13, y - 0.4, cx + 13, y + 12));
+    stamp(g, f, GOLD.f, GOLD.line, [[(x, j) => Math.hypot((x - cx) / 12, (j - y + 1) / 9) < 0.76, TEAL.f], [(x, j) => Math.hypot((x - cx) / 12, (j - y + 1) / 9) < 0.5, CLAY.l], [(x, j) => Math.hypot((x - cx) / 12, (j - y + 1) / 9) > 0.76 && x > cx + 4, GOLD.d]]);
+  },
+  hair: hair('hime'),
+  crown({ g, hx, hy, P }) { // 眼鏡蛇頭巾：兩邊展開，額頭一顆寶石
+    for (const m of [0, 1]) { const q = (x, y) => [m ? 71 - x : x, y], f = P(q(30, 21), q(21, 22), q(14.6, 29), q(13, 38), q(16, 47), q(20.6, 48), q(20.6, 36), q(23, 28), q(30, 25)); stamp(g, f, SAND.f, SAND.line, [[(x, y) => every(4)(y - hy), CLAY.f], [(x, y) => every(4)(y - hy) && m, CLAY.d], [(x, y) => !f(x, y + 1.6), GOLD.f]]); }
+    const band = P([21, 28], [28, 22.4], [35.5, 20.6], [43, 22.4], [50, 28], [49, 30], [43, 26], [35.5, 24.6], [28, 26], [22, 30]);
+    stamp(g, band, GOLD.f, GOLD.line, [[(x, y) => x > hx + 40, GOLD.d]]);
+    patch(g, hx + 36, hy + 21, ['...L...', '..LrL..', '.LrwrL.', 'LrwrrdL', '.LrrdL.', '..LdL..', '...L...'], { L: GOLD.line, r: '#4fe0cc', w: '#e2fff8', d: '#238890' });
+  },
+  hold({ g, p }) { // 陶罐：罐口冒火
+    const [x, y] = p.pot, f = any(oval(x, y + 2, 9, 7.6), box(x - 5, y - 6, x + 5, y));
+    FIRE(g, x, y - 5, p.hot ?? 0.8, p.hair);
+    if (p.fly) FIRE(g, p.fly[0], p.fly[1], 0.8, -2);
+    stamp(g, f, CLAY.f, CLAY.line, [[(i, j) => !f(i + 2.6, j + 1.6), CLAY.d], [oval(x - 4, y - 0.5, 2.4, 1.6), CLAY.l], [(i, j) => Math.round(j - y - 3) === Math.round(Math.abs((((i - x) % 6) + 6) % 6 - 3)), SAND.l]]);
+    stamp(g, box(x - 6.4, y - 7, x + 6.4, y - 5), CLAY.l, CLAY.line, [[i => i > x + 2, CLAY.f]]);
+  },
+  moves: {
+    attack: [
+      { lean: -1, armB: [47, 58], armF: [28, 58], pot: [38, 58], hot: 1, tail: -1 },
+      { lean: 2, armB: [58, 55], armF: [42, 58], pot: [51, 56], hot: 1.25, tail: 3, hair: 2 },
+      { lean: 2, armB: [58, 56], armF: [42, 59], pot: [51, 57], hot: 0.6, fly: [72, 50], tail: 3, hair: 2 },
+      { lean: 1, armB: [50, 61], armF: [31, 62], pot: [41, 61], hot: 0.7, tail: 1 }],
+    skill: [0, 1, 2, 3].map(i => ({ by: -[0, 2, 3, 1][i], armB: [48, 20 - i % 2], armF: [26, 20 - i % 2], pot: [37, 12 - [0, 2, 3, 1][i]], hot: 1.2, eye: 'shut', mouth: 'small', hair: i % 2, tail: i })),
+    hurt: { armB: [48, 60], armF: [28, 60], pot: [38, 60] }, dizzy: { armB: [47, 69], armF: [28, 69], pot: [38, 69], hot: 0.4 },
+    win: { palm: false, armB: [48, 26], armF: [26, 26], pot: [37, 15] },
+  },
+};

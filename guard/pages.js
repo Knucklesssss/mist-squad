@@ -1,5 +1,5 @@
 // 主頁和暫停選單打開的頁面：圖鑑和名單、招募、戰績、怎麼玩。只管畫面；規則在 camp.js，疊畫面和畫圖的工具由 main.js 給
-import { BOSSES, ELITES, FOES, KINDS, NEW, REGIONS, RELICS, T, UNITS, foeName } from './sim.js';
+import { BOSSES, ELITES, FOES, KIN, KINDS, NEW, REGIONS, RELICS, T, UNITS, foeName } from './sim.js';
 import * as home from './camp.js';
 
 export function makePages(k) {
@@ -98,7 +98,7 @@ export function makePages(k) {
       } else {
         pic.append(face(id));
         box.append(pic, el('h2', '', foeName(id)), kindTag(id), el('p', '', FOES[id] ? KINDS[FOES[id].kind].text : BOSSES[id].text));
-        if (UNITS[id]) box.append(el('small', '', '黑霧散掉之後，牠就是同名的夥伴'));
+        if (KIN[id]) box.append(el('small', '', `同族的夥伴：${UNITS[KIN[id]].name}`));
       }
       return box;
     }

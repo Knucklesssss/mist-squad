@@ -81,44 +81,44 @@ export const REGIONS = {
 };
 export const NEED = [2, 4]; // 場上幾種同地區的夥伴
 
-const RAMP = 12; // 木槌鳥最多疊幾下
+const RAMP = 12; // 琵可最多疊幾下
 const road = (name, region, tier, atk, hp, every, block, shout, text) => ({ name, region, tier, spot: 'road', atk, hp, every, block, range: 1.1, shout, text });
 const high = (name, region, tier, atk, hp, every, range, shout, text, magic = false) => ({ name, region, tier, spot: 'high', atk, hp, every, block: 0, range, shout, text, magic });
 export const UNITS = {
-  mossball: road('苔球菇', 'nemora', 1, 8, 130, 1.2, 2, '長出小苗', s => `倒下時：留下一朵 ${70 * s} 血的小苗繼續擋路`),
+  mycena: road('米瑟娜', 'nemora', 1, 8, 130, 1.2, 2, '長出小苗', s => `倒下時：留下一朵 ${70 * s} 血的小苗繼續擋路`),
   felis: road('菲莉絲', 'nemora', 1, 12, 90, 0.7, 1, '連抓', s => `每第 3 下：身邊的敵人全部抓 ${16 * s}`),
-  cactball: road('仙人掌球', 'serusha', 1, 7, 150, 1.3, 2, '反刺', s => `被打時：反刺 ${10 * s}`),
-  dunelizard: road('沙丘蜥', 'serusha', 1, 15, 95, 1.1, 1, '撿金幣', s => `在場上打完一波：多拿 ${s} 金幣`),
-  inkling: high('墨小章', 'bythos', 1, 9, 50, 1.1, 2.3, '噴墨', s => `打中就淋濕 ${s}`),
-  cloudsheep: high('雲朵羊', 'shamayim', 1, 6, 50, 1.5, 2.3, '蓋棉被', s => `每 5 秒：幫範圍內血最少的夥伴蓋 ${s} 層棉被`),
-  vinemouse: high('藤蔓鼠', 'nemora', 2, 11, 50, 1.3, 2.3, '纏住', s => `打中的敵人走路慢一半，${1 + 0.5 * s} 秒`),
-  bonefox: road('骨頭狐', 'serusha', 2, 16, 110, 0.9, 1, '挖寶', s => `每買一個夥伴：自己永久 +${s} 攻 +${8 * s} 血（一波 ${T.fox} 次）`),
-  puffer: road('泡泡魨', 'bythos', 2, 7, 190, 1.5, 3, '噴水推開', s => `每 6 秒：把擋住的敵人推回 ${s} 格，打 ${20 * s}`),
-  chimebird: high('風鈴鳥', 'shamayim', 2, 10, 50, 1.2, 1.5, '鈴聲加速', s => `旁邊的夥伴出手快 ${35 + 15 * s}%`),
+  opuntia: road('歐潘蒂', 'serusha', 1, 7, 150, 1.3, 2, '反刺', s => `被打時：反刺 ${10 * s}`),
+  lacerta: road('拉瑟妲', 'serusha', 1, 15, 95, 1.1, 1, '撿金幣', s => `在場上打完一波：多拿 ${s} 金幣`),
+  sepia: high('賽琵亞', 'bythos', 1, 9, 50, 1.1, 2.3, '噴墨', s => `打中就淋濕 ${s}`),
+  agna: high('艾格妮', 'shamayim', 1, 6, 50, 1.5, 2.3, '蓋棉被', s => `每 5 秒：幫範圍內血最少的夥伴蓋 ${s} 層棉被`),
+  liana: high('莉安娜', 'nemora', 2, 11, 50, 1.3, 2.3, '纏住', s => `打中的敵人走路慢一半，${1 + 0.5 * s} 秒`),
+  vulpina: road('芙碧娜', 'serusha', 2, 16, 110, 0.9, 1, '挖寶', s => `每買一個夥伴：自己永久 +${s} 攻 +${8 * s} 血（一波 ${T.fox} 次）`),
+  tetra: road('黛朵拉', 'bythos', 2, 7, 190, 1.5, 3, '噴水推開', s => `每 6 秒：把擋住的敵人推回 ${s} 格，打 ${20 * s}`),
+  tintinna: high('汀汀娜', 'shamayim', 2, 10, 50, 1.2, 1.5, '鈴聲加速', s => `旁邊的夥伴出手快 ${35 + 15 * s}%`),
   nebula: high('妮布菈', 'shamayim', 2, 10, 60, 1.5, 2.3, '下雨', s => `每 4 秒：範圍內的敵人全部淋濕 ${s}`, true),
-  fogfly: high('霧螢蟲', 'nemora', 3, 14, 50, 0.9, 2.3, '越打越亮', s => `範圍內每倒下一隻敵人：攻擊 +${2 * s}（這一波）`),
-  jellylamp: high('水母燈', 'bythos', 3, 0, 60, 2, 2.3, '補血', s => `每 2 秒：幫範圍內血最少的夥伴補 ${28 * s} 血`),
+  luciola: high('露希歐', 'nemora', 3, 14, 50, 0.9, 2.3, '越打越亮', s => `範圍內每倒下一隻敵人：攻擊 +${2 * s}（這一波）`),
+  cyanea: high('希安娜', 'bythos', 3, 0, 60, 2, 2.3, '補血', s => `每 2 秒：幫範圍內血最少的夥伴補 ${28 * s} 血`),
   lamna: road('拉姆娜', 'bythos', 3, 30, 190, 1.2, 1, '一口吃掉', s => `敵人的血低於 ${20 + 10 * s}%：一口吃掉，自己補 ${40 * s} 血`),
   saltatrix: road('莎塔翠', 'serusha', 3, 15, 170, 1, 2, '旋風斬', s => `一次打身邊全部敵人；每剩 1 金幣，攻擊 +${2 * s}`),
-  sparkball: high('雷電球', 'shamayim', 3, 17, 50, 1.4, 2.3, '連鎖閃電', s => `一次電 ${2 + s} 個敵人`, true),
+  volta: high('沃爾塔', 'shamayim', 3, 17, 50, 1.4, 2.3, '連鎖閃電', s => `一次電 ${2 + s} 個敵人`, true),
   kanaf: high('卡娜芙', 'shamayim', 4, 18, 80, 1.2, 2.3, '落雷', s => `每 5 秒：劈範圍內全部淋濕的敵人 ${70 * s}`, true),
   sagitta: high('薩吉塔', 'nemora', 4, 30, 70, 1.15, 3.7, '射飛鳥', () => '射得最遠；打會飛的敵人兩倍痛'),
   aster: high('雅絲黛', 'serusha', 4, 24, 70, 1.3, 2.3, '星光祝福', s => `開打前：旁邊的夥伴永久 +${2 * s} 攻 +${12 * s} 血`, true),
   pelagos: high('佩菈歌', 'bythos', 4, 22, 80, 1.3, 2.3, '人魚歌聲', s => `範圍內的敵人一直慢 ${30 + 10 * s}%，每 2 秒淋濕 1`, true),
   // 要招募才會來的
-  malletbird: high('木槌鳥', 'nemora', 1, 9, 50, 0.8, 2.3, '越敲越痛', s => `一直敲同一隻：每一下比上一下多 ${s} 傷害，最多多 ${RAMP * s}`),
-  bottlecrab: road('瓶子蟹', 'bythos', 1, 8, 140, 1.2, 2, '潑水', s => `被打時：潑水，打他的怪淋濕 ${s}`),
-  snailhouse: road('蝸牛屋', 'nemora', 2, 9, 165, 1.3, 2, '躲進屋子', s => `血剩一半時：躲 ${2 + s} 秒，不會痛，還補回 40% 血（一波一次）`),
-  potsnake: high('陶罐蛇', 'serusha', 2, 13, 50, 1.1, 2.3, '吐火', s => `打中就點燃 ${s} 層灼燒，沒湊到羈絆也會點`),
-  papercrane: high('紙鶴', 'shamayim', 2, 11, 50, 1.2, 2.3, '快快快', s => `範圍內的夥伴：「每幾秒一次」的招式快 ${30 + 20 * s}%`),
-  beehive: high('蜂巢球', 'nemora', 3, 15, 60, 1.4, 2.3, '放蜜蜂', s => `每 4 秒多一隻蜜蜂，最多 ${2 + s} 隻：不管多遠，一直叮最前面的怪`),
+  picus: high('琵可', 'nemora', 1, 9, 50, 0.8, 2.3, '越敲越痛', s => `一直敲同一隻：每一下比上一下多 ${s} 傷害，最多多 ${RAMP * s}`),
+  pagura: road('帕古菈', 'bythos', 1, 8, 140, 1.2, 2, '潑水', s => `被打時：潑水，打他的怪淋濕 ${s}`),
+  cochlea: road('可蕾雅', 'nemora', 2, 9, 165, 1.3, 2, '躲進屋子', s => `血剩一半時：躲 ${2 + s} 秒，不會痛，還補回 40% 血（一波一次）`),
+  vipera: high('薇佩拉', 'serusha', 2, 13, 50, 1.1, 2.3, '吐火', s => `打中就點燃 ${s} 層灼燒，沒湊到羈絆也會點`),
+  grus: high('葛露絲', 'shamayim', 2, 11, 50, 1.2, 2.3, '快快快', s => `範圍內的夥伴：「每幾秒一次」的招式快 ${30 + 20 * s}%`),
+  melissa: high('梅莉莎', 'nemora', 3, 15, 60, 1.4, 2.3, '放蜜蜂', s => `每 4 秒多一隻蜜蜂，最多 ${2 + s} 隻：不管多遠，一直叮最前面的怪`),
   fennec: high('芬妮克', 'serusha', 3, 19, 60, 1.4, 2.3, '炸開', s => `丟的火藥會炸開：旁邊的怪也受到 ${50 + 10 * s}% 傷害`),
-  drumbear: road('雷鼓熊', 'shamayim', 3, 18, 210, 1.3, 2, '敲鼓', s => `每 5 秒：自己和旁邊的夥伴，下一下打 ${1.5 + 0.5 * s} 倍痛`),
+  ursa: road('烏爾莎', 'shamayim', 3, 18, 210, 1.3, 2, '敲鼓', s => `每 5 秒：自己和旁邊的夥伴，下一下打 ${1.5 + 0.5 * s} 倍痛`),
   ovis: road('奧薇絲', 'shamayim', 4, 20, 270, 1.2, 3, '數羊', s => `每 6 秒：擋住的怪全部睡著 ${1 + 0.5 * s} 秒（Boss 一半）`),
-  isleturtle: road('島龜', 'bythos', 4, 22, 380, 1.4, 3, '我來擋', s => `旁邊的夥伴少受 ${30 + 10 * s}% 傷害，其中一半換他來痛`),
+  chelonia: road('凱蘿妮', 'bythos', 4, 22, 380, 1.4, 3, '我來擋', s => `旁邊的夥伴少受 ${30 + 10 * s}% 傷害，其中一半換他來痛`),
 };
 export const IDS = Object.keys(UNITS);
-export const NEW = IDS.slice(IDS.indexOf('malletbird')); // 招募才會來
+export const NEW = IDS.slice(IDS.indexOf('picus')); // 招募才會來
 export const BASE = IDS.filter(id => !NEW.includes(id)); // 一開始就有的 20 個
 const SPROUT = { name: '小苗', region: 'nemora', spot: 'road', atk: 5, every: 1.4, block: 1, range: 1.1, text: () => '' };
 export const defOf = id => (id === 'sprout' ? SPROUT : UNITS[id]);
@@ -133,14 +133,19 @@ export const KINDS = {
   thick: { name: '厚', text: '血很多，走得慢' },
   sore: { name: '痛', text: '打人很痛，擋路的夥伴要有人幫忙' },
 };
-const foe = (kind, hp, atk, speed, armor = 0) => ({ kind, hp, atk, speed, armor });
+const foe = (name, kind, hp, atk, speed, armor = 0) => ({ name, kind, hp, atk, speed, armor });
 export const FOES = {
-  mossball: foe('plain', 62, 10, 0.7), inkling: foe('plain', 50, 9, 0.78),
-  vinemouse: foe('fast', 34, 7, 1.35), dunelizard: foe('fast', 42, 9, 1.2), bonefox: foe('fast', 56, 12, 1.05),
-  cactball: foe('hard', 58, 10, 0.62, 5), puffer: foe('hard', 80, 11, 0.55, 6),
-  chimebird: foe('fly', 48, 0, 0.75), fogfly: foe('fly', 34, 0, 0.95), jellylamp: foe('fly', 66, 0, 0.6),
-  cloudsheep: foe('thick', 120, 9, 0.52), sparkball: foe('sore', 60, 24, 0.7),
+  mossball: foe('苔球菇', 'plain', 62, 10, 0.7), inkling: foe('墨小章', 'plain', 50, 9, 0.78), beehive: foe('蜂巢球', 'plain', 62, 10, 0.7), potsnake: foe('陶罐蛇', 'plain', 50, 9, 0.78),
+  vinemouse: foe('藤蔓鼠', 'fast', 34, 7, 1.35), dunelizard: foe('沙丘蜥', 'fast', 42, 9, 1.2), bonefox: foe('骨頭狐', 'fast', 56, 12, 1.05),
+  cactball: foe('仙人掌球', 'hard', 58, 10, 0.62, 5), puffer: foe('泡泡魨', 'hard', 80, 11, 0.55, 6), bottlecrab: foe('瓶子蟹', 'hard', 58, 10, 0.62, 5), isleturtle: foe('島龜', 'hard', 80, 11, 0.55, 6),
+  chimebird: foe('風鈴鳥', 'fly', 48, 0, 0.75), fogfly: foe('霧螢蟲', 'fly', 34, 0, 0.95), jellylamp: foe('水母燈', 'fly', 66, 0, 0.6), papercrane: foe('紙鶴', 'fly', 48, 0, 0.75),
+  cloudsheep: foe('雲朵羊', 'thick', 120, 9, 0.52), snailhouse: foe('蝸牛屋', 'thick', 120, 9, 0.52),
+  sparkball: foe('雷電球', 'sore', 60, 24, 0.7), malletbird: foe('木槌鳥', 'sore', 60, 24, 0.7), drumbear: foe('雷鼓熊', 'sore', 60, 24, 0.7),
 };
+// 怪和夥伴是同一族、不同的角色：左邊是怪，右邊是同族的夥伴。
+// 2026-12-23 以前的存檔，夥伴用的是左邊的名字，讀的時候也靠這張表換過來
+export const KIN = { mossball: 'mycena', vinemouse: 'liana', fogfly: 'luciola', malletbird: 'picus', snailhouse: 'cochlea', beehive: 'melissa', cactball: 'opuntia', dunelizard: 'lacerta', bonefox: 'vulpina', potsnake: 'vipera', inkling: 'sepia', puffer: 'tetra', jellylamp: 'cyanea', bottlecrab: 'pagura', isleturtle: 'chelonia', cloudsheep: 'agna', chimebird: 'tintinna', sparkball: 'volta', papercrane: 'grus', drumbear: 'ursa' };
+export const renamed = id => (Object.hasOwn(KIN, id) ? KIN[id] : id);
 export const BOSSES = {
   dryas: { name: '德律雅', hp: 340, atk: 16, speed: 0.4, armor: 0, text: '每 3 秒補自己 4% 的血' },
   bashmu: { name: '巴什姆', hp: 1300, atk: 32, speed: 0.4, armor: 4, text: '出手時，身邊的夥伴全部一起打' },
@@ -154,7 +159,7 @@ export const ELITES = {
   split: { color: '#e0a6ff', name: '分身', n: 3, text: '倒下時變成 3 隻小的' },
   mend: { color: '#8df09a', name: '補師', n: 0.15, text: '每 3 秒幫身邊的怪補 15% 的血' },
 };
-export const foeName = id => BOSSES[id]?.name ?? UNITS[id].name;
+export const foeName = id => (BOSSES[id] ?? FOES[id]).name;
 
 // 寶物：打贏第 3、6、8 波的 Boss 三選一，留到這一輪結束 ---------------------
 // n 是強度；text 是玩家看到的說明；saw 是打完一波後說「這一波幫了什麼忙」
@@ -179,8 +184,8 @@ export const RELICS = {
 };
 const snackOf = gold => Math.min(8, Math.floor(gold / 3)) * RELICS.snack.n;
 export const relicText = id => RELICS[id].text(RELICS[id].n);
-export const TIMED = ['cloudsheep', 'puffer', 'nebula', 'kanaf', 'jellylamp', 'pelagos', 'beehive', 'drumbear', 'ovis']; // 有「每幾秒一次」招式的夥伴
-export const SOAKS = ['inkling', 'nebula', 'pelagos', 'bottlecrab']; // 會淋濕怪的夥伴
+export const TIMED = ['agna', 'tetra', 'nebula', 'kanaf', 'cyanea', 'pelagos', 'melissa', 'ursa', 'ovis']; // 有「每幾秒一次」招式的夥伴
+export const SOAKS = ['sepia', 'nebula', 'pelagos', 'pagura']; // 會淋濕怪的夥伴
 export const rangeOf = (id, relics) => UNITS[id].range + (relics.includes('rod') && UNITS[id].spot === 'high' ? RELICS.rod.n : 0);
 export const blockOf = (id, relics) => UNITS[id].block + (relics.includes('pot') && UNITS[id].spot === 'road' ? RELICS.pot.n : 0);
 export const topUnit = field => [...field].sort((a, b) => b.star - a.star || Boolean(b.shine) - Boolean(a.shine) || UNITS[b.id].tier - UNITS[a.id].tier || a.uid - b.uid)[0]; // 紙皇冠戴在誰頭上
@@ -267,7 +272,7 @@ export function powerOf(u, field, no, { gold = 0, relics = [] } = {}) {
     ['閃耀', u.shine ? T.shine.n : 0],
     ['小星星貼紙', on && u.star === 1 ? has('sticker') : 0],
   ];
-  const dig = u.dig ?? 0; // 骨頭狐自己挖到的；其他永久加成都是雅絲黛給的
+  const dig = u.dig ?? 0; // 芙碧娜自己挖到的；其他永久加成都是雅絲黛給的
   const sum = (base, flat, parts) => {
     const from = flat.filter(a => a[1]).map(([name, n]) => ({ name, n }));
     const raw = base + from.reduce((n, a) => n + a.n, 0);
@@ -275,8 +280,8 @@ export function powerOf(u, field, no, { gold = 0, relics = [] } = {}) {
     return { base, now: base + from.reduce((n, a) => n + a.n, 0), from };
   };
   const grow = T.grow[u.star - 1];
-  const bell = on ? Math.max(0, ...list.filter(o => o.id === 'chimebird' && o.uid !== u.uid && near(x, y, ...xy(o.cell), rangeOf(o.id, relics))).map(o => 0.35 + 0.15 * o.star)) : 0;
-  const fast = [['風鈴鳥', bell], ['雙人睡袋', on && isTwin(u, list) ? has('sleepbag') : 0]].filter(a => a[1]).map(([name, n]) => ({ name, n }));
+  const bell = on ? Math.max(0, ...list.filter(o => o.id === 'tintinna' && o.uid !== u.uid && near(x, y, ...xy(o.cell), rangeOf(o.id, relics))).map(o => 0.35 + 0.15 * o.star)) : 0;
+  const fast = [['汀汀娜', bell], ['雙人睡袋', on && isTwin(u, list) ? has('sleepbag') : 0]].filter(a => a[1]).map(([name, n]) => ({ name, n }));
   return {
     atk: sum(Math.round(d.atk * grow), [['挖寶', dig], ['星光祝福', (u.dAtk ?? 0) - dig], [`剩 ${gold} 金幣`, on && u.id === 'saltatrix' ? 2 * u.star * gold : 0]], [...share, [`空椅子 ${empty} 個`, empty * has('emptychair')], ['宵夜', on && has('snack') ? snackOf(gold) : 0]]),
     hp: sum(Math.round(d.hp * grow), [['挖寶', dig * 8], ['星光祝福', (u.dHp ?? 0) - dig * 8]], [...share, ['大鐵鍋', on && d.spot === 'road' && has('pot') ? 0.4 : 0]]),
@@ -385,7 +390,7 @@ function killed(f, o, by) {
     f.left++;
     enter(f, o.id, o.route, { pos: Math.max(0, o.pos - i * 0.45), small: true });
   }
-  for (const u of f.friends) if (u.id === 'fogfly' && !u.down && near(u.x, u.y, o.x, o.y, u.d.range)) {
+  for (const u of f.friends) if (u.id === 'luciola' && !u.down && near(u.x, u.y, o.x, o.y, u.d.range)) {
     u.atk += 2 * u.star;
     u.did.casts++;
     say(f, { t: 'grow', uid: u.uid, n: 2 * u.star });
@@ -416,7 +421,7 @@ function killed(f, o, by) {
 function hurtFriend(f, u, n, by, shared = false) {
   if (u.down) return;
   if (u.hide > 0) return say(f, { t: 'block', uid: u.uid });
-  const turtle = !shared && u.id !== 'isleturtle' && !u.shield && f.friends.find(o => o.id === 'isleturtle' && !o.down && near(o.x, o.y, u.x, u.y, 1.5));
+  const turtle = !shared && u.id !== 'chelonia' && !u.shield && f.friends.find(o => o.id === 'chelonia' && !o.down && near(o.x, o.y, u.x, u.y, 1.5));
   if (turtle) {
     const cut = n * (0.3 + 0.1 * turtle.star);
     n -= cut;
@@ -431,15 +436,15 @@ function hurtFriend(f, u, n, by, shared = false) {
     u.hp -= Math.round(n * (1 + f.fog));
     say(f, { t: 'ouch', uid: u.uid, n: Math.round(n * (1 + f.fog)), by: by.uid });
   }
-  if (u.id === 'cactball' && by.hp > 0 && by.held === u) {
+  if (u.id === 'opuntia' && by.hp > 0 && by.held === u) {
     cast(f, u);
     hurtFoe(f, by, 10 * u.star, u, 'thorn', true);
   }
-  if (u.id === 'bottlecrab' && by.hp > 0 && by.wet < T.maxWet) {
+  if (u.id === 'pagura' && by.hp > 0 && by.wet < T.maxWet) {
     cast(f, u);
     wet(f, by, u.star, u);
   }
-  if (u.id === 'snailhouse' && !u.hid && u.hp > 0 && u.hp < u.max / 2) {
+  if (u.id === 'cochlea' && !u.hid && u.hp > 0 && u.hp < u.max / 2) {
     u.hid = true;
     u.hide = 2 + u.star;
     cast(f, u);
@@ -455,7 +460,7 @@ function hurtFriend(f, u, n, by, shared = false) {
   for (const o of f.foes) if (o.held === u) o.held = null;
   u.held = 0;
   say(f, { t: 'down', uid: u.uid });
-  if (u.id === 'mossball') {
+  if (u.id === 'mycena') {
     cast(f, u);
     const hp = 70 * u.star;
     const s = { uid: f.uid++, id: 'sprout', star: 1, cell: u.cell, x: u.x, y: u.y, atk: 5 * u.star, hp, max: hp, d: { ...SPROUT, block: 1 + f.has('pot') }, held: 0, wait: 0.5, skill: 0, swings: 0, shield: 0, stun: 0, down: false, did: u.did };
@@ -494,8 +499,8 @@ function act(f, u) {
   let foes = f.foes.filter(o => !o.out && (u.d.spot === 'high' || !o.fly) && near(u.x, u.y, o.x, o.y, d.range));
   const mates = r => f.friends.filter(o => !o.down && near(u.x, u.y, o.x, o.y, r));
   // 每隔幾秒的招式
-  let quick = 0; // 紙鶴：招式轉得比較快
-  for (const m of f.friends) if (m.id === 'papercrane' && m !== u && !m.down && near(u.x, u.y, m.x, m.y, m.d.range)) quick = Math.max(quick, 0.3 + 0.2 * m.star);
+  let quick = 0; // 葛露絲：招式轉得比較快
+  for (const m of f.friends) if (m.id === 'grus' && m !== u && !m.down && near(u.x, u.y, m.x, m.y, m.d.range)) quick = Math.max(quick, 0.3 + 0.2 * m.star);
   u.quick = quick;
   u.skill -= DT * (1 + f.has('clock') + quick);
   if (f.has('nightlight') && d.spot === 'road' && !u.held && u.hp < u.max) {
@@ -504,7 +509,7 @@ function act(f, u) {
     f.relics.nightlight += n;
   }
   if (u.skill <= 0) {
-    if (u.id === 'cloudsheep') {
+    if (u.id === 'agna') {
       const m = weakest(mates(d.range).filter(o => o !== u && o.d.spot === 'road' && o.shield < 3));
       if (m) {
         cast(f, u);
@@ -512,7 +517,7 @@ function act(f, u) {
         u.skill = 5;
         say(f, { t: 'shield', uid: m.uid, by: u.uid });
       }
-    } else if (u.id === 'puffer' && u.held > 0) {
+    } else if (u.id === 'tetra' && u.held > 0) {
       cast(f, u);
       u.skill = 6;
       for (const o of f.foes.filter(o => o.held === u)) {
@@ -527,7 +532,7 @@ function act(f, u) {
       cast(f, u);
       u.skill = 5;
       for (const o of foes) if (o.wet > 0) hurtFoe(f, o, 70 * s, u, 'bolt', true);
-    } else if (u.id === 'jellylamp') {
+    } else if (u.id === 'cyanea') {
       const m = weakest(mates(d.range).filter(o => o.hp < o.max));
       if (m) {
         cast(f, u);
@@ -541,11 +546,11 @@ function act(f, u) {
       cast(f, u);
       u.skill = 2;
       for (const o of foes) wet(f, o, 1, u);
-    } else if (u.id === 'beehive' && f.bees.filter(b => b.by === u).length < 2 + s && f.foes.some(o => !o.out)) {
+    } else if (u.id === 'melissa' && f.bees.filter(b => b.by === u).length < 2 + s && f.foes.some(o => !o.out)) {
       cast(f, u);
       u.skill = 4;
       f.bees.push({ by: u, x: u.x, y: u.y, to: null, wait: 0 });
-    } else if (u.id === 'drumbear' && f.foes.some(o => !o.out && near(u.x, u.y, o.x, o.y, 2.3))) {
+    } else if (u.id === 'ursa' && f.foes.some(o => !o.out && near(u.x, u.y, o.x, o.y, 2.3))) {
       cast(f, u);
       u.skill = 5;
       for (const m of mates(1.5)) if (m.atk) {
@@ -572,7 +577,7 @@ function act(f, u) {
   if (u.id === 'pelagos') for (const o of foes) if (!o.boss || s > 1) Object.assign(o, { slowK: Math.max(o.slowT > 0 ? o.slowK : 0, 0.3 + 0.1 * s), slowT: Math.max(o.slowT, 0.15) });
   // 普通攻擊
   let haste = 1;
-  for (const m of f.friends) if (m.id === 'chimebird' && m !== u && !m.down && near(u.x, u.y, m.x, m.y, m.d.range)) haste = Math.max(haste, 1.35 + 0.15 * m.star);
+  for (const m of f.friends) if (m.id === 'tintinna' && m !== u && !m.down && near(u.x, u.y, m.x, m.y, m.d.range)) haste = Math.max(haste, 1.35 + 0.15 * m.star);
   if (u.twin) haste += f.has('sleepbag');
   u.haste = haste;
   u.wait -= DT * haste;
@@ -586,12 +591,12 @@ function act(f, u) {
   u.wait = d.every;
   u.swings++;
   let atk = u.atk;
-  if (u.pump) { // 雷鼓熊：這一下特別痛
+  if (u.pump) { // 烏爾莎：這一下特別痛
     u.pumpBy.did.extra += atk * (u.pump - 1);
     atk *= u.pump;
     u.pump = 0;
   }
-  if (u.id === 'malletbird') {
+  if (u.id === 'picus') {
     u.ramp = target.uid === u.same ? Math.min(RAMP, u.ramp + 1) : 0;
     u.same = target.uid;
     atk += u.ramp * s;
@@ -602,7 +607,7 @@ function act(f, u) {
   if (u.id === 'saltatrix') {
     u.did.casts++;
     for (const o of foes) hurtFoe(f, o, atk, u, 'melee');
-  } else if (u.id === 'sparkball') {
+  } else if (u.id === 'volta') {
     u.did.casts++;
     for (const o of [target, ...foes.filter(o => o !== target)].slice(0, 2 + s)) hurtFoe(f, o, atk, u, 'zap', true);
   } else if (u.id === 'sagitta') {
@@ -612,17 +617,17 @@ function act(f, u) {
   if (u.id === 'felis' && u.swings % 3 === 0) {
     cast(f, u);
     for (const o of foes) hurtFoe(f, o, 16 * s, u, 'claw');
-  } else if (u.id === 'inkling') {
+  } else if (u.id === 'sepia') {
     u.did.casts++;
     wet(f, target, s, u);
   } else if (u.id === 'fennec') {
     u.did.casts++;
     say(f, { t: 'boom', uid: target.uid });
     for (const o of f.foes.filter(o => o !== target && !o.out && near(o.x, o.y, target.x, target.y, 1.2))) hurtFoe(f, o, atk * (0.5 + 0.1 * s), u, 'boom');
-  } else if (u.id === 'potsnake' && target.hp > 0) {
+  } else if (u.id === 'vipera' && target.hp > 0) {
     u.did.casts++;
     light(f, target, s, u);
-  } else if (u.id === 'vinemouse' && target.hp > 0) {
+  } else if (u.id === 'liana' && target.hp > 0) {
     cast(f, u);
     Object.assign(target, { slowK: Math.max(target.slowT > 0 ? target.slowK : 0, target.boss ? 0.25 : 0.5), slowT: 1 + 0.5 * s });
     say(f, { t: 'slow', uid: target.uid, by: u.uid });
@@ -729,7 +734,7 @@ export function step(f) {
   }
   for (const u of [...f.friends]) {
     if (u.down) continue;
-    if (u.hide > 0) { // 蝸牛屋躲著：照樣擋路，慢慢補血
+    if (u.hide > 0) { // 可蕾雅躲著：照樣擋路，慢慢補血
       u.hide -= DT;
       u.hp = Math.min(u.max, u.hp + (u.max * 0.4 * DT) / (2 + u.star));
     } else if (u.stun > 0) u.stun -= DT;
@@ -984,7 +989,7 @@ export function buy(run, i, cell) {
   run.offers[i] = null;
   run.stats.bought++;
   if (run.foxed < T.fox) {
-    const foxes = onField(run).filter(u => u.id === 'bonefox');
+    const foxes = onField(run).filter(u => u.id === 'vulpina');
     if (foxes.length) run.foxed++;
     for (const u of foxes) {
       u.dAtk += u.star;
@@ -1051,7 +1056,7 @@ export function prepare(run) {
 export function finish(run, f) {
   const saved = run.relics.includes('piggy') ? 2 + Math.min(3, Math.floor(run.gold / RELICS.piggy.n)) : 0;
   const elites = (f.foes ?? []).filter(o => o.elite && o.out && !o.leaked).length;
-  const earn = onField(run).filter(u => u.id === 'dunelizard').reduce((n, u) => n + u.star, 0) + saved + elites * T.elite.gold;
+  const earn = onField(run).filter(u => u.id === 'lacerta').reduce((n, u) => n + u.star, 0) + saved + elites * T.elite.gold;
   if (saved) f.relics.piggy = saved;
   run.gold += earn;
   run.hearts = Math.max(0, run.hearts - f.hearts);

@@ -1,5 +1,5 @@
-// 守路版的怪物：12 種小怪、4 隻 Boss。每個姿勢都由同一組形狀重畫，不縮放、不旋轉。
-// 座標：腳底中央是 (0, 0)，往上是負的，臉朝右。dark 被黑霧控制、calm 恢復原狀（夥伴也用這個）、hurt 被打
+// 守路版的怪物：20 種小怪、4 隻 Boss，還有米瑟娜種出來的小苗。夥伴都是人，不在這裡。每個姿勢都由同一組形狀重畫，不縮放、不旋轉。
+// 座標：腳底中央是 (0, 0)，往上是負的，臉朝右。dark 被黑霧控制、calm 恢復原狀、hurt 被打
 import { any, both, box, chain, dots, every, flip, grid, limb, not, oval, poly, stamp } from '../squad/js/art/grid.js';
 import { CREAM, GOLD, INK, MOSS, PINK, ball, leaf, lit, puffs } from '../squad/js/art/shade.js';
 import { crown } from '../squad/js/art/foes.js';
@@ -329,6 +329,15 @@ export const FOES = {
     stamp(g, oval(6, -4.6, 9, 3.2), CREAM.f, null);
     face(g, 6, -13, 7, s, { mouth: 5.8 });
   },
+  sprout(g, s, { lag }) { // 小苗：不是怪，是米瑟娜留下來擋路的小蘑菇，頭上兩片嫩葉
+    const w = lag * 0.6, cap = both(oval(-w * 0.5, -15, 11.5, 11), box(-14, -28, 14, -14));
+    for (const [dx, dy] of [[-7, -5], [7, -6]]) stamp(g, ...lit(leaf(-w * 0.5, -25, dx - w, dy, 0.4), MOSS, 1));
+    mochi(g, any(oval(0, -6, 7.6, 6), box(-6, -14, 6, -5)), CREAM, -3, -11);
+    mochi(g, cap, PINK, -5, -22, [[any(oval(-w * 0.5 + 4, -20, 2.4, 1.9), oval(-w * 0.5 - 6, -16.6, 1.8, 1.4), oval(-w * 0.5, -25, 1.6, 1.1)), '#fff4dc']]);
+    const X = Math.round(-1 * g.kx), Y = Math.round(-9 * g.ky), k = { L: INK, w: '#ffffff', c: '#ff9aa2' };
+    dots(g, X - 4, Y, s === 'hurt' ? ['L.L...L.L', '.L.....L.', 'L.L...L.L'] : ['.wL...wL.', '.LL...LL.', '.LL...LL.'], k);
+    dots(g, X - 5, Y + 4, ['cc..L.L..cc', '.....L.....'], k);
+  },
 };
 // 蜜蜂：蜂巢球身上兩隻，打架時飛出去的也是這一張
 const BEE = ['.ww.ww.', '.wwwww.', '.LyLyL.', 'LyLyLyL', 'LyLyLwL', '.LyLyL.'], BEEKEY = { w: '#e4f4ff', L: '#4a2a1c', y: '#ffd257' };
@@ -387,11 +396,10 @@ export function drawMob(ctx, { id, x, y, state = 'dark', walking = false, t = 0,
   return s.hop;
 }
 // 先把會用到的圖做好，打到一半才不會頓：每次 next() 做一張
-export function* warmMobs(looks) {
-  const [all, dark] = [Object.keys(FOES), 12]; // 前 12 隻會當怪物出現，後面的只當夥伴
-  for (const id of [...all, ...Object.keys(BOSSES)]) {
-    const boss = Boolean(BOSSES[id]);
-    const pal = !boss && all.indexOf(id) >= dark;
-    for (const { size = 1, king = false, elite } of boss ? [{}] : looks) for (const [state, move] of elite ? (pal ? [] : [['dark', HOVER[id] ? 'fly' : 'walk'], ['dark', 'idle'], ['hurt', 'hurt']]) : boss ? [['dark', 'stomp'], ['dark', 'rest'], ['hurt', 'flinch'], ['calm', 'rest']] : [...(king || pal ? [] : [['dark', HOVER[id] ? 'fly' : 'walk'], ['dark', 'idle']]), ['hurt', 'hurt'], ['calm', HOVER[id] ? 'fly' : 'idle']]) for (const i of MOVES[move].frames.keys()) yield sprite(id, state, move, i, size, king);
+export function* warmMobs(ids, looks) { // looks(id)：這隻怪有哪幾種大小
+  for (const id of ids) {
+    const go = HOVER[id] ? [['dark', 'fly']] : [['dark', 'walk'], ['dark', 'idle']];
+    const plan = BOSSES[id] ? [['dark', 'stomp'], ['dark', 'rest'], ['hurt', 'flinch'], ['calm', 'rest']] : [...go, ['hurt', 'hurt'], ['calm', HOVER[id] ? 'fly' : 'idle']];
+    for (const { size = 1, king = false } of looks(id)) for (const [state, move] of plan) if (!king || state !== 'calm') for (const i of MOVES[move].frames.keys()) yield sprite(id, state, move, i, size, king);
   }
 }

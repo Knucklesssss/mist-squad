@@ -1,6 +1,6 @@
 // 營地：一輪打完還會留著的東西（霧晶、天賦、買過的東西、招募來的夥伴、戰績）。不碰畫面，Node 也能跑。
 // 只多給選擇，不加攻擊和血：以後跟朋友一起玩，先玩的人才不會比較強
-import { BASE, BOSSES, ELITES, FOES, NEW, REGIONS, RELICS, T, UNITS } from './sim.js';
+import { BASE, BOSSES, ELITES, FOES, NEW, REGIONS, RELICS, T, UNITS, renamed } from './sim.js';
 export { BASE };
 
 export const TALENTS = {
@@ -116,8 +116,9 @@ export function parse(text) {
   const on = list(s.on, id => own(TALENTS, id));
   const tents = ['red', ...list(s.tents, id => own(TENTS, id) && id !== 'red')];
   const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
-  const friends = list(s.friends, id => NEW.includes(id));
-  const mine = list(s.deck, id => BASE.includes(id) || friends.includes(id));
+  const pals = v => (Array.isArray(v) ? v.map(renamed) : []);
+  const friends = list(pals(s.friends), id => NEW.includes(id));
+  const mine = list(pals(s.deck), id => BASE.includes(id) || friends.includes(id));
   // 名單每一批都要剛好湊滿：多的拿掉，少的從原本的 20 個補
   const deck = T.pool.flatMap((n, i) => [...new Set([...mine.filter(id => UNITS[id].tier === i + 1), ...BASE.filter(id => UNITS[id].tier === i + 1)])].slice(0, n));
   const things = id => own(FOES, id) || own(BOSSES, id) || own(RELICS, id) || own(ELITES, id);
@@ -127,7 +128,7 @@ export function parse(text) {
     medals: list(s.medals, id => own(MEDALS, id)), seen: list(s.seen, things),
     log: (Array.isArray(s.log) ? s.log : []).filter(e => e && typeof e === 'object').slice(0, KEEP).map(e => ({
       key: count(e.key, 1e15), at: count(e.at, 1e15), no: count(e.no, 9999), won: e.won === true, min: count(e.min, 99999), level: Math.max(1, count(e.level, 4)),
-      team: (Array.isArray(e.team) ? e.team : []).filter(u => own(UNITS, u?.id)).slice(0, 8).map(u => ({ id: u.id, star: Math.max(1, count(u.star, 3)), shine: u.shine === true })),
+      team: (Array.isArray(e.team) ? e.team : []).map(u => ({ ...u, id: renamed(u?.id) })).filter(u => own(UNITS, u.id)).slice(0, 8).map(u => ({ id: u.id, star: Math.max(1, count(u.star, 3)), shine: u.shine === true })),
       perks: list(e.perks, id => own(REGIONS, id)), relics: list(e.relics, id => own(RELICS, id)),
     })),
     dust: count(s.dust, 99999), rows: count(s.rows, ROWS.length),

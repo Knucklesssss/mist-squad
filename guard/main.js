@@ -351,10 +351,8 @@ function shade(c, color, line) { // 把一格塗亮
 
 // 人物 ------------------------------------------------------------------
 
-const lookOf = (id, star) => (id === 'sprout' ? { size: 0.75 } : isBoss(id) || star < 2 ? {} : star === 2 ? { size: 1.25 } : { size: 1.25, king: true });
-const spriteOf = id => (id === 'sprout' ? 'mossball' : id);
 const foeLook = ({ id, elite, small }) => (elite ? { size: 1.5, king: true } : small ? { size: 0.75 } : FOES[id]?.kind === 'thick' ? { size: 1.25 } : id === 'vinemouse' || id === 'fogfly' ? { size: 0.75 } : {});
-const topOf = (id, look) => (hero(id) ? 82 : mobBox(spriteOf(id), look).top);
+const topOf = (id, look) => (hero(id) ? 82 : mobBox(id, look).top);
 const FLY = 20; // 會飛的怪再抬高幾格
 const CROWN = relicIcon('crown');
 const later = []; // 數字和名字要疊在最上面，等戰場放大後才畫
@@ -413,7 +411,6 @@ function glory(x, y, t, color) { // 閃耀的夥伴：背後的光芒和往上�
 // 夥伴：u 是隊伍裡的（買東西時）或 f.friends 裡的（打架時）
 function drawFriend(u, t, x, y, { dim = 1, hp = null, crown = u.crown, fast = u.haste > 1 } = {}) {
   const v = lookAt(u.uid);
-  const look = lookOf(u.id, u.star);
   let [dx, dy] = [0, 0];
   const L = since(v, 'lunge');
   if (L < 260) dx = Math.sin((L / 260) * Math.PI) * 14 * (v.dir ?? 1);
@@ -432,16 +429,16 @@ function drawFriend(u, t, x, y, { dim = 1, hp = null, crown = u.crown, fast = u.
   ctx.globalAlpha = alpha;
   fill(oval(x + dx, y, 20, 0.28), 'rgba(16, 10, 34, .32)');
   if (u.shine) stroke(oval(x + dx, y, 28, 0.3), `hsl(${(t * 90 + u.uid * 50) % 360}, 95%, 72%)`, 4);
-  else if (hero(u.id) && u.star > 1) stroke(oval(x + dx, y, 25 + Math.sin(t * 4) * 1.5, 0.3), u.star > 2 ? '#ff9cf0' : '#ffd34d', 2.5);
+  else if (u.star > 1) stroke(oval(x + dx, y, 25 + Math.sin(t * 4) * 1.5, 0.3), u.star > 2 ? '#ff9cf0' : '#ffd34d', 2.5);
   const at = { x: x + dx, y: y + dy, flash: flashing };
   const sway = calm ? 0 : t + u.uid * 0.7;
   if (hero(u.id)) {
     const name = u.down || hit < 160 ? 'hurt' : since(v, 'swing') < 380 ? 'attack' : since(v, 'cast') < 420 ? 'skill' : 'idle';
     drawHero(ctx, { ...at, id: u.id, name, t: name === 'attack' ? since(v, 'swing') / 1000 : sway });
-  } else drawMob(ctx, { ...at, ...look, id: spriteOf(u.id), t: sway, state: 'calm', hit, squash: calm ? 1e9 : since(v, 'squash'), glare: false });
+  } else drawMob(ctx, { ...at, id: u.id, t: sway, state: 'calm', hit, squash: calm ? 1e9 : since(v, 'squash'), glare: false });
   ctx.globalAlpha = 1;
   if (u.down) return;
-  const top = y + dy - topOf(u.id, look);
+  const top = y + dy - topOf(u.id);
   if (hp !== null) bar(x + dx, y + 7, hp, hp > 0.35 ? '#7fe08a' : '#ffb347');
   if (u.stun > 0) for (let i = 0; i < 3; i++) ball(x + Math.cos(t * 6 + i * 2.1) * 18, top + 4 + Math.sin(t * 6 + i * 2.1) * 5, 3, '#ffe27a');
   if (crown) {
@@ -583,7 +580,7 @@ function pill(str, x, y, color, grow) {
 
 const friend = uid => fight?.friends.find(u => u.uid === uid);
 const enemy = uid => fight?.foes.find(o => o.uid === uid);
-const midF = u => { const [x, y] = cellFoot(u.cell); return [x, y - topOf(u.id, lookOf(u.id, u.star)) * 0.5]; };
+const midF = u => { const [x, y] = cellFoot(u.cell); return [x, y - topOf(u.id) * 0.5]; };
 const midE = o => { const v = lookAt(o.uid); const [x, y] = v.x === undefined ? footOf(o.x, o.y) : [v.x, v.y]; return [x, y - (o.fly ? FLY : 0) - topOf(o.id, foeLook(o)) * 0.5]; };
 const headE = o => midE(o)[1] - topOf(o.id, foeLook(o)) * 0.5;
 const colorOf = id => REGIONS[UNITS[id]?.region]?.color ?? (id === 'sprout' ? REGIONS.nemora.color : '#a03a6a');
@@ -637,31 +634,31 @@ function fly(a, b, dur, arc, draw) {
   add(dur, k => draw(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k - Math.sin(k * Math.PI) * arc, k, b[0] > a[0] ? 1 : -1));
 }
 const SHOT = {
-  inkling: (x, y) => { ball(x, y, 6, '#2c1650'); ball(x, y, 4.5, '#5b46b8'); },
-  vinemouse: (x, y) => { ball(x, y, 6, '#33552f'); ball(x, y, 4.5, '#9be06a'); },
-  cloudsheep: (x, y) => cloud(x, y, 0.6),
-  chimebird: (x, y) => ball(x, y, 5, '#9fe4ff'),
-  fogfly: (x, y) => { ball(x, y, 7, 'rgba(200, 255, 120, .5)'); ball(x, y, 4, '#f4ffb0'); },
+  sepia: (x, y) => { ball(x, y, 6, '#2c1650'); ball(x, y, 4.5, '#5b46b8'); },
+  liana: (x, y) => { ball(x, y, 6, '#33552f'); ball(x, y, 4.5, '#9be06a'); },
+  agna: (x, y) => cloud(x, y, 0.6),
+  tintinna: (x, y) => ball(x, y, 5, '#9fe4ff'),
+  luciola: (x, y) => { ball(x, y, 7, 'rgba(200, 255, 120, .5)'); ball(x, y, 4, '#f4ffb0'); },
   sagitta: (x, y, k, d) => { stroke(new Path2D(`M${x - 14 * d} ${y}h${26 * d}`), '#6a4408', 5); stroke(new Path2D(`M${x - 14 * d} ${y}h${26 * d}`), '#c8f04a', 2.4); },
   aster: (x, y, k) => bits(x, y, 9, 5, 0.3 + k * 0.2, '#ffe27a', 6),
   nebula: (x, y) => { ball(x, y, 6, '#4f86d8'); ball(x, y, 4, '#dcf2ff'); },
   pelagos: (x, y) => { ball(x, y, 7, 'rgba(120, 230, 255, .5)'); ball(x, y, 4, '#ffffff'); },
   kanaf: (x, y) => { ball(x, y, 6, '#ffd34d'); ball(x, y, 3.5, '#ffffff'); },
-  malletbird: (x, y, k) => { // 轉圈的木槌
+  picus: (x, y, k) => { // 轉圈的木槌
     const a = k * 9;
     stroke(new Path2D(`M${x} ${y}l${Math.cos(a) * 14} ${Math.sin(a) * 14}`), '#5a3322', 5);
     ball(x, y, 7.5, '#5a3322');
     ball(x, y, 6, '#d9a066');
   },
-  potsnake: (x, y, k) => blit(ctx, blaze(Math.floor(k * 9), false), x, y + 10),
-  papercrane: (x, y, k, d) => { const p = new Path2D(`M${x + 12 * d} ${y}l${-22 * d} -7l${6 * d} 7l${-6 * d} 6Z`); stroke(p, '#5f69ac', 3); fill(p, '#f8f7ff'); },
-  beehive: (x, y) => { ball(x, y, 6, '#8a4312'); ball(x, y, 4.5, '#ffb02e'); ball(x - 1.5, y - 1.5, 1.5, '#fff0a0'); },
+  vipera: (x, y, k) => blit(ctx, blaze(Math.floor(k * 9), false), x, y + 10),
+  grus: (x, y, k, d) => { const p = new Path2D(`M${x + 12 * d} ${y}l${-22 * d} -7l${6 * d} 7l${-6 * d} 6Z`); stroke(p, '#5f69ac', 3); fill(p, '#f8f7ff'); },
+  melissa: (x, y) => { ball(x, y, 6, '#8a4312'); ball(x, y, 4.5, '#ffb02e'); ball(x - 1.5, y - 1.5, 1.5, '#fff0a0'); },
   fennec: (x, y, k) => { ball(x, y, 7.5, '#1d1430'); ball(x, y, 6, '#4b4068'); ball(x - 2, y - 2, 1.8, '#b9aee0'); bits(x + 5, y - 8, 5, 4, (k * 6) % 1, '#ffe27a', 4); },
 };
 const RANGED = 150;
 // 每個夥伴出手的聲音，和放招的聲音（沒寫的招式跟著出手一起響，不另外出聲）
-const HIT = { felis: 'slash', lamna: 'slash', saltatrix: 'slash', sagitta: 'slash', inkling: 'ink', vinemouse: 'vine', cloudsheep: 'soft', chimebird: 'gem', fogfly: 'gem', nebula: 'spell', aster: 'spell', pelagos: 'spell', kanaf: 'spell', potsnake: 'spell', papercrane: 'soft', beehive: 'gem', ovis: 'soft' };
-const CAST = { felis: 'slash', lamna: 'bite', saltatrix: 'slash', mossball: 'sprout', puffer: 'splash', cloudsheep: 'soft', jellylamp: 'heal', nebula: 'rain', fogfly: 'shine', kanaf: 'kanaf', pelagos: 'pelagos', bottlecrab: 'splash', snailhouse: 'place', beehive: 'shine', drumbear: 'clash', ovis: 'heal' };
+const HIT = { felis: 'slash', lamna: 'slash', saltatrix: 'slash', sagitta: 'slash', sepia: 'ink', liana: 'vine', agna: 'soft', tintinna: 'gem', luciola: 'gem', nebula: 'spell', aster: 'spell', pelagos: 'spell', kanaf: 'spell', vipera: 'spell', grus: 'soft', melissa: 'gem', ovis: 'soft' };
+const CAST = { felis: 'slash', lamna: 'bite', saltatrix: 'slash', mycena: 'sprout', tetra: 'splash', agna: 'soft', cyanea: 'heal', nebula: 'rain', luciola: 'shine', kanaf: 'kanaf', pelagos: 'pelagos', pagura: 'splash', cochlea: 'place', melissa: 'shine', ursa: 'clash', ovis: 'heal' };
 const queue = []; // 遠攻：飛到了才跳數字
 const afterFly = fn => queue.push({ at: now + RANGED, fn });
 
@@ -748,7 +745,7 @@ const ON = {
     ring(x, y, T.elite.near * TW, '#8df09a', 520, 6, TH / TW);
     text('補血', midE(o)[0], headE(o) - 8, '#8df09a', 14, 800, 12);
   },
-  guard(e) { // 島龜替夥伴擋
+  guard(e) { // 凱蘿妮替夥伴擋
     const [a, b] = [friend(e.uid), friend(e.to)];
     if (since(lookAt(e.uid), 'guarded') < 500) return;
     lookAt(e.uid).guarded = now;
@@ -783,7 +780,7 @@ const ON = {
     speak(e.uid, u.d.shout, '#ffffff');
     chip(e.uid);
     if (CAST[u.id]) play(CAST[u.id], { rate: CAST[u.id] === 'slash' ? 0.8 : 1 }, 300);
-    if (u.id === 'nebula' || u.id === 'kanaf' || u.id === 'pelagos' || u.id === 'cloudsheep' || u.id === 'jellylamp') {
+    if (u.id === 'nebula' || u.id === 'kanaf' || u.id === 'pelagos' || u.id === 'agna' || u.id === 'cyanea') {
       const [x, y] = cellFoot(u.cell);
       add(420, k => { // 亮一下範圍
         ctx.globalAlpha = 0.5 * (1 - k);
@@ -797,7 +794,7 @@ const ON = {
         for (let i = 0; i < 5; i++) stroke(new Path2D(`M${x - 14 + i * 7} ${y - 38 + ((k * 90 + i * 13) % 42)}v7`), '#8fdcff', 2.4);
       });
     }
-    if (u.id === 'puffer') {
+    if (u.id === 'tetra') {
       const [x, y] = midF(u);
       add(320, k => {
         ctx.globalAlpha = 1 - k;
@@ -1071,7 +1068,7 @@ function face(id, king = false) {
     c.height = top;
     const x = c.getContext('2d');
     if (isBoss(id)) drawMob(x, { id, x: wide / 2 - box.mid, y: top });
-    else if (hero(id)) drawHero(x, { id, x: 28, y: 84 });
+    else if (hero(id)) drawHero(x, { id, x: 28, y: 79 });
     else drawMob(x, { id, king, state: 'calm', x: 28 - box.mid, y: Math.max(49, box.top) });
     faces.set(key, c.toDataURL());
   }
@@ -1242,7 +1239,7 @@ function renderCells() {
     const u = run.units.find(o => o.cell === c);
     const [x, y] = xy(c);
     const up = spot(c) === 'high' ? RISE : 0;
-    const more = u ? (hero(u.id) ? 34 : 14) : 0;
+    const more = u ? 34 : 0;
     const b = button('cell');
     b.dataset.cell = c;
     if (u) b.dataset.uid = u.uid;
@@ -1292,7 +1289,7 @@ function statBox(p, live) {
     box.append(d, why);
   };
   const plus = a => `${a.name}${a.k ? ` ${Math.round(a.k * 100)}%` : ''} +${a.n}`;
-  const lit = live ? live.atk - p.atk.now : 0; // 霧螢蟲這一波多亮了多少
+  const lit = live ? live.atk - p.atk.now : 0; // 露希歐這一波多亮了多少
   if (p.atk.now) row('攻擊', p.atk.base, p.atk.now + lit, [...p.atk.from.map(plus), ...(lit ? [`越打越亮 +${lit}`] : [])]);
   row('血', p.hp.base, live ? `${Math.max(0, Math.ceil(live.hp))}／${p.hp.now}` : p.hp.now, p.hp.from.map(plus));
   const sec = n => `${Number(n.toFixed(2))} 秒`;
@@ -1438,7 +1435,7 @@ function starUp(u) {
   text(`${UNITS[u.id].name} ${'★'.repeat(u.star)}`, x, y - 94, '#ffd34d', 22, 1600, 14);
 }
 function doBuy(i, cell) {
-  const foxes = onField(run).filter(u => u.id === 'bonefox').map(u => [u, u.dAtk, u.dHp]);
+  const foxes = onField(run).filter(u => u.id === 'vulpina').map(u => [u, u.dAtk, u.dHp]);
   const got = buy(run, i, cell);
   if (typeof got === 'string') {
     if (run.offers[i]) warn(got);
@@ -2173,14 +2170,13 @@ function bars() { // 主頁上不放商店那些東西；玩的時候右上角�
   $('menu').hidden = !run || under.length > 0 || run.phase === 'lost';
 }
 const pages = makePages({ el, button, face, relicIcon, tagOf, whereOf, kindTag, relicText, play, open, lay, unlay, change, cheer, sheet, drawFriend: picture, get saved() { return saved; }, get level() { return run ? run.level : 1; } });
-function picture(id, star = 1, w = 150, h = 130) { // 大一點的全身圖
+function picture(id, w = 150, h = 130) { // 夥伴大一點的全身圖
   const c = document.createElement('canvas');
   [c.width, c.height] = [w, h];
   const g = c.getContext('2d');
   g.fillStyle = 'rgba(16, 10, 34, .4)';
   g.fill(oval(w / 2, h - 10, 24, 0.28));
-  if (hero(id)) drawHero(g, { id, x: w / 2, y: h - 10 });
-  else drawMob(g, { id, state: 'calm', x: w / 2, y: h - 10, ...lookOf(id, star) });
+  drawHero(g, { id, x: w / 2, y: h - 10 });
   return c;
 }
 function switches() { // 音樂、音效、打架速度
@@ -2269,7 +2265,7 @@ function title() { // 主頁
 // 主頁右邊的營地：上一輪的隊伍站在那裡，還沒玩過就是一開始的幾個
 function resting() {
   const last = saved.log[0]?.team ?? [];
-  const team = last.length ? last : ['felis', 'cloudsheep', 'mossball', 'sagitta', 'puffer'].map(id => ({ id, star: 1 }));
+  const team = last.length ? last : ['felis', 'agna', 'mycena', 'sagitta', 'tetra'].map(id => ({ id, star: 1 }));
   const at = { road: [[6, 2], [8, 1], [5, 3], [8, 3], [4, 2], [9, 1], [9, 3], [3, 2]], high: [[7, 2], [8, 2], [6, 4], [6, 0], [9, 2], [3, 3], [3, 1], [7, 4]] };
   const free = { road: at.road.filter(([x, y]) => spot(cellAt(x, y)) === 'road'), high: at.high.filter(([x, y]) => spot(cellAt(x, y)) === 'high') };
   return team.map((u, i) => ({ ...u, uid: i + 1, cell: (c => c && cellAt(...c))(free[UNITS[u.id].spot].shift()) })).filter(u => u.cell !== undefined);
@@ -2278,6 +2274,7 @@ function resting() {
 // 主迴圈 ------------------------------------------------------------------
 
 function fit() {
+  if (!innerWidth || !innerHeight) return; // 藏起來的分頁還沒有大小
   const css = Math.min(innerHeight / H, innerWidth / 900);
   const w = Math.min(1170, Math.floor(innerWidth / css));
   const z = Math.min(4, Math.max(1, Math.ceil(css * Math.min(2, devicePixelRatio || 1) - 0.05)));
@@ -2428,9 +2425,10 @@ const jobs = (function* () {
   for (let i = 0; i < 16; i++) yield fog(i);
   for (let i = 0; i < 4; i++) yield smoke(i);
   for (const r of [15, 24]) for (let i = 0; i < 3; i++) yield burst(i, r);
-  yield* warm(CHAR_IDS, [], []);
-  yield* warmMobs([{}, { size: 0.75 }, { size: 1.25 }, { size: 1.25, king: true }]);
-  yield* warmMobs([{ size: 1.5, king: true, elite: true }]);
+  yield* warm(saved.deck, [], []);
+  yield* warmMobs([...Object.keys(FOES), ...Object.keys(BOSSES)], id => [foeLook({ id })]);
+  yield* warmMobs(Object.keys(FOES), id => [foeLook({ id, elite: true }), foeLook({ id, small: true })]);
+  yield* warm(CHAR_IDS.filter(id => !saved.deck.includes(id)), [], []);
 })();
 const warming = setInterval(() => {
   const until = performance.now() + 10;

@@ -4,6 +4,10 @@ import { flare, shoe } from '../squad/js/art/body.js';
 import { WHO } from '../squad/js/art/heroes.js';
 import { CHAR_IDS } from '../squad/js/art/index.js';
 import { puffs } from '../squad/js/art/shade.js';
+import * as nemora from './nemora.js';
+import * as serusha from './serusha.js';
+import * as bythos from './bythos.js';
+import * as shamayim from './shamayim.js';
 
 const G = { f: '#ffd561', d: '#d99a3c', l: '#fff5bc', line: '#7a4a24' };
 
@@ -138,5 +142,6 @@ const ovis = {
   },
 };
 
-Object.assign(WHO, { fennec, ovis });
-CHAR_IDS.push('fennec', 'ovis');
+const PALS = { fennec, ovis, ...nemora, ...serusha, ...bythos, ...shamayim };
+Object.assign(WHO, PALS);
+CHAR_IDS.push(...Object.keys(PALS));

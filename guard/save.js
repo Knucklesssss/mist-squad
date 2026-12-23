@@ -1,6 +1,6 @@
 // 續玩：把打到一半的一輪存起來。只存「買東西的時候」，打架是算得出來的，不用存。不碰畫面，Node 也能跑。
 // fighting：已經按了開打，讀回來要重打同一波（結果一定一樣）；paid：這一波的霧晶已經給過了
-import { COLS, ELITES, FOES, BOSSES, RELICS, ROWS, T, UNITS, fieldMax, spotAt } from './sim.js';
+import { COLS, ELITES, FOES, BOSSES, RELICS, ROWS, T, UNITS, fieldMax, renamed, spotAt } from './sim.js';
 import { TALENTS } from './camp.js';
 
 export const VERSION = 1; // 規則大改、舊的一輪讀不回來的時候加 1
@@ -51,6 +51,9 @@ export function unpack(text) {
   if (!s || typeof s !== 'object' || s.v !== VERSION || !int(s.seed, -(2 ** 31), 2 ** 31 - 1) || !s.run || typeof s.run !== 'object') return null;
   const run = Object.fromEntries(SAVED.map(k => [k, s.run[k]]));
   try {
+    run.pool = run.pool.map(renamed); // 舊存檔：夥伴改過名字
+    run.gifts = run.gifts.map(g => g.map(renamed));
+    for (const u of [...run.units, ...run.offers]) if (u) u.id = renamed(u.id);
     if (!fine(run)) return null;
   } catch {
     return null;
