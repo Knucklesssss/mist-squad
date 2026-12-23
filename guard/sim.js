@@ -13,6 +13,8 @@ export const T = {
   fox: 3, maxWet: 6, fogFrom: 55,
   maxBurn: 6, burn: 0.05, // 灼燒最多幾層；每一層每秒燒掉點火的人幾成攻擊
   shine: { n: 0.3, every: 10, first: 4, range: 2.5, root: 1.5, hit: 0.6, hp: 0.12 }, coreFrom: 6, // 閃耀：能力多幾成、大招幾秒一次、第一次等幾秒、打多遠、纏多久、大招威力、用血量算的時候算幾成；第幾波的 Boss 開始掉星核
+  pool: [6, 5, 5, 4], // 一輪帶幾個第 1～4 批的夥伴
+  eliteAt: [5, 7, 9], elite: { hp: 5, atk: 1.4, speed: 0.8, leak: 2, gold: 3, near: 1.6 }, // 菁英怪：第幾波、比普通的強幾倍、漏掉扣幾顆心、打贏給幾金幣
   sand: 0.5, surge: { every: 7, time: 0.5, speed: 2.6 }, // 流沙剩幾成速度；水流多久一次、沖多久、多快
 };
 export const DT = 1 / 20;
@@ -79,6 +81,7 @@ export const REGIONS = {
 };
 export const NEED = [2, 4]; // 場上幾種同地區的夥伴
 
+const RAMP = 12; // 木槌鳥最多疊幾下
 const road = (name, region, tier, atk, hp, every, block, shout, text) => ({ name, region, tier, spot: 'road', atk, hp, every, block, range: 1.1, shout, text });
 const high = (name, region, tier, atk, hp, every, range, shout, text, magic = false) => ({ name, region, tier, spot: 'high', atk, hp, every, block: 0, range, shout, text, magic });
 export const UNITS = {
@@ -102,8 +105,21 @@ export const UNITS = {
   sagitta: high('薩吉塔', 'nemora', 4, 30, 70, 1.15, 3.7, '射飛鳥', () => '射得最遠；打會飛的敵人兩倍痛'),
   aster: high('雅絲黛', 'serusha', 4, 24, 70, 1.3, 2.3, '星光祝福', s => `開打前：旁邊的夥伴永久 +${2 * s} 攻 +${12 * s} 血`, true),
   pelagos: high('佩菈歌', 'bythos', 4, 22, 80, 1.3, 2.3, '人魚歌聲', s => `範圍內的敵人一直慢 ${30 + 10 * s}%，每 2 秒淋濕 1`, true),
+  // 要招募才會來的
+  malletbird: high('木槌鳥', 'nemora', 1, 9, 50, 0.8, 2.3, '越敲越痛', s => `一直敲同一隻：每一下比上一下多 ${s} 傷害，最多多 ${RAMP * s}`),
+  bottlecrab: road('瓶子蟹', 'bythos', 1, 8, 140, 1.2, 2, '潑水', s => `被打時：潑水，打他的怪淋濕 ${s}`),
+  snailhouse: road('蝸牛屋', 'nemora', 2, 9, 165, 1.3, 2, '躲進屋子', s => `血剩一半時：躲 ${2 + s} 秒，不會痛，還補回 40% 血（一波一次）`),
+  potsnake: high('陶罐蛇', 'serusha', 2, 13, 50, 1.1, 2.3, '吐火', s => `打中就點燃 ${s} 層灼燒，沒湊到羈絆也會點`),
+  papercrane: high('紙鶴', 'shamayim', 2, 11, 50, 1.2, 2.3, '快快快', s => `範圍內的夥伴：「每幾秒一次」的招式快 ${30 + 20 * s}%`),
+  beehive: high('蜂巢球', 'nemora', 3, 15, 60, 1.4, 2.3, '放蜜蜂', s => `每 4 秒多一隻蜜蜂，最多 ${2 + s} 隻：不管多遠，一直叮最前面的怪`),
+  fennec: high('芬妮克', 'serusha', 3, 19, 60, 1.4, 2.3, '炸開', s => `丟的火藥會炸開：旁邊的怪也受到 ${50 + 10 * s}% 傷害`),
+  drumbear: road('雷鼓熊', 'shamayim', 3, 18, 210, 1.3, 2, '敲鼓', s => `每 5 秒：自己和旁邊的夥伴，下一下打 ${1.5 + 0.5 * s} 倍痛`),
+  ovis: road('奧薇絲', 'shamayim', 4, 20, 270, 1.2, 3, '數羊', s => `每 6 秒：擋住的怪全部睡著 ${1 + 0.5 * s} 秒（Boss 一半）`),
+  isleturtle: road('島龜', 'bythos', 4, 22, 380, 1.4, 3, '我來擋', s => `旁邊的夥伴少受 ${30 + 10 * s}% 傷害，其中一半換他來痛`),
 };
 export const IDS = Object.keys(UNITS);
+export const NEW = IDS.slice(IDS.indexOf('malletbird')); // 招募才會來
+export const BASE = IDS.filter(id => !NEW.includes(id)); // 一開始就有的 20 個
 const SPROUT = { name: '小苗', region: 'nemora', spot: 'road', atk: 5, every: 1.4, block: 1, range: 1.1, text: () => '' };
 export const defOf = id => (id === 'sprout' ? SPROUT : UNITS[id]);
 
@@ -131,6 +147,13 @@ export const BOSSES = {
   lanterna: { name: '蘭特娜', hp: 2100, atk: 42, speed: 0.4, armor: 0, text: '每 7 秒亮燈：附近的夥伴看呆 2 秒' },
   procella: { name: '普洛塞菈', hp: 4000, atk: 55, speed: 0.38, armor: 6, text: '每 4 秒：劈血最少的夥伴 45' },
 };
+// 菁英怪戴著王冠，多一種本事
+export const ELITES = {
+  shell: { color: '#dfe6ff', name: '厚殼', n: 8, text: '前 8 下都打不痛，要出手快的夥伴（灼燒不算）' },
+  lead: { color: '#ffd34d', name: '帶頭', n: 0.4, text: '身邊的怪走路快 40%' },
+  split: { color: '#e0a6ff', name: '分身', n: 3, text: '倒下時變成 3 隻小的' },
+  mend: { color: '#8df09a', name: '補師', n: 0.15, text: '每 3 秒幫身邊的怪補 15% 的血' },
+};
 export const foeName = id => BOSSES[id]?.name ?? UNITS[id].name;
 
 // 寶物：打贏第 3、6、8 波的 Boss 三選一，留到這一輪結束 ---------------------
@@ -156,8 +179,8 @@ export const RELICS = {
 };
 const snackOf = gold => Math.min(8, Math.floor(gold / 3)) * RELICS.snack.n;
 export const relicText = id => RELICS[id].text(RELICS[id].n);
-export const TIMED = ['cloudsheep', 'puffer', 'nebula', 'kanaf', 'jellylamp', 'pelagos']; // 有「每幾秒一次」招式的夥伴
-export const SOAKS = ['inkling', 'nebula', 'pelagos']; // 會淋濕怪的夥伴
+export const TIMED = ['cloudsheep', 'puffer', 'nebula', 'kanaf', 'jellylamp', 'pelagos', 'beehive', 'drumbear', 'ovis']; // 有「每幾秒一次」招式的夥伴
+export const SOAKS = ['inkling', 'nebula', 'pelagos', 'bottlecrab']; // 會淋濕怪的夥伴
 export const rangeOf = (id, relics) => UNITS[id].range + (relics.includes('rod') && UNITS[id].spot === 'high' ? RELICS.rod.n : 0);
 export const blockOf = (id, relics) => UNITS[id].block + (relics.includes('pot') && UNITS[id].spot === 'road' ? RELICS.pot.n : 0);
 export const topUnit = field => [...field].sort((a, b) => b.star - a.star || Boolean(b.shine) - Boolean(a.shine) || UNITS[b.id].tier - UNITS[a.id].tier || a.uid - b.uid)[0]; // 紙皇冠戴在誰頭上
@@ -179,7 +202,7 @@ export function makeWaves(rng) {
   const side = rng() < 0.5 ? 0 : 1;
   const plan = [['plain'], ['plain', themes[0]], null, [themes[0], themes[1]], [themes[1], themes[2]], null, [themes[2], themes[3]], null, [themes[3], themes[4], 'plain'], null];
   return plan.map((kinds, i) => {
-    if (kinds) return crowd(kinds, i, (side + i) % 2, rng);
+    if (kinds) return T.eliteAt.includes(i + 1) ? elite(crowd(kinds, i, (side + i) % 2, rng), rng) : crowd(kinds, i, (side + i) % 2, rng);
     const b = T.bossAt.indexOf(i + 1);
     return bossWave(Object.keys(BOSSES)[b], themes[b] ?? 'plain', i, (side + b) % 2, rng);
   });
@@ -189,14 +212,21 @@ function crowd(kinds, i, r, rng) {
   const share = kinds.length === 1 ? [1] : kinds.length === 2 ? [0.6, 0.5] : [0.45, 0.4, 0.35];
   return { boss: null, groups: kinds.map((k, j) => ({ id: pickOne(ofKind(k), rng), route: j % 2 ? 1 - r : r, n: Math.max(2, Math.round(amount(i) * share[j])), from: 0.5 + j * 3, gap: k === 'fast' ? 0.7 : 1.15 })) };
 }
+function elite(w, rng) { // 第一群怪裡挑兩隻，換成一隻菁英怪
+  const g = w.groups[0];
+  g.n = Math.max(2, g.n - 2);
+  w.groups.push({ id: g.id, route: g.route, n: 1, from: g.from + 2.5, gap: 1, elite: pickOne(Object.keys(ELITES), rng) });
+  return w;
+}
 function bossWave(id, kind, i, route, rng) {
   return { boss: id, groups: [{ id, route, n: 1, from: 2, gap: 1 }, { id: pickOne(ofKind(kind), rng), route: 1 - route, n: Math.round(amount(i) * 0.7), from: 1, gap: 1.1 }] };
 }
-// 無限模式的一波：每三波一隻 Boss，其他是三種怪混著來
+// 無限模式的一波：每三波一隻 Boss，前一波有菁英怪，其他是三種怪混著來
 function moreWave(no, rng) {
   const kinds = mix(Object.keys(KINDS), rng);
   const r = rng() < 0.5 ? 0 : 1;
   const k = no - T.waves;
+  if (k % 3 === 2) return elite(crowd(kinds.slice(0, 3), T.waves - 1, r, rng), rng);
   return k % 3 ? crowd(kinds.slice(0, 3), T.waves - 1, r, rng) : bossWave(Object.keys(BOSSES)[(k / 3 - 1) % 4], kinds[0], T.waves - 1, r, rng);
 }
 export function foeStats(id, wave) {
@@ -265,7 +295,7 @@ export function createFight(units, wave, no, { gold = 0, relics = [], log = true
   const whole = has('photo') && new Set(field.map(u => UNITS[u.id].region)).size === 4;
   const top = has('crown') ? topUnit(field) : null;
   const f = {
-    t: 0, no, map: mapAt(no), perks, log, events: [], leaks: 0, hearts: 0, left: 0, ended: false, fog: 0, burned: 0, revive: perks.nemora.n, foes: [], uid: 1000, has, relics: used, cut: cutOf(wave, no), broken: false, surge: T.surge.every, rush: 0,
+    t: 0, no, map: mapAt(no), perks, log, events: [], leaks: 0, hearts: 0, left: 0, ended: false, fog: 0, burned: 0, revive: perks.nemora.n, foes: [], bees: [], uid: 1000, has, relics: used, cut: cutOf(wave, no), broken: false, surge: T.surge.every, rush: 0,
     friends: field.map(u => {
       const p = powerOf(u, field, no, { gold, relics });
       const d = { ...UNITS[u.id], block: blockOf(u.id, relics), range: rangeOf(u.id, relics) };
@@ -280,9 +310,9 @@ export function createFight(units, wave, no, { gold = 0, relics = [], log = true
       add('clock', TIMED.includes(u.id));
       add('crown', u === top);
       add('sticker', u.star === 1);
-      return { uid: u.uid, id: u.id, star: u.star, shine: Boolean(u.shine), ult: T.shine.first, cell: u.cell, x, y, power: p, atk: p.atk.now, hp, max: hp, d, twin, crown: u === top, held: 0, wait: 0.3, skill: 2, swings: 0, shield: perks.shamayim.n, stun: 0, down: false, did: { dmg: 0, extra: 0, casts: 0, heal: 0, held: 0 } };
+      return { uid: u.uid, id: u.id, star: u.star, shine: Boolean(u.shine), ult: T.shine.first, cell: u.cell, x, y, power: p, atk: p.atk.now, hp, max: hp, d, twin, crown: u === top, held: 0, wait: 0.3, skill: 2, swings: 0, shield: perks.shamayim.n, stun: 0, down: false, did: { dmg: 0, extra: 0, casts: 0, heal: 0, held: 0, guard: 0 } };
     }),
-    coming: wave.groups.flatMap(g => Array.from({ length: g.n }, (_, i) => ({ id: g.id, route: g.route, at: g.from + i * g.gap }))).sort((a, b) => a.at - b.at),
+    coming: wave.groups.flatMap(g => Array.from({ length: g.n }, (_, i) => ({ id: g.id, route: g.route, elite: g.elite, at: g.from + i * g.gap }))).sort((a, b) => a.at - b.at),
   };
   if (has('emptychair')) used.emptychair = empty;
   if (has('snack')) used.snack = Math.round(snackOf(gold) * 100);
@@ -325,6 +355,10 @@ function burnTick(f, o) {
 }
 function hurtFoe(f, o, n, by, how, magic) {
   if (o.hp <= 0) return;
+  if (o.shell > 0 && how !== 'burn') {
+    o.shell--;
+    return say(f, { t: 'clang', uid: o.uid, by: by.uid, how, n: o.shell });
+  }
   if (f.has('doorstep') && o.pos >= f.map.routes[o.route].path.length - 1 - 3.5) {
     const more = n * f.has('doorstep');
     n += more;
@@ -347,6 +381,10 @@ function killed(f, o, by) {
   o.out = true;
   f.left--;
   say(f, { t: 'kill', uid: o.uid });
+  if (o.elite === 'split') for (let i = 0; i < ELITES.split.n; i++) {
+    f.left++;
+    enter(f, o.id, o.route, { pos: Math.max(0, o.pos - i * 0.45), small: true });
+  }
   for (const u of f.friends) if (u.id === 'fogfly' && !u.down && near(u.x, u.y, o.x, o.y, u.d.range)) {
     u.atk += 2 * u.star;
     u.did.casts++;
@@ -375,8 +413,17 @@ function killed(f, o, by) {
     }
   }
 }
-function hurtFriend(f, u, n, by) {
+function hurtFriend(f, u, n, by, shared = false) {
   if (u.down) return;
+  if (u.hide > 0) return say(f, { t: 'block', uid: u.uid });
+  const turtle = !shared && u.id !== 'isleturtle' && !u.shield && f.friends.find(o => o.id === 'isleturtle' && !o.down && near(o.x, o.y, u.x, u.y, 1.5));
+  if (turtle) {
+    const cut = n * (0.3 + 0.1 * turtle.star);
+    n -= cut;
+    turtle.did.guard += cut;
+    say(f, { t: 'guard', uid: turtle.uid, to: u.uid });
+    hurtFriend(f, turtle, cut / 2, by, true);
+  }
   if (u.shield > 0) {
     u.shield--;
     say(f, { t: 'block', uid: u.uid });
@@ -387,6 +434,15 @@ function hurtFriend(f, u, n, by) {
   if (u.id === 'cactball' && by.hp > 0 && by.held === u) {
     cast(f, u);
     hurtFoe(f, by, 10 * u.star, u, 'thorn', true);
+  }
+  if (u.id === 'bottlecrab' && by.hp > 0 && by.wet < T.maxWet) {
+    cast(f, u);
+    wet(f, by, u.star, u);
+  }
+  if (u.id === 'snailhouse' && !u.hid && u.hp > 0 && u.hp < u.max / 2) {
+    u.hid = true;
+    u.hide = 2 + u.star;
+    cast(f, u);
   }
   if (u.hp > 0) return;
   if (f.revive > 0 && u.id !== 'sprout') {
@@ -438,7 +494,10 @@ function act(f, u) {
   let foes = f.foes.filter(o => !o.out && (u.d.spot === 'high' || !o.fly) && near(u.x, u.y, o.x, o.y, d.range));
   const mates = r => f.friends.filter(o => !o.down && near(u.x, u.y, o.x, o.y, r));
   // 每隔幾秒的招式
-  u.skill -= DT * (1 + f.has('clock'));
+  let quick = 0; // 紙鶴：招式轉得比較快
+  for (const m of f.friends) if (m.id === 'papercrane' && m !== u && !m.down && near(u.x, u.y, m.x, m.y, m.d.range)) quick = Math.max(quick, 0.3 + 0.2 * m.star);
+  u.quick = quick;
+  u.skill -= DT * (1 + f.has('clock') + quick);
   if (f.has('nightlight') && d.spot === 'road' && !u.held && u.hp < u.max) {
     const n = Math.min(u.max - u.hp, u.max * f.has('nightlight') * DT);
     u.hp += n;
@@ -482,6 +541,24 @@ function act(f, u) {
       cast(f, u);
       u.skill = 2;
       for (const o of foes) wet(f, o, 1, u);
+    } else if (u.id === 'beehive' && f.bees.filter(b => b.by === u).length < 2 + s && f.foes.some(o => !o.out)) {
+      cast(f, u);
+      u.skill = 4;
+      f.bees.push({ by: u, x: u.x, y: u.y, to: null, wait: 0 });
+    } else if (u.id === 'drumbear' && f.foes.some(o => !o.out && near(u.x, u.y, o.x, o.y, 2.3))) {
+      cast(f, u);
+      u.skill = 5;
+      for (const m of mates(1.5)) if (m.atk) {
+        Object.assign(m, { pump: 1.5 + 0.5 * s, pumpBy: u });
+        say(f, { t: 'pump', uid: m.uid, by: u.uid, n: m.pump });
+      }
+    } else if (u.id === 'ovis' && u.held > 0) {
+      cast(f, u);
+      u.skill = 6;
+      for (const o of f.foes.filter(o => o.held === u)) {
+        Object.assign(o, { dizzy: Math.max(o.dizzy, (1 + 0.5 * s) * (o.boss ? 0.5 : 1)), nap: true });
+        say(f, { t: 'nap', uid: o.uid });
+      }
     }
   }
   if (u.shine) {
@@ -508,24 +585,43 @@ function act(f, u) {
   }, null).o;
   u.wait = d.every;
   u.swings++;
+  let atk = u.atk;
+  if (u.pump) { // 雷鼓熊：這一下特別痛
+    u.pumpBy.did.extra += atk * (u.pump - 1);
+    atk *= u.pump;
+    u.pump = 0;
+  }
+  if (u.id === 'malletbird') {
+    u.ramp = target.uid === u.same ? Math.min(RAMP, u.ramp + 1) : 0;
+    u.same = target.uid;
+    atk += u.ramp * s;
+    if (u.ramp === RAMP) cast(f, u);
+  }
   say(f, { t: 'swing', uid: u.uid, to: target.uid });
   const how = d.spot === 'road' ? 'melee' : u.id === 'sagitta' ? 'arrow' : d.magic ? 'magic' : 'shot';
   if (u.id === 'saltatrix') {
     u.did.casts++;
-    for (const o of foes) hurtFoe(f, o, u.atk, u, 'melee');
+    for (const o of foes) hurtFoe(f, o, atk, u, 'melee');
   } else if (u.id === 'sparkball') {
     u.did.casts++;
-    for (const o of [target, ...foes.filter(o => o !== target)].slice(0, 2 + s)) hurtFoe(f, o, u.atk, u, 'zap', true);
+    for (const o of [target, ...foes.filter(o => o !== target)].slice(0, 2 + s)) hurtFoe(f, o, atk, u, 'zap', true);
   } else if (u.id === 'sagitta') {
     if (target.fly) cast(f, u);
-    hurtFoe(f, target, u.atk * (target.fly ? 2 : 1), u, how);
-  } else hurtFoe(f, target, u.atk, u, how, d.magic);
+    hurtFoe(f, target, atk * (target.fly ? 2 : 1), u, how);
+  } else hurtFoe(f, target, atk, u, how, d.magic);
   if (u.id === 'felis' && u.swings % 3 === 0) {
     cast(f, u);
     for (const o of foes) hurtFoe(f, o, 16 * s, u, 'claw');
   } else if (u.id === 'inkling') {
     u.did.casts++;
     wet(f, target, s, u);
+  } else if (u.id === 'fennec') {
+    u.did.casts++;
+    say(f, { t: 'boom', uid: target.uid });
+    for (const o of f.foes.filter(o => o !== target && !o.out && near(o.x, o.y, target.x, target.y, 1.2))) hurtFoe(f, o, atk * (0.5 + 0.1 * s), u, 'boom');
+  } else if (u.id === 'potsnake' && target.hp > 0) {
+    u.did.casts++;
+    light(f, target, s, u);
   } else if (u.id === 'vinemouse' && target.hp > 0) {
     cast(f, u);
     Object.assign(target, { slowK: Math.max(target.slowT > 0 ? target.slowK : 0, target.boss ? 0.25 : 0.5), slowT: 1 + 0.5 * s });
@@ -539,6 +635,44 @@ function act(f, u) {
     say(f, { t: 'eat', uid: target.uid, by: u.uid });
     killed(f, target, u);
   }
+}
+
+// 蜜蜂：飛到最靠近營地的怪身上一直叮，倒了再找下一隻
+function buzz(f) {
+  f.bees = f.bees.filter(b => !b.by.down);
+  const goal = f.bees.length ? f.foes.filter(o => !o.out).reduce((m, o) => { const left = f.map.routes[o.route].path.length - o.pos; return !m || left < m.left ? { o, left } : m; }, null)?.o : null;
+  for (const b of f.bees) {
+    if (!b.to || b.to.out) b.to = goal;
+    const [tx, ty] = b.to ? [b.to.x, b.to.y] : [b.by.x, b.by.y];
+    const far = Math.hypot(tx - b.x, ty - b.y);
+    if (far > 0.25) {
+      const k = Math.min(1, (3.5 * DT) / far);
+      b.x += (tx - b.x) * k;
+      b.y += (ty - b.y) * k;
+    } else if (b.to && (b.wait -= DT) <= 0) {
+      b.wait = 0.8;
+      hurtFoe(f, b.to, b.by.atk * 0.4, b.by, 'sting');
+    }
+  }
+}
+// 菁英怪的本事：補師在這裡，厚殼在 hurtFoe、帶頭在走路的地方、分身在 killed
+function eliteAct(f, o) {
+  if (o.elite !== 'mend' || (o.skill -= DT) > 0) return;
+  o.skill = 3;
+  const list = f.foes.filter(x => x !== o && !x.out && x.hp < x.max && near(x.x, x.y, o.x, o.y, T.elite.near));
+  if (list.length) say(f, { t: 'nurse', uid: o.uid });
+  for (const x of list) x.hp = Math.min(x.max, x.hp + x.max * ELITES.mend.n);
+}
+// 一隻怪進場。small 是分身變出來的小的
+function enter(f, id, route, { pos = 0, elite, small } = {}) {
+  const s = foeStats(id, f.no);
+  const e = elite ? T.elite : small ? { hp: 0.5, atk: 0.6, speed: 1.1 } : { hp: 1, atk: 1, speed: 1 };
+  const [x, y] = posOf(f.no, route, pos);
+  const hp = Math.round(s.hp * e.hp);
+  const o = { uid: f.uid++, id, route, pos, x, y, hp, max: hp, atk: s.atk * e.atk, speed: s.speed * e.speed, armor: s.armor, fly: s.kind === 'fly', boss: Boolean(BOSSES[id]), elite, small, shell: elite === 'shell' ? ELITES.shell.n : 0, wet: 0, burn: 0, burnBy: null, fire: 1, slowT: 0, slowK: 0, root: 0, dizzy: 0, held: null, wait: 0.6, skill: 3 };
+  f.foes.push(o);
+  say(f, { t: 'spawn', uid: o.uid, boss: o.boss });
+  if (f.perks.bythos.n) wet(f, o, f.perks.bythos.n, null);
 }
 
 function bossAct(f, o) {
@@ -573,14 +707,8 @@ export function step(f) {
   f.t += DT;
   while (f.coming.length && f.coming[0].at <= f.t) {
     const c = f.coming.shift();
-    const s = foeStats(c.id, f.no);
-    const fly = s.kind === 'fly';
-    const route = f.broken && !fly && c.route === f.cut.route ? 1 - c.route : c.route;
-    const [x, y] = posOf(f.no, route, 0);
-    const o = { uid: f.uid++, id: c.id, route, pos: 0, x, y, hp: s.hp, max: s.hp, atk: s.atk, speed: s.speed, armor: s.armor, fly, boss: Boolean(BOSSES[c.id]), wet: 0, burn: 0, burnBy: null, fire: 1, slowT: 0, slowK: 0, root: 0, dizzy: 0, held: null, wait: 0.6, skill: 3 };
-    f.foes.push(o);
-    say(f, { t: 'spawn', uid: o.uid, boss: o.boss });
-    if (f.perks.bythos.n) wet(f, o, f.perks.bythos.n, null);
+    const fly = FOES[c.id]?.kind === 'fly';
+    enter(f, c.id, f.broken && !fly && c.route === f.cut.route ? 1 - c.route : c.route, { elite: c.elite });
   }
   if (f.cut && !f.broken && f.t >= f.cut.at) {
     f.broken = true;
@@ -601,18 +729,25 @@ export function step(f) {
   }
   for (const u of [...f.friends]) {
     if (u.down) continue;
-    if (u.stun > 0) u.stun -= DT;
+    if (u.hide > 0) { // 蝸牛屋躲著：照樣擋路，慢慢補血
+      u.hide -= DT;
+      u.hp = Math.min(u.max, u.hp + (u.max * 0.4 * DT) / (2 + u.star));
+    } else if (u.stun > 0) u.stun -= DT;
     else act(f, u);
   }
+  buzz(f);
+  const heads = f.foes.filter(o => o.elite === 'lead' && !o.out);
   for (const o of f.foes) {
     if (o.out) continue;
     if (o.burn) burnTick(f, o);
     if (o.out) continue;
     if (o.dizzy > 0) { // 撞到路障：不走、不咬、不放招
       o.dizzy -= DT;
+      if (o.dizzy <= 0) o.nap = false;
       continue;
     }
     if (o.boss) bossAct(f, o);
+    if (o.elite) eliteAct(f, o);
     if (o.slowT > 0) o.slowT -= DT;
     if (o.root > 0) o.root -= DT;
     if (o.held) {
@@ -635,7 +770,8 @@ export function step(f) {
       continue;
     }
     o.sunk = !o.fly && lane.at[Math.round(o.pos)] === '~';
-    const next = o.pos + (o.speed * (o.slowT > 0 ? 1 - o.slowK : 1) * (o.sunk ? T.sand : 1) + (f.rush > 0 && !o.fly ? T.surge.speed : 0)) * DT;
+    o.led = heads.some(h => h !== o && near(h.x, h.y, o.x, o.y, T.elite.near));
+    const next = o.pos + (o.speed * (o.led ? 1 + ELITES.lead.n : 1) * (o.slowT > 0 ? 1 - o.slowK : 1) * (o.sunk ? T.sand : 1) + (f.rush > 0 && !o.fly ? T.surge.speed : 0)) * DT;
     if (!o.fly) {
       const wall = f.friends.find(u => !u.down && u.d.spot === 'road' && u.held < u.d.block && lane.step.has(u.cell) && (i => o.pos <= i - 0.4 + 1e-9 && next >= i - 0.4)(lane.step.get(u.cell)));
       if (wall) {
@@ -663,8 +799,9 @@ export function step(f) {
       o.leaked = true;
       f.left--;
       f.leaks++;
-      f.hearts += o.boss ? T.bossLeak : 1;
-      say(f, { t: 'leak', uid: o.uid, n: o.boss ? T.bossLeak : 1, route: o.route });
+      const n = o.boss ? T.bossLeak : o.elite ? T.elite.leak : 1;
+      f.hearts += n;
+      say(f, { t: 'leak', uid: o.uid, n, route: o.route });
     }
   }
   if (f.left <= 0) {
@@ -683,7 +820,7 @@ export function resolve(units, wave, no, opt) {
 
 export const fieldMax = no => T.field[Math.min(no, T.field.length) - 1];
 export const priceOf = o => (o.free ? 0 : T.price);
-export const sellPrice = u => [1, 4, 10][u.star - 1];
+export const sellPrice = () => 1; // 幾顆星都一樣
 export const onField = run => run.units.filter(u => u.cell != null);
 export const onBench = run => run.units.filter(u => u.cell == null);
 const freeSeat = run => {
@@ -692,13 +829,14 @@ const freeSeat = run => {
   return -1;
 };
 
-// talents、goods：從營地帶進來的天賦和買過的寶物（camp.js）
-export function createRun(rng = Math.random, { talents = [], goods = [] } = {}) {
-  const run = { rng, talents, goods, level: 1, upAt: -9, cores: 0, free: false, no: 0, hearts: T.hearts, gold: 0, units: [], offers: [], gifts: [], waves: makeWaves(rng), phase: 'shop', foxed: 0, uid: 1, relics: [], treasure: null, stats: { stars: 0, rolls: 0, bought: 0, perfect: 0, leaks: 0 } };
+// talents、goods、pool：從營地帶進來的天賦、買過的寶物、這一輪會遇到的夥伴（camp.js）
+export function createRun(rng = Math.random, { talents = [], goods = [], pool = BASE } = {}) {
+  const run = { rng, talents, goods, pool, level: 1, upAt: -9, cores: 0, free: false, no: 0, hearts: T.hearts, gold: 0, units: [], offers: [], gifts: [], waves: makeWaves(rng), phase: 'shop', foxed: 0, uid: 1, relics: [], treasure: null, stats: { stars: 0, rolls: 0, bought: 0, perfect: 0, leaks: 0, shines: 0, fused: 0, elites: 0, bosses: 0 } };
   nextWave(run);
-  if (knows(run, 'friend')) run.gifts.push(mix(IDS.filter(id => UNITS[id].tier === 1), rng).slice(0, 3));
+  if (knows(run, 'friend')) run.gifts.push(mix(tierOf(run, 1), rng).slice(0, 3));
   return run;
 }
+export const tierOf = (run, n) => run.pool.filter(id => UNITS[id].tier === n);
 const knows = (run, id) => Boolean(run.talents?.includes(id));
 const more = run => { while (run.waves.length <= run.no) run.waves.push(moreWave(run.waves.length + 1, run.rng)); }; // 下一波永遠先看得到
 const chest = run => { const list = mix(Object.keys(RELICS).filter(id => !run.relics.includes(id) && (!RELICS[id].cost || run.goods.includes(id))), run.rng).slice(0, knows(run, 'pocket') ? 4 : 3); return list.length ? list : null; };
@@ -711,7 +849,7 @@ export function goOn(run) {
   return true;
 }
 function stock(run) {
-  const pool = IDS.filter(id => UNITS[id].tier <= run.level);
+  const pool = run.pool.filter(id => UNITS[id].tier <= run.level);
   run.offers = Array.from({ length: T.offers }, (_, i) => (run.offers[i]?.kept ? run.offers[i] : { id: pickOne(pool, run.rng), kept: false }));
 }
 // 營地升級：開放下一批夥伴。越早升越貴，等到 T.unlock 那一波就免費；不升也可以，夥伴種類少，比較好湊三個一樣的。
@@ -725,7 +863,7 @@ export function levelUp(run) {
   run.level++;
   run.upAt = Math.max(run.no, T.unlock[run.level - 1]);
   stock(run); // 馬上換一批，至少有一張新開放的
-  const fresh = IDS.filter(id => UNITS[id].tier === run.level);
+  const fresh = tierOf(run, run.level);
   const open = run.offers.filter(o => !o.kept);
   if (open.length && !open.some(o => fresh.includes(o.id))) open[0].id = pickOne(fresh, run.rng);
   return true;
@@ -738,9 +876,26 @@ export function shine(run, uid) {
   if (u.star < 3) return '三星的夥伴才能閃耀';
   if (!run.cores) return '還沒有星核：打贏 Boss 會掉';
   run.cores--;
+  run.stats.shines++;
   u.shine = true;
   return '';
 }
+// 另一條路：兩個一樣的三星合成一個閃耀的，不用星核。永久加成加在一起，再送一個夥伴
+export const twinOf = (run, u) => (u && u.star > 2 && !u.shine ? run.units.find(o => o !== u && o.id === u.id && o.star > 2 && !o.shine) : undefined);
+export function fuse(run, uid) {
+  const u = run.units.find(o => o.uid === uid);
+  const twin = twinOf(run, u);
+  if (!twin) return '要兩個一樣的三星才能合成';
+  const [main, gone] = u.cell == null && twin.cell != null ? [twin, u] : [u, twin]; // 站在場上的那個留在原地
+  for (const k of ['dAtk', 'dHp', 'dig']) main[k] = (main[k] ?? 0) + (gone[k] ?? 0);
+  main.shine = true;
+  run.units = run.units.filter(o => o !== gone);
+  run.stats.shines++;
+  run.stats.fused++;
+  run.gifts.push(present(run));
+  return '';
+}
+const present = run => mix(tierOf(run, Math.min(4, run.level + 1)), run.rng).slice(0, 3); // 升星送的三選一：高一階的夥伴
 export const optOf = run => ({ gold: run.gold, relics: run.relics });
 export function nextWave(run) {
   if (run.no && mapAt(run.no) !== mapAt(run.no + 1)) resettle(run, run.no + 1);
@@ -801,8 +956,7 @@ function merge(run) {
       run.units = run.units.filter(o => o === main || !three.includes(o));
       run.stats.stars++;
       made.push(main);
-      const tier = Math.min(4, run.level + 1);
-      run.gifts.push(mix(IDS.filter(id => UNITS[id].tier === tier), run.rng).slice(0, 3));
+      run.gifts.push(present(run));
       again = true;
       break;
     }
@@ -896,7 +1050,8 @@ export function prepare(run) {
 }
 export function finish(run, f) {
   const saved = run.relics.includes('piggy') ? 2 + Math.min(3, Math.floor(run.gold / RELICS.piggy.n)) : 0;
-  const earn = onField(run).filter(u => u.id === 'dunelizard').reduce((n, u) => n + u.star, 0) + saved;
+  const elites = (f.foes ?? []).filter(o => o.elite && o.out && !o.leaked).length;
+  const earn = onField(run).filter(u => u.id === 'dunelizard').reduce((n, u) => n + u.star, 0) + saved + elites * T.elite.gold;
   if (saved) f.relics.piggy = saved;
   run.gold += earn;
   run.hearts = Math.max(0, run.hearts - f.hearts);
@@ -908,8 +1063,10 @@ export function finish(run, f) {
   if (run.phase === 'result' && boss) run.treasure = chest(run);
   const core = boss && run.no >= (knows(run, 'early') ? T.bossAt[0] : T.coreFrom);
   if (core) run.cores++;
+  run.stats.elites += elites;
+  if (boss) run.stats.bosses++;
   if (boss && knows(run, 'spare')) run.hearts = Math.min(T.hearts, run.hearts + 1);
-  return { earn, core, dust: alive ? (boss ? 3 : 1) : 0 }; // dust：帶回營地的霧晶
+  return { earn, core, elites, dust: alive ? (boss ? 3 : 1) + elites : 0 }; // dust：帶回營地的霧晶
 }
 
 // 同樣的人換個位置會不會更好？一次搬一個人（或兩個人交換），有進步就留下
@@ -954,6 +1111,8 @@ export function shopTurn(run, { focus, wild = 0, rng = run.rng, roads = 0.5, pac
     if (up !== null && run.level < (pace === 'late' ? (run.no < 6 ? 1 : 9) : Number(pace) || 9) && (up === 0 || (pace === 'rush' && up <= T.rush && run.gold >= up + T.price * 2 && run.no > 1))) levelUp(run);
     const star = run.cores ? run.units.filter(u => u.star === 3 && !u.shine).sort((a, b) => worth(b) - worth(a))[0] : null;
     if (star) shine(run, star.uid);
+    const twin = run.units.find(u => twinOf(run, u));
+    if (twin) fuse(run, twin.uid);
     while (run.gifts.length) {
       const g = run.gifts[0];
       const id = g.find(x => UNITS[x].region === focus) ?? g[0];

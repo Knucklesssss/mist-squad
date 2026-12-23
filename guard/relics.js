@@ -22,6 +22,13 @@ export const ART = {
   // 不是寶物：星核、霧晶、天賦
   core: '......pp......|......pp......|.....pwwp.....|.....pwwp.....|pppppwwwwppppp|.pwwwwwwwwwvp.|..pwwwwwwwvp..|...pwwwwwvp...|...pwwwwwvp...|..pwwwppwwvp..|..pwwp..pwvp..|.pwpp....ppvp.|.pp........pp.|..............',
   dust: '......c.......|.....cwc......|.....cwcb.....|..c..cwcb.....|.cwc.cwcb..c..|.cwb.cwcb.cwc.|.cwb.cwcb.cwb.|.cwb.cwcb.cwb.|.cwbccwcbbcwb.|.ccbccccbbccb.|..vvvvvvvvvv..|...vvvvvvvv...|..............|..............',
+  // 不是寶物：主頁的按鈕
+  ticket: '..............|.........yy...|........yyyy..|.......yyyyyy.|......yywyyyyy|.....yywwwyyy.|....yyyywyyy..|...yyyyyyyy...|..yyryyyyy....|.yyrrryyy.....|yyyyryyy......|.yyyyyy.......|..yyyy........|...yy.........',
+  book: '..............|.vvvvv..vvvvv.|vwwwwwvvwwwwwv|vwllwwvvwwllwv|vwwwwwvvwwwwwv|vwlllwvvwlllwv|vwwwwwvvwwwwwv|vwllwwvvwwllwv|vwwwwwvvwwwwwv|vwlllwvvwlllwv|vwwwwwvvwwwwwv|vvvvvwvvwvvvvv|.....vvvv.....|..............',
+  medal: '.rr........rr.|.rrr......rrr.|..rrr....rrr..|...rrr..rrr...|....rrrrrr....|.....yyyy.....|...yyyyyyyy...|..yyywwyyyyy..|..yywyyyyyyo..|..yyyyyyyyyo..|..yyyyyyyyoo..|...yyyyyyoo...|.....oooo.....|..............',
+  gear: '.....ssss.....|.....ssss.....|..ss.ssss.ss..|..ssssssssss..|...sslllsss...|ssssl...ssssss|sssl.....sssss|sssl.....sssss|ssssl...ssssss|...ssssssss...|..ssssssssss..|..ss.ssss.ss..|.....ssss.....|.....ssss.....',
+  sign: '..............|.nnnnnnnnnnnn.|.nttttttttttn.|.nttwwwwttttn.|.ntwwttwwtttn.|.ntttttwwtttn.|.nttttwwttttn.|.nttttwwttttn.|.nttttttttttn.|.nttttwwttttn.|.nnnnnnnnnnnn.|......nn......|......nn......|....gggggg....',
+  shard: '......cc......|.....cwwb.....|.....cwwb.....|....cwwcbb....|....cwwcbb....|...cwwccbbb...|...cwcccbbb...|...cwcccbbb...|....cccbbb....|....cccbbb....|.....ccbb.....|.....ccbb.....|......cb......|..............',
   market: '......yy......|..y..yyyy..y..|....yyyyyy....|...yyyyyyyy...|rrwwrrwwrrwwrr|rrwwrrwwrrwwrr|rrwwrrwwrrwwrr|.n..........n.|.n.gg.oo.rr.n.|.n.gg.oo.rr.n.|.nnnnnnnnnnnn.|.nttttttttttn.|.nttttttttttn.|.nnnnnnnnnnnn.',
   friend: '..............|..rrr....rrr..|.rpprr..rrrrr.|.rpprrrrrrrrr.|.rprrrrrrrrrr.|.rrrrrrrrrrrr.|..rrrrrrrrrr..|..rrrrrrrrrr..|...rrrrrrrr...|....rrrrrr....|.....rrrr.....|......rr......|..............|..............',
   hike: '......gg......|.....gggg.....|....gggggg....|...gggggggg...|..gggggggggg..|.....gggg.....|.....gggg.....|.....gggg.....|.nnnnnnnnnnnn.|.nttttttttttn.|.nnnnnnnnnnnn.|..kk......kk..|.kllk....kllk.|..kk......kk..',

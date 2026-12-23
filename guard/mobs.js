@@ -50,7 +50,7 @@ const fur = (cx, cy, rx, ry, n, amp) => Object.assign((x, y) => { const a = Math
 // 麻糬身體：右下暗、左上一塊亮光
 const mochi = (g, f, c, gx, gy, more = []) => stamp(g, f, c.f, c.line, [[(x, y) => !f(x + 3, y + 2.5), c.d], [oval(gx, gy, 5.5, 2.3), c.l], ...more]);
 
-const FOES = {
+export const FOES = {
   mossball(g, s, { foot, lag }) { // 苔球菇：毛茸茸的苔蘚球，臉從毛裡露出來，頭上長了三朵小菇
     feet(g, foot, 7, { ...CREAM, f: '#f0d2a4', d: '#c99f78' });
     const cap = (x, y, r, c) => { // 小菇：傘蓋和短短的柄
@@ -213,9 +213,128 @@ const FOES = {
     face(g, 2.5, -16, 7.2, s, { mouth: 6 });
     for (const [x, y, r] of [[-26, -32 + lag, 0], [23, -37 - lag, 1]]) dots(g, Math.round(x * g.kx) - 2, Math.round(y * g.ky) - 3, r ? ['..yy', '.yy.', 'yyyy', '.yy.', 'yy..'] : ['yy..', '.yy.', 'yyyy', '.yy.', '..yy'], { y: '#fff27a' });
   },
+  // 以下是要招募才會來的夥伴，不會當怪物出現
+  malletbird(g, s, { foot, lag }) { // 木槌鳥：嘴巴就是一把木槌，頭上一撮紅毛
+    const R = { f: '#7fb2e8', d: '#5686c6', l: '#c4e2ff', line: '#25406f' }, K = { f: '#ff7a6b', d: '#d94c56', l: '#ffc0a8', line: '#7a2236' }, N = { f: '#d9a066', d: '#ad7040', l: '#f6d29a', line: '#5a3322' }, w = lag * 0.7;
+    stamp(g, ...lit(poly([-12, -15], [-26, -20 + w], [-24.5, -15 + w], [-27, -11 + w], [-12, -7]), { ...R, f: R.d, d: '#3f69a6' }));
+    for (const [x, dx, dy] of [[-5, -8, -9], [0, -4, -14], [5, 2, -11]]) stamp(g, ...lit(leaf(x, -28, dx - lag, dy + Math.abs(lag) * 0.5, 0.42), K));
+    feet(g, foot, 6.5, GOLD);
+    mochi(g, any(oval(0, -17, 17, 14.5), oval(0, -11, 17.5, 10.5)), R, -7, -27);
+    stamp(g, fur(2, -9, 13, 7.6, 5, 0.07), CREAM.f, null, [[(x, y) => ((x + 0.5) / 13) ** 2 + ((y + 11) / 7.6) ** 2 > 0.85, CREAM.d]]);
+    stamp(g, ...lit(oval(-14.5 - Math.abs(w) * 0.6, -13 + w * 0.5, 4.2, 6.8), R));
+    face(g, 1, -18.5, 6.6, s, { mouth: 99 });
+    stamp(g, ...lit(limb(1.5, -13.5, 15, -11, 2.3, 2), N, 1)); // 槌柄從嘴巴伸出來
+    const head = any(oval(18.5, -19, 5.4, 2.6), box(13.1, -19, 23.9, -4), oval(18.5, -4, 5.4, 2.4));
+    stamp(g, head, N.f, N.line, [[x => x > 20.5, N.d], [x => x < 15, N.l], [(x, y) => Math.abs(y + 15) < 0.8 || Math.abs(y + 6.5) < 0.8, '#8a5030'], [oval(18.5, -19.2, 3.8, 1.5), '#fbe3b4'], [oval(18.5, -19.2, 1.7, 0.7), N.d]]);
+  },
+  bottlecrab(g, s, { foot, lag }) { // 瓶子蟹：背著一個漂流瓶當家，瓶子裡的水晃來晃去
+    const C = { f: '#ff8a72', d: '#d95a5c', l: '#ffc6a6', line: '#7a2640' }, G = { f: '#c8f1f4', d: '#8fcfe0', l: '#ffffff', line: '#3c7f96' }, w = lag * 0.6;
+    const jar = any(oval(-3, -25, 16.5, 14), oval(-3, -20, 16, 11)), neck = poly([-1, -34], [8, -37], [13, -47 + w * 0.3], [3.5, -48.5 + w * 0.3]);
+    stamp(g, neck, G.f, G.line, [[x => x > 7.5, G.d]]);
+    stamp(g, poly([4.5, -48 + w * 0.3], [12.5, -46 + w * 0.3], [13.5, -52 + w * 0.3], [6, -54 + w * 0.3]), '#d9a066', '#5a3322', [[(x, y) => x > 10, '#ad7040']]);
+    stamp(g, any(jar, both(neck, (x, y) => y > -38)), G.f, G.line, [[(x, y) => jar(x, y) && y > -26 + Math.sin(x * 0.35 + lag) * 1.4 + w * x * 0.12, '#5fb4e6'], [(x, y) => jar(x, y) && Math.abs(y + 25.4 - Math.sin(x * 0.35 + lag) * 1.4 - w * x * 0.12) < 0.8, '#e6fbff'], [(x, y) => jar(x, y) && y > -26 && !jar(x + 3, y + 2), '#3f8ccc'], [oval(-11, -31.5, 2.2, 4.2), '#ffffff']]);
+    for (const [x, d] of [[-13, -1], [-8, -1], [9, 1], [14, 1]]) stamp(g, chain([[x * 0.7, -7, 2], [x + d * 5, -6 - (foot === d ? 2 : 0), 1.8], [x + d * 7, -0.8 - (foot === d ? 2.5 : 0), 1.3]]), C.d, C.line);
+    mochi(g, oval(0, -11.5, 17, 10.5), C, -8, -18.5);
+    for (const d of [-1, 1]) { // 兩隻大螯，一開一合
+      const [X, Y] = [d * 21, -17 - (d > 0 ? lag : -lag) * 0.5];
+      stamp(g, limb(d * 14, -10, X, Y + 3, 2.4), C.d, C.line);
+      stamp(g, ...lit(both(oval(X, Y, 6.6, 7), not(poly([X - 1.8 - (s === 'dark' ? 0 : 1), Y - 9], [X + 1.8 + (s === 'dark' ? 0 : 1), Y - 9], [X, Y - 0.5]))), C));
+    }
+    face(g, 2, -12.5, 6.8, s, { mouth: 5.6, cheek: '#ffd0b0' });
+  },
+  snailhouse(g, s, { foot, lag }) { // 蝸牛屋：殼是一間小房子，窗戶亮著燈
+    const B = { f: '#d6e88e', d: '#a4bf62', l: '#f5ffc6', line: '#4c5e2c' }, R = { f: '#f0776c', d: '#c44a58', l: '#ffb49c', line: '#6e2338' }, W = { f: '#fff0d2', d: '#e3bf92', l: '#ffffff', line: '#7d5a44' }, w = lag * 0.6;
+    stamp(g, ...lit(chain([[-6, -5, 5], [-18, -3.6, 3.6], [-27 - w, -2, 1.6]]), B));
+    stamp(g, box(-15, -48, -9.5, -35), '#c98a68', '#5e3429', [[x => x > -12, '#a0634c'], [(x, y) => y < -45.5, '#f2c8a0']]); // 煙囪
+    const wall = any(oval(-2, -19, 17.5, 12), box(-18.5, -28, 14.5, -16));
+    stamp(g, wall, W.f, W.line, [[(x, y) => x > 9 || !wall(x + 2, y), W.d], [(x, y) => every(6)(x + 2) && y < -22 && y > -28, W.d]]);
+    const roof = poly([-24, -26], [-13, -38], [-2, -47], [9, -38], [20, -26], [14, -23.5], [-2, -26], [-18, -23.5]);
+    stamp(g, roof, R.f, R.line, [[(x, y) => !roof(x + 3, y + 1.5), R.d], [(x, y) => !roof(x - 1.5, y - 1.5), R.l], [(x, y) => every(4)(y) && every(6, every(8)(y) ? 0 : 3)(x), R.d]]);
+    stamp(g, oval(-2, -34, 4.2, 4.2), GOLD.f, W.line, [[(x, y) => Math.abs(x + 2) < 0.6 || Math.abs(y + 34) < 0.6, W.line], [oval(-3.6, -35.6, 1, 1), '#ffffff']]);
+    for (const d of [-1, 1]) { stamp(g, limb(3 + d * 7, -13, 3 + d * 12 - w, -23, 1.5, 1.2), B.f, B.line); stamp(g, ...ball(3 + d * 12.4 - w, -24.5, 2.8, 2.8, { ...B, f: '#f0f8b8' })); }
+    mochi(g, any(oval(3, -10, 15.5, 9.6), oval(2, -5, 17, 5 + (foot ? 0.4 : 0))), B, -4, -16);
+    face(g, 5, -10.5, 6.6, s, { mouth: 5.4 });
+  },
+  potsnake(g, s, { foot, lag }) { // 陶罐蛇：住在罐子裡，探出頭來吐火
+    const P = { f: '#d97b50', d: '#a8523e', l: '#f7b487', line: '#5c2723' }, V = { f: '#b98be6', d: '#8a5fc4', l: '#e6ccff', line: '#43286c' }, w = lag * 0.7, h = foot ? -1 : 0;
+    stamp(g, ...lit(chain([[-9, -14, 2.8], [-18, -20, 2.6], [-22 - w, -28, 2.2], [-17 - w, -32, 1.4]]), V)); // 尾巴尖從罐口伸出來
+    const neck = chain([[0, -10, 7.5], [-1.5 + w * 0.4, -20, 7.5], [2 + w * 0.7, -27, 8]]);
+    stamp(g, neck, V.f, V.line, [[(x, y) => !neck(x + 3, y), V.d], [(x, y) => x > -2 && x < 6 && every(3)(y), '#ffe6a4']]);
+    const pot = any(both(oval(0, -8, 17.5, 11.5), (x, y) => y > -17 && y < -0.6), poly([-10, -18], [10, -18], [13, -14], [-13, -14]));
+    stamp(g, pot, P.f, P.line, [[(x, y) => !pot(x + 4, y + 1), P.d], [(x, y) => Math.abs(y + 8 - Math.abs(((x + 60) % 6) - 3) * 1.1) < 0.9, '#ffe6c0'], [(x, y) => Math.abs(y + 3) < 0.6, '#8a3c34'], [oval(-10.5, -11.5, 2, 2.6), P.l]]);
+    const rim = both(oval(0, -17.5, 13.5, 3.4), (x, y) => y > -18.5);
+    stamp(g, rim, P.f, P.line, [[(x, y) => y > -16, P.d], [(x, y) => x < -4 && y < -16, P.l]]);
+    const X = w * 0.8, Y = h; // 頭
+    mochi(g, any(oval(2 + X, -33 + Y, 16, 11.5), oval(3 + X, -29 + Y, 15, 8)), V, -6 + X, -40 + Y, [[any(oval(-3 + X, -42 + Y, 2.6, 1.6), oval(6 + X, -43 + Y, 2.8, 1.4)), '#ffe08a']]);
+    if (s !== 'hurt') { const t = lag > 0 ? 1 : 0; dots(g, Math.round((4 + X) * g.kx) - 1, Math.round((-25.5 + Y) * g.ky), ['.r.', '.r.', '.r.', 'r.r'].slice(t), { r: '#ff4f70' }); }
+    face(g, 4 + X, -33 + Y, 6.8, s, { mouth: 5.6 });
+  },
+  papercrane(g, s, { lag, flap }) { // 紙鶴：摺紙的稜角和摺痕，一身碎花紙
+    const W = { f: '#f8f7ff', d: '#c9cff2', l: '#ffffff', line: '#5f69ac' }, R = { f: '#ff9cae', d: '#e06a8c', l: '#ffd6da', line: '#8c2f58' }, w = lag * 0.6;
+    for (const d of [-1, 1]) { // 翅膀：一大一小兩個三角形
+      const tip = [d * 32, -41 - flap * 9], f = poly([d * 5, -27], tip, [d * 27, -17 - flap * 4], [d * 10, -9]), fold = poly([d * 5, -27], tip, [d * 15, -17]);
+      stamp(g, f, W.f, W.line, [[(x, y) => (d > 0) !== fold(x, y), W.d], [(x, y) => { const [a, b] = [Math.round(x), Math.round(y)]; return (a * 2 + b * 5) % 11 === 0; }, R.f]]);
+    }
+    stamp(g, poly([-9, -14], [-20 - w, -33 + lag], [-3, -22]), R.f, R.line, [[(x, y) => y > -20 + x * 0.3, R.d]]); // 尾巴
+    const neck = poly([6, -26], [12 - w, -46 + Math.abs(lag) * 0.4], [16 - w, -45 + Math.abs(lag) * 0.4], [15, -20]);
+    stamp(g, neck, W.f, W.line, [[(x, y) => x > 11.8 - w * 0.3, W.d]]);
+    stamp(g, poly([10.5 - w, -46 + Math.abs(lag) * 0.4], [15 - w, -47 + Math.abs(lag) * 0.4], [25 - w, -41 + Math.abs(lag) * 0.4], [14.5 - w, -41.5 + Math.abs(lag) * 0.4]), R.f, R.line, [[(x, y) => y > -43, R.d]]); // 頭和嘴
+    const body = poly([-16, -17], [-11.5, -28], [0, -31], [12.5, -28], [17.5, -17], [12, -7], [1, -1.5], [-10.5, -7]);
+    stamp(g, body, W.f, W.line, [[(x, y) => y > -5.5 - Math.abs(x) * 0.62 + 2.5 && y > -17, W.d], [(x, y) => Math.abs(y + 28.5 - Math.abs(x) * 0.5) < 0.6 && y < -21, W.d], [(x, y) => { const [a, b] = [Math.round(x), Math.round(y)]; return y > -9 && (a * 3 + b * 5) % 13 === 0; }, R.f], [poly([-13, -27], [-4, -30], [-9, -24]), R.l]]);
+    face(g, 2, -18.5, 6.8, s, { mouth: 5.8 });
+  },
+  beehive(g, s, { foot, lag }) { // 蜂巢球：一圈一圈的蜂窩，蜂蜜從頭上流下來，兩隻蜜蜂繞著飛
+    const H = { f: '#f7bf4f', d: '#d18a34', l: '#ffe79a', line: '#6e3c1c' }, M = { f: '#ffb02e', d: '#e07c1c', l: '#fff0a0', line: '#8a4312' }, w = lag * 0.6;
+    feet(g, foot, 7, { ...H, f: '#b97a3a', d: '#8f5728' });
+    const rows = [oval(0, -6.5, 15, 5.6), oval(0, -13.5, 18.5, 6.4), oval(0, -21.5, 17.5, 6.6), oval(0, -29, 13, 5.6), oval(0, -35, 7.5, 4)], hive = any(...rows);
+    stamp(g, hive, H.f, H.line, [[(x, y) => !hive(x + 3.5, y + 1), H.d], [(x, y) => [-10, -17.5, -25.5, -32.3].some(k => Math.abs(y - k + (x / 18) ** 2 * 1.2) < 0.7), H.d], [(x, y) => rows.some((f, i) => f(x, y) && !f(x - 1, y - 2) && x < -4 && i > 0), H.l]]);
+    stamp(g, oval(2.5, -15, 13.5, 8.6), CREAM.f, H.line, [[(x, y) => ((x - 0.5) / 13.5) ** 2 + ((y + 17) / 8.6) ** 2 > 0.8, CREAM.d]]);
+    const honey = any(oval(0, -36.5, 9, 4.6), limb(-7, -36, -8.5, -27 + w, 3, 2.3), limb(0, -36, 1, -31, 3, 2.2), limb(7, -35, 9.5, -25.5 - w, 3, 2.4));
+    stamp(g, honey, M.f, M.line, [[(x, y) => !honey(x + 2, y + 1), M.d], [any(oval(-4, -38.5, 3, 1), oval(-9, -29 + w, 0.9, 1.8)), M.l]]);
+    stamp(g, ...lit(leaf(1, -40, 10 - lag, -6, 0.36), MOSS)); stamp(g, ...lit(leaf(0, -40, -8 - lag, -5, 0.36), MOSS));
+    face(g, 2.5, -15.5, 6.8, s, { mouth: 5.4 });
+    for (const [x, y, r] of [[-25, -31 + lag * 1.5, 1], [22, -39 - lag * 1.5, 0]]) dots(g, Math.round(x * g.kx) - 3, Math.round(y * g.ky) - 3, r ? BEE : flip(BEE), BEEKEY);
+  },
+  drumbear(g, s, { foot, lag }) { // 雷鼓熊：肚子就是一面鼓，背上一圈小雷鼓
+    const B = { f: '#8a9ce6', d: '#6273c4', l: '#c9d5ff', line: '#28316e' }, R = { f: '#f0606c', d: '#c03c58', l: '#ffaa9c', line: '#6a1c38' }, w = lag * 0.6;
+    const ring = both(oval(0, -26, 27, 23), both(not(oval(0, -26, 25, 21)), (x, y) => y < -20));
+    stamp(g, ring, GOLD.f, GOLD.line, [[(x) => x > 8, GOLD.d]]);
+    for (const [x, y] of [[-25, -27], [-14, -45], [14, -45], [25, -27]]) { stamp(g, oval(x - w * 0.6, y, 6.4, 6.4), R.f, R.line, [[(i, j) => i > x + 3 - w * 0.6 || j > y + 3.6, R.d]]); stamp(g, oval(x - w * 0.6, y, 4, 4), CREAM.f, null, [[(i, j) => Math.abs(i - x + w * 0.6 + (j - y) * 0.5) < 0.8, '#4f7ff0']]); }
+    feet(g, foot, 8, { ...B, f: B.d, d: '#4a58a4' });
+    for (const d of [-1, 1]) { stamp(g, ...ball(d * 12, -34 + Math.abs(w) * 0.5, 5.4, 5.2, B)); stamp(g, oval(d * 12, -33.4 + Math.abs(w) * 0.5, 2.8, 2.8), PINK.f, null); }
+    mochi(g, any(oval(0, -24, 16.5, 12), oval(0, -12, 18, 11.5)), B, -8, -31);
+    stamp(g, oval(1.5, -8.5, 13, 8), R.f, R.line, [[(x, y) => ((x + 1) / 13) ** 2 + ((y + 10.5) / 8) ** 2 > 0.95, R.d]]); // 鼓
+    stamp(g, oval(1.5, -9, 10.6, 6), CREAM.f, '#8a2c48', [[(x, y) => ((x + 0.5) / 10.6) ** 2 + ((y + 10.4) / 6) ** 2 > 0.85, CREAM.d], [any(poly([3.5, -14], [-1.5, -8.5], [1.5, -8.5]), poly([1, -9.5], [4.8, -9.5], [-0.6, -4])), '#4f7ff0']]);
+    stamp(g, oval(2.5, -20.2, 7.2, 4.4), CREAM.f, null, [[(x, y) => y > -17.6, CREAM.d]]);
+    face(g, 2.5, -24.5, 7, s, { mouth: 6.4 });
+    dots(g, Math.round(2.5 * g.kx) - 2, Math.round(-21.5 * g.ky), ['nnnn', '.nn.'], { n: B.line });
+    for (const d of [-1, 1]) { // 手拿鼓棒
+      const up = d * lag > 0 ? 5 : 0;
+      stamp(g, limb(d * 17, -13 - up, d * 26, -20 - up, 1.3), '#d9a066', '#5a3322'); stamp(g, ...ball(d * 27, -21 - up, 2.8, 2.8, CREAM)); stamp(g, ...ball(d * 16.5, -12 - up, 4.4, 4, B));
+    }
+  },
+  isleturtle(g, s, { foot, lag }) { // 島龜：背上是一座小島，有草地、沙灘和一棵椰子樹
+    const T = { f: '#7fd8bd', d: '#4aa89c', l: '#d2fbe2', line: '#1d5560' }, S = { f: '#ffe3a4', d: '#e0b36c', l: '#fff8d8', line: '#7a5230' }, E = { f: '#c98a5e', d: '#96603f', l: '#ecbc8c', line: '#4f2e28' }, w = lag * 0.6;
+    stamp(g, ...lit(leaf(-22, -8, -11, 3 + w, 0.4), T)); // 尾巴
+    for (const [x, d] of [[-17, -1], [17, 1]]) stamp(g, ...lit(chain([[x, -8, 5.4], [x + d * 6, -4 - (foot === d ? 2.5 : 0), 5], [x + d * 11, -2.6 - (foot === d ? 3 : 0), 2.8]]), T));
+    const trunk = chain([[-7, -34, 2.6], [-6, -42, 2.1], [-2 - w * 0.6, -50, 1.8]]); // 椰子樹
+    stamp(g, trunk, E.f, E.line, [[(x, y) => every(3)(y), E.d]]);
+    for (const [dx, dy] of [[-14, -1], [-10, -8], [2, -10], [12, -6], [13, 3], [-9, 6]]) stamp(g, ...lit(leaf(-2 - w * 0.6, -50, dx - lag * 0.8, dy + Math.abs(lag) * 0.5, 0.3), MOSS));
+    for (const [x, y] of [[-4, -48], [0.6, -47.4]]) stamp(g, oval(x - w * 0.6, y, 2.1, 2.1), E.d, E.line);
+    const isle = both(oval(0, -15, 25, 21.5), (x, y) => y < -7);
+    stamp(g, isle, E.f, E.line, [[(x, y) => !isle(x + 4, y + 1), E.d], [(x, y) => y > -20 && (Math.abs(((x + 60) % 12) - 6 - (y + 14) * 0.4) < 0.7), E.d], [(x, y) => y < -20 + Math.sin(x * 0.42) * 1.3, S.f], [(x, y) => y < -20 + Math.sin(x * 0.42) * 1.3 && x > 13, S.d],
+      [(x, y) => y < -25 + Math.sin(x * 0.55 + 1) * 1.6, MOSS.f], [(x, y) => y < -25 + Math.sin(x * 0.55 + 1) * 1.6 && x > 8, MOSS.d], [oval(-9, -32, 5, 1.8), MOSS.l], [(x, y) => Math.abs(y + 9) < 1.2, S.f]]);
+    dots(g, Math.round(9 * g.kx), Math.round(-33 * g.ky), ['.w.', 'wyw', '.w.'], { w: '#ffffff', y: '#ffd257' }); dots(g, Math.round(-17 * g.kx), Math.round(-27 * g.ky), ['.p.', 'pyp', '.p.'], { p: '#ff9db4', y: '#ffd257' });
+    mochi(g, any(oval(4, -13, 15.5, 11.5), oval(4, -8.5, 16, 8.2)), T, -4, -20.5);
+    stamp(g, oval(6, -4.6, 9, 3.2), CREAM.f, null);
+    face(g, 6, -13, 7, s, { mouth: 5.8 });
+  },
 };
-export const HOVER = { fogfly: 8, puffer: 6, jellylamp: 6, chimebird: 8 }; // 會飛的離地幾格
-const BROW = { mossball: -39, vinemouse: -29, fogfly: -36, cactball: -39, dunelizard: -32, bonefox: -35, puffer: -34, inkling: -38, jellylamp: -39, cloudsheep: -38, chimebird: -38, sparkball: -32 }; // 王冠底邊的高度
+// 蜜蜂：蜂巢球身上兩隻，打架時飛出去的也是這一張
+const BEE = ['.ww.ww.', '.wwwww.', '.LyLyL.', 'LyLyLyL', 'LyLyLwL', '.LyLyL.'], BEEKEY = { w: '#e4f4ff', L: '#4a2a1c', y: '#ffd257' };
+export const bee = () => keep('bee', () => { const g = grid(9, 8, 7, 4); dots(g, -3, -6, BEE, BEEKEY); return { img: toCanvas(g), foot: 7, mid: 4 }; });
+export const HOVER = { fogfly: 8, puffer: 6, jellylamp: 6, chimebird: 8, papercrane: 6 }; // 會飛的離地幾格
+const BROW = { mossball: -39, vinemouse: -29, fogfly: -36, cactball: -39, dunelizard: -32, bonefox: -35, puffer: -34, inkling: -38, jellylamp: -39, cloudsheep: -38, chimebird: -38, sparkball: -32, malletbird: -30, bottlecrab: -38, snailhouse: -44, potsnake: -43, papercrane: -29, beehive: -39, drumbear: -35, isleturtle: -35 }; // 王冠底邊的高度
 
 // 畫 --------------------------------------------------------------------
 
@@ -269,8 +388,10 @@ export function drawMob(ctx, { id, x, y, state = 'dark', walking = false, t = 0,
 }
 // 先把會用到的圖做好，打到一半才不會頓：每次 next() 做一張
 export function* warmMobs(looks) {
-  for (const id of [...Object.keys(FOES), ...Object.keys(BOSSES)]) {
+  const [all, dark] = [Object.keys(FOES), 12]; // 前 12 隻會當怪物出現，後面的只當夥伴
+  for (const id of [...all, ...Object.keys(BOSSES)]) {
     const boss = Boolean(BOSSES[id]);
-    for (const { size = 1, king = false } of boss ? [{}] : looks) for (const [state, move] of boss ? [['dark', 'stomp'], ['dark', 'rest'], ['hurt', 'flinch'], ['calm', 'rest']] : [...(king ? [] : [['dark', HOVER[id] ? 'fly' : 'walk'], ['dark', 'idle']]), ['hurt', 'hurt'], ['calm', HOVER[id] ? 'fly' : 'idle']]) for (const i of MOVES[move].frames.keys()) yield sprite(id, state, move, i, size, king);
+    const pal = !boss && all.indexOf(id) >= dark;
+    for (const { size = 1, king = false, elite } of boss ? [{}] : looks) for (const [state, move] of elite ? (pal ? [] : [['dark', HOVER[id] ? 'fly' : 'walk'], ['dark', 'idle'], ['hurt', 'hurt']]) : boss ? [['dark', 'stomp'], ['dark', 'rest'], ['hurt', 'flinch'], ['calm', 'rest']] : [...(king || pal ? [] : [['dark', HOVER[id] ? 'fly' : 'walk'], ['dark', 'idle']]), ['hurt', 'hurt'], ['calm', HOVER[id] ? 'fly' : 'idle']]) for (const i of MOVES[move].frames.keys()) yield sprite(id, state, move, i, size, king);
   }
 }
