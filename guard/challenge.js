@@ -1,21 +1,16 @@
-// 挑戰板的畫面：今天（委託＋每日挑戰）、約戰、試煉、契約、個人試煉、頭目練習。規則在 board.js，工具由 main.js 給
-import { BOSSES, IDS, RULES, T, UNITS } from './sim.js?v=ee528b9e';
-import * as home from './camp.js?v=ee528b9e';
-import { QUEST, TRIAL, TRIALS, dailyRules, decode, encode, pointsOf, questsOf, reach, rosterOf, seedOf, setup, today, versus } from './board.js?v=ee528b9e';
+// 挑戰板的畫面：今天（委託＋每日挑戰）、盟約試煉、約戰、營地試煉、個人試煉、頭目練習。規則在 board.js，工具由 main.js 給
+import { BOSSES, IDS, RULES, T, UNITS } from './sim.js?v=98eb7a96';
+import * as home from './camp.js?v=98eb7a96';
+import { QUEST, TRIAL, TRIALS, dailyRules, decode, encode, questsOf, reach, rosterOf, seedOf, setup, today, versus } from './board.js?v=98eb7a96';
 
 export function makeBoard(k) {
   const { el, button, face, relicIcon, play } = k;
   const day = () => (k.saved.day.d === today() ? k.saved.day : { d: today(), n: [0, 0, 0], best: 0 });
-  const brief = () => { const d = day(); return `今天的委託 ${questsOf(d.d).filter((q, i) => d.n[i] >= q.need).length}／3・每日挑戰、試煉、約戰`; };
+  const brief = () => { const d = day(); return `今天的委託 ${questsOf(d.d).filter((q, i) => d.n[i] >= q.need).length}／3・盟約試煉、每日挑戰、約戰`; };
   const own = () => home.loadout(k.saved);
   const ruleTags = rules => { const d = el('div', 'rules'); d.append(...rules.map(id => el('span', 'fact', `${RULES[id].name}：${RULES[id].text}`))); return d; };
 
-  // 開始之前，打到一半的那一輪會清掉：先問一次
-  function go(how) {
-    const old = k.kept();
-    if (!old) return k.start(how);
-    k.sure('要開始挑戰嗎？', [`打到第 ${old.run.no} 波的那一場會清掉，不能再接著玩。`], '清掉，開始挑戰', () => k.start(how));
-  }
+  const { go } = k; // 打到一半的那一場會清掉：開始之前先問一次
   // 同樣的條件再來一次：從這一輪自己記的東西組回來
   const again = run => setup(run.mode.kind, { id: run.mode.id, seed: run.mode.seed, rules: run.rules, rival: run.mode.rival, d: Number(run.mode.id) }, own());
 
@@ -51,13 +46,13 @@ export function makeBoard(k) {
     });
     const row = el('div', 'coderow');
     row.append(field, copy);
-    box.append(el('small', '', '把代碼傳給朋友：他會遇到同樣的怪、同樣的夥伴名單，打完就能比'), row);
+    box.append(el('small', '', '把代碼傳給朋友：他會遇到同樣的怪、同樣的招募池，打完就能比'), row);
     return box;
   }
 
   function show(tab = 'today') {
     let rules = [], pal = Object.keys(k.saved.pals).find(id => !k.saved.pals[id][3]) ?? 'felis', typed = '', said = '';
-    const TABS = { today: ['今天', now], duel: ['約戰', duel], trial: ['試煉', trials], deal: ['契約', deal], pal: ['個人試煉', pals], boss: ['頭目練習', bosses] };
+    const TABS = { today: ['今天', now], pact: ['盟約試煉', pact], duel: ['約戰', duel], trial: ['營地試煉', trials], pal: ['個人試煉', pals], boss: ['頭目練習', bosses] };
     const card = (icon, name, nodes, foot, done) => {
       const d = el('div', `task${done ? ' done' : ''}`);
       const words = el('div');
@@ -81,7 +76,7 @@ export function makeBoard(k) {
       const seed = seedOf(d.d);
       const faces = el('div', 'faces');
       faces.append(...rosterOf(seed).map(id => { const f = face(id); f.title = UNITS[id].name; return f; }));
-      right.append(el('h2', '', '每日挑戰'), el('p', '', '今天每個人遇到的怪和名單都一樣，不帶天賦和自己的寶物。打完會給一組代碼，貼給朋友比誰守得久'), ruleTags(dailyRules(d.d)), el('small', '', '今天的名單'), faces, el('p', 'state', d.best ? `今天最遠：第 ${d.best} 波` : '今天還沒玩'), button('go', '開始每日挑戰', () => go(setup('daily', { d: d.d }))));
+      right.append(el('h2', '', '每日挑戰'), el('p', '', '今天每個人遇到的怪和招募池都一樣，不帶天賦和自己的寶物。打完會給一組代碼，貼給朋友比誰守得久'), ruleTags(dailyRules(d.d)), el('small', '', '今天的招募池'), faces, el('p', 'state', d.best ? `今天最遠：第 ${d.best} 波` : '今天還沒玩'), button('go', '開始每日挑戰', () => go(setup('daily', { d: d.d }))));
       return [left, right];
     }
     function duel() {
@@ -93,7 +88,7 @@ export function makeBoard(k) {
       const read = decode(typed);
       const info = el('div');
       if (read) info.append(line('對方', read.rival, 'you'), ruleTags(read.rules), button('go', '接受約戰', () => go(setup('duel', read))));
-      left.append(el('h2', '', '接受約戰'), el('p', '', '不用帳號、不用同時在線：你們打的是同一組怪、同一份名單'), field, button('price', '看看這組代碼', () => {
+      left.append(el('h2', '', '接受約戰'), el('p', '', '不用帳號、不用同時在線：你們打的是同一組怪、同一個招募池'), field, button('price', '看看這組代碼', () => {
         said = decode(typed) ? '' : '這組代碼看不懂，請整串複製再貼一次';
         play(said ? 'no' : 'click');
         draw();
@@ -121,15 +116,14 @@ export function makeBoard(k) {
         const done = k.saved.trials.includes(id);
         return card(done ? 'medal' : 'board', t.name, [t.text, ruleTags(t.rules), el('small', 'got-it', done ? `拿到了：${t.gift}` : `第一次通過：${TRIAL.first} 霧晶和${t.gift}`)], play1(done ? '再挑戰一次' : '挑戰', setup('trial', { id }, own())), done);
       }));
-      box.append(el('h2', '', '營地試煉'), el('small', '', `用自己的名單和天賦，守住 ${T.waves} 波就算通過。之後每次再通過 ${TRIAL.again} 霧晶`), grid);
+      box.append(el('h2', '', '營地試煉'), el('small', '', `用自己的招募池和天賦，守住 ${T.waves} 波就算通過。之後每次再通過 ${TRIAL.again} 霧晶`), grid);
       return [box];
     }
-    function deal() {
-      const box = el('section', 'dark wide');
-      const n = pointsOf(rules);
-      const b = button('go', n ? `簽約，開始（${n} 點）` : '先選條件', () => go(setup('deal', { rules }, own())));
-      b.disabled = !n;
-      box.append(el('h2', '', '契約'), el('small', '', `自己加難度。守住 ${T.waves} 波，每一點給 ${TRIAL.deal} 霧晶。最高紀錄 ${k.saved.total.deal} 點；${home.LOOKS.title.items.deal.deal} 點以上送稱號「${home.LOOKS.title.items.deal.name}」`), picker(), el('p', 'state', n ? `現在 ${n} 點，通過可以拿 ${n * TRIAL.deal} 霧晶` : ''), b);
+    function pact() { // 高難度：敵人有新的打法，條件自己挑。真正的選單在出擊準備
+      const box = el('section', 'dark wide'), best = k.saved.total.deal, looks = el('div', 'rules');
+      looks.append(...Object.entries(home.LOOKS).flatMap(([, l]) => Object.values(l.items)).filter(x => x.deal).sort((a, b) => a.deal - b.deal).map(x => el('span', `fact${best >= x.deal ? ' has' : ''}`, `${x.deal} 點：${x.name}${best >= x.deal ? ' ✓' : ''}`)));
+      box.append(el('h2', '', '盟約試煉'), el('small', '', `敵人會有新的打法，條件自己挑。守住 ${T.waves} 波就通關，選得越多，霧晶越多；沒通關也照守住幾波給一點`), k.prep.tiers(tier => k.prep.show(tier)),
+        el('p', 'state', best ? `通關過最難的一次：${best} 點` : '還沒通關過'), el('small', '', '一次通關幾點以上，另外送外觀和稱號：'), looks);
       return [box];
     }
     function pals() {
@@ -144,7 +138,7 @@ export function makeBoard(k) {
       left.append(el('h2', '', '個人試煉'), el('small', '', '選一個夥伴當主角：一開始就送你，要一直在場上，守住 6 波就過關'), list);
       const right = el('section', 'dark info');
       const done = k.saved.pals[pal]?.[3];
-      right.append(k.drawFriend(pal), el('h2', '', UNITS[pal].name), el('p', '', `「${UNITS[pal].shout}」${UNITS[pal].text(1)}`), el('p', 'state', done ? `他在營地會說：「${k.tales[pal].line}」` : `第一次過關：${TRIAL.pal} 霧晶，他會在主頁的營地跟你說話`), button('go', done ? '再試一次' : '開始', () => go(setup('pal', { id: pal }, own()))));
+      right.append(k.drawFriend(pal), el('h2', '', UNITS[pal].name), el('p', '', `「${UNITS[pal].shout}」${UNITS[pal].text(1)}`), el('p', 'state', done ? `他在營地會說：「${k.tales?.[pal].line ?? '……'}」` : `第一次過關：${TRIAL.pal} 霧晶，他會在主頁的營地跟你說話`), button('go', done ? '再試一次' : '開始', () => go(setup('pal', { id: pal }, own()))));
       return [left, right];
     }
     function bosses() {
@@ -160,6 +154,7 @@ export function makeBoard(k) {
       return [box];
     }
     function draw() {
+      if (tab === 'pal' && !k.tales) k.needTales().then(() => k.tales && tab === 'pal' && draw());
       const key = document.activeElement?.dataset?.key;
       const tabs = el('div', 'tabs');
       tabs.append(...Object.entries(TABS).map(([id, [name]]) => {

@@ -1,23 +1,24 @@
 // 守路試玩版的畫面、操作和聲音。規則在 sim.js，主頁的其他頁面在 pages.js，停靠站在 stops.js。圖和共用程式借用 ../squad/js/，刪掉 squad 之前要先搬過來。存檔有三份：營地（camp.js）、打到一半的一輪（save.js）、設定；不碰正式版的存檔。
-import { AIMS, BOSSES, COLS, DT, actAs, foresee, guest, pactsOf, roams, ELITES, FIVE, FOES, KINDS, LASTING, MAPS, MISTS, ITEMS, NEW, PACTS, REGIONS, RELICS, ROWS, RULES, SOAKS, STOPS, T, TIMED, UNITS, WHEN, betterPlan, blockOf, bonuses, buy, canFight, canRoll, canTake, cellAt, createFight, createRun, cutOf, fieldMax, finish, foeName, foeNow, fuse, goOn, isPath, isTwin, keep, levelCost, levelDue, levelUp, lvOf, mapAt, move, needOf, nextWave, onBench, onField, optOf, plan, palHere, peekRoll, posOf, powerOf, prepare, priceOf, rangeOf, reach, regret, relicText, reroll, rise, rollCost, seenTo, sell, shine, spotAt, step, takeGift, takeRelic, tierOf, topUnit, twinOf, ultOf, mistDue, lastOf, canStand, rarityOf, typeOf, xy } from './sim.js?v=ee528b9e';
-import { relicIcon } from './relics.js?v=ee528b9e';
-import * as home from './camp.js?v=ee528b9e';
-import { dice, pack, unpack } from './save.js?v=ee528b9e';
-import { modeName, record } from './board.js?v=ee528b9e';
-import { makePages } from './pages.js?v=ee528b9e';
-import { makeCamp } from './camppage.js?v=ee528b9e';
-import { makeBoard } from './challenge.js?v=ee528b9e';
-import { makeStops } from './stops.js?v=ee528b9e';
-import { makeUlts } from './ults.js?v=ee528b9e';
-import { TALES } from './tales.js?v=ee528b9e';
-import { peek, sleep, song, sound, turn, unlock } from './sound.js?v=ee528b9e';
+import { AIMS, BOSSES, COLS, DT, actAs, foresee, guest, pactsOf, roams, ELITES, FIVE, FOES, KINDS, LASTING, MAPS, MISTS, ITEMS, NEW, PACTS, REGIONS, RELICS, ROWS, RULES, HARD, SHAPES, SOAKS, STOPS, T, TIMED, UNITS, WHEN, betterPlan, banName, blockOf, bonuses, buy, canFight, canReopen, canRoll, canTake, cellAt, createFight, createRun, cutOf, fieldMax, finish, foeName, foeNow, fuse, goOn, isPath, isTwin, keep, levelCost, levelDue, levelUp, lvOf, mapAt, move, needOf, nextWave, onBench, onField, optOf, plan, palHere, peekRoll, posOf, powerOf, prepare, priceOf, prizeName, rangeOf, reach, regret, reopen, rollsLeft, statOf, relicText, reroll, rise, rollCost, seenTo, sell, shine, spotAt, step, takeGift, takeRelic, tierOf, topUnit, twinOf, ultOf, mistDue, lastOf, canStand, rarityOf, typeOf, xy } from './sim.js?v=98eb7a96';
+import { relicIcon } from './relics.js?v=98eb7a96';
+import * as home from './camp.js?v=98eb7a96';
+import { dice, pack, unpack } from './save.js?v=98eb7a96';
+import { modeName, payOf, reach as passedOf, record } from './board.js?v=98eb7a96';
+import { makePages } from './pages.js?v=98eb7a96';
+import { makeCamp } from './camppage.js?v=98eb7a96';
+import { makeBoard } from './challenge.js?v=98eb7a96';
+import { makePrep } from './prep.js?v=98eb7a96';
+import { makeStops } from './stops.js?v=98eb7a96';
+import { makeUlts } from './ults.js?v=98eb7a96';
+
+import { peek, sleep, song, sound, turn, unlock } from './sound.js?v=98eb7a96';
 import { CHAR_IDS, isBoss } from '../squad/js/art/index.js';
 import { drawHero, warm } from '../squad/js/render/figure.js';
 import { button, el, put } from '../squad/js/ui/dom.js';
-import { blit, burst, fog, number, smoke, terrain } from './look.js?v=ee528b9e';
-import { blaze, fireLine, flame } from './fire.js?v=ee528b9e';
-import { SQUASH, bee, drawMob, mobBox, shadow, soul, warmMobs, wrap } from './mobs.js?v=ee528b9e';
-import './pals.js?v=ee528b9e';
+import { blit, burst, fog, number, smoke, terrain } from './look.js?v=98eb7a96';
+import { blaze, fireLine, flame } from './fire.js?v=98eb7a96';
+import { SQUASH, bee, drawMob, mobBox, shadow, soul, warmMobs, wrap } from './mobs.js?v=98eb7a96';
+import './pals.js?v=98eb7a96';
 
 const $ = id => document.getElementById(id);
 const canvas = $('canvas');
@@ -65,6 +66,9 @@ const onPath = (x, y) => isPath(x, y, map.waves[0]);
 const has = id => Boolean(run?.relics.includes(id));
 const pactsNow = () => (fight ? fight.perks : bonuses(run.units, optOf(run))); // 盟約現在湊到哪
 const trick = () => map.trick?.name;
+let tales = null; // 夥伴檔案的字：要看的時候才載
+let talesOn = null;
+const needTales = () => (talesOn ??= import('./tales.js?v=98eb7a96').then(m => { tales = m.TALES; }, () => { setTimeout(() => (talesOn = null), 1e4); })); // 沒抓到就先不說話，過一會再試
 
 // 營地存檔 --------------------------------------------------------------
 
@@ -404,6 +408,14 @@ function shade(c, color, line) { // 把一格塗亮
   ctx.strokeRect(px + 3.5, py + 3.5, TW - 7, h - 7);
 }
 
+function redCells(t) { // 頭目新招會打的格子：開打前就看得到，快打下來的時候閃得很快
+  const zone = run?.wave.zone;
+  if (!zone || (fight && (fight.ended || (fight.boss && !fight.foes.some(o => o.boss && !o.out))))) return;
+  const soon = fight?.warned;
+  const a = soon ? 0.4 + 0.3 * Math.abs(Math.sin(t * 9)) : fight ? 0.2 : 0.3 + (calm ? 0 : 0.08 * Math.sin(t * 3));
+  for (const c of zone) shade(c, `rgba(255, 40, 80, ${a})`, soon ? '#ffffff' : '#ff3f6e');
+}
+
 // 人物 ------------------------------------------------------------------
 
 const foeLook = ({ id, elite, small }) => (elite ? { size: 1.5, king: true } : small ? { size: 0.75 } : FOES[id]?.kind === 'thick' ? { size: 1.25 } : id === 'vinemouse' || id === 'fogfly' ? { size: 0.75 } : {});
@@ -558,7 +570,7 @@ function drawFriend(u, t, x, y, { dim = 1, hp = null, crown = u.crown, fast = u.
       const m = actAs(u, onField(run));
       label(m === u ? '旁邊沒有人可以照' : `照著${defName(m.id)}`, x, top - camY - 6, m === u ? '#ffb3c6' : '#d8f4ff', 13);
     }
-    const marks = [u.skin && ['倒影', '#d8f4ff'], full(u) && [{ full: '大招好了', crowd: '等怪聚過來', low: '等人受傷' }[u.when], '#ffb0f0'], u.stun > 0 && [`看呆了 ${left1(u.stun)}`, '#ffe27a'], u.hide > 0 && [`躲著 ${left1(u.hide)}`, '#e6ffb0'], u.gate > 0 && [`守門 ${left1(u.gate)}`, '#ffd0a0'], u.hype > 0 && [`痛 +${Math.round(u.hypeK * 100)}%`, '#ffb0d8'], u.pump > 0 && [`下一下 ×${u.pump}`, '#ffe27a'], u.shield > 0 && [`棉被${u.shield > 1 ? `×${u.shield}` : ''}`, '#dcecff']].filter(Boolean);
+    const marks = [u.skin && ['倒影', '#d8f4ff'], full(u) && [{ full: '大招好了', crowd: '等怪聚過來', low: '等人受傷' }[u.when], '#ffb0f0'], u.stun > 0 && [`${u.knocked ? '暈了' : '看呆了'} ${left1(u.stun)}`, '#ffe27a'], u.hide > 0 && [`躲著 ${left1(u.hide)}`, '#e6ffb0'], u.gate > 0 && [`守門 ${left1(u.gate)}`, '#ffd0a0'], u.hype > 0 && [`痛 +${Math.round(u.hypeK * 100)}%`, '#ffb0d8'], u.pump > 0 && [`下一下 ×${u.pump}`, '#ffe27a'], u.shield > 0 && [`棉被${u.shield > 1 ? `×${u.shield}` : ''}`, '#dcecff']].filter(Boolean);
     marks.forEach(([str, color], i) => label(str, x, top - camY - 3 - i * 12, color, 11)); // 一行一個，不要疊在一起
     if (since(v, 'said') < 900) label(v.say, x, top - camY - 5 - marks.length * 12 - Math.min(8, since(v, 'said') / 20), v.color, 14);
   });
@@ -606,6 +618,7 @@ function drawEnemy(o, t) {
     const wide = ['lead', 'mend'].includes(o.elite);
     stroke(oval(x, y, wide ? T.elite.near * TW : 30 + Math.sin(t * 4) * 2, wide ? TH / TW : 0.3), ELITES[o.elite].color, wide ? 2 : 3);
   }
+  if (o.plate && !o.out && !(o.bare > 0)) for (const d of [-1, 1]) stroke(new Path2D(`M${x + d * 25} ${y - lift - 46}q${d * 13} 22 0 44`), '#cfd8ff', 5); // 裝甲強化：兩側的鐵甲，露出弱點時會不見
   if (o.slowT > 0 && !o.out) stroke(oval(x, y, o.boss ? 44 : 22, 0.34), '#8df09a', 3);
   const free = leaving && !o.leaked;
   const sweet = o.candy > 0 && !o.out; // 變成糖果
@@ -635,7 +648,7 @@ function drawEnemy(o, t) {
   if (o.out) return;
   bar(x, top - 8, o.hp / o.max, '#ff6b88', o.boss ? 110 : o.elite ? 62 : 34);
   later.push(() => {
-    const tags = [o.elite && [o.shell ? `${ELITES[o.elite].name} ${o.shell}` : ELITES[o.elite].name, ELITES[o.elite].color], sweet && [`糖果 ${left1(o.candy)}`, '#ffb0d0'], o.tied > 0 && fight.foes.find(x => !x.out && x.tied > 0) === o && [`綁著 ${left1(o.tied)}`, '#ff9aac'], o.nap && [`睡 ${left1(o.dizzy)}`, '#cfe0ff'], o.scare > 0 && [`嚇跑 ${left1(o.scare)}`, '#ffd0a0'], o.blind > 0 && [`看不見 ${left1(o.blind)}`, '#b9a6e8'], o.sick > 0 && ['補不了血', '#b6e86a'], o.fell && ['飛不動', '#8fdcff'], o.fried && ['好燙', '#ffb04a'], o.burn > 0 && [hot ? '滿' : String(o.burn), hot ? '#ff9ad6' : '#ffc46a', flame(0, hot).img], o.wet > 0 && [`濕${o.wet}`, '#8fdcff'], o.root > 0 ? [`纏住 ${left1(o.root)}`, '#8df09a'] : o.dizzy > 0 && !o.nap ? [`${o.bubble ? '泡泡' : o.coin ? '撿錢' : '停住'} ${left1(o.dizzy)}`, '#ffe27a'] : o.slowT > 0.2 && !sweet && [`慢 ${left1(o.slowT)}`, '#8df09a']].filter(Boolean);
+    const tags = [o.plate && (o.bare > 0 ? ['弱點！', '#ffe27a'] : ['厚甲', '#cfd8ff']), o.elite && [o.shell ? `${ELITES[o.elite].name} ${o.shell}` : ELITES[o.elite].name, ELITES[o.elite].color], sweet && [`糖果 ${left1(o.candy)}`, '#ffb0d0'], o.tied > 0 && fight.foes.find(x => !x.out && x.tied > 0) === o && [`綁著 ${left1(o.tied)}`, '#ff9aac'], o.nap && [`睡 ${left1(o.dizzy)}`, '#cfe0ff'], o.scare > 0 && [`嚇跑 ${left1(o.scare)}`, '#ffd0a0'], o.blind > 0 && [`看不見 ${left1(o.blind)}`, '#b9a6e8'], o.sick > 0 && ['補不了血', '#b6e86a'], o.fell && ['飛不動', '#8fdcff'], o.fried && ['好燙', '#ffb04a'], o.burn > 0 && [hot ? '滿' : String(o.burn), hot ? '#ff9ad6' : '#ffc46a', flame(0, hot).img], o.wet > 0 && [`濕${o.wet}`, '#8fdcff'], o.root > 0 ? [`纏住 ${left1(o.root)}`, '#8df09a'] : o.dizzy > 0 && !o.nap ? [`${o.bubble ? '泡泡' : o.coin ? '撿錢' : '停住'} ${left1(o.dizzy)}`, '#ffe27a'] : o.slowT > 0.2 && !sweet && [`慢 ${left1(o.slowT)}`, '#8df09a']].filter(Boolean);
     const wide = tags.map(([s, , icon]) => [...s].reduce((n, c) => n + (c > 'ÿ' ? 11 : 5.5), 0) + (icon ? 20 : 7)); // 字有長有短，照寬度排
     let at = x - wide.reduce((n, w) => n + w, 0) / 2;
     tags.forEach(([s, c, icon], i) => {
@@ -1032,6 +1045,28 @@ const ON = {
     pop(e.uid, `-${e.n}`, 'ouch', x, y - 18);
   },
   bite(e) { lookAt(e.uid).bite = now; },
+  bare(e) { // 裝甲強化：出手之後露出弱點
+    const [x, y] = midE(enemy(e.uid));
+    play('clash', { rate: 1.6, vol: 0.5 }, 200);
+    ring(x, y, 38, '#ffe27a', 300, 6, 1);
+  },
+  warn(e) { // 頭目新招：兩秒後打紅色格子
+    const s = SHAPES[run.wave.boss].name;
+    say(`${s}要來了！`, `${T.hard.omen.warn} 秒後打紅色的格子`, '#ff8aa4', T.hard.omen.warn * 1000);
+    play('roar', { rate: 1.25, vol: 0.7 });
+  },
+  omen() {
+    const [name, draw] = SLAMS[run.wave.boss];
+    shake(300, 4);
+    play(name, { rate: 0.75, big: 1.3 });
+    fight.zone.forEach((c, i) => {
+      const [x, y] = cellFoot(c);
+      add(760, k => {
+        ctx.globalAlpha = Math.min(1, (1 - k) * 3);
+        draw(x, y, Math.sin(Math.min(1, k * 1.15) * Math.PI), k, i);
+      }, i * 40);
+    });
+  },
   eat(e) {
     const u = friend(e.by);
     const [x, y] = midF(u);
@@ -1263,11 +1298,32 @@ const ON = {
       add(760, k => bits(x, y, 84, 20, k, i % 2 ? '#ffffff' : '#ffe27a', 9), i * 70);
     }
   },
-  fog() { say('霧越來越濃', '敵人越打越痛', '#d8b8ff', 1800); },
+  fog(e) { say(e.end ? '霧太濃了' : '霧越來越濃', e.end ? '夥伴快撐不住了，每秒都會痛' : '敵人越打越痛', '#d8b8ff', 1800); },
   stun() {},
   end() {},
 };
 
+// 頭目新招打在一格上的樣子：[聲音, 怎麼畫]。up 從 0 長到 1 再回來，k 是時間 0～1
+const SLAMS = {
+  dryas: ['vine', (x, y, up) => { for (const d of [-1, 1, 0]) vine(x + d * 19, y + 10, up * (d ? 44 : 66), d || 1); }],
+  bashmu: ['bump', (x, y, up, k) => { // 沙往下陷，周圍噴起來
+    for (let i = 0; i < 3; i++) stroke(oval(x, y, 34 * (1 - ((k * 1.6 + i / 3) % 1)), 0.55), i % 2 ? '#fff0c0' : '#a8742c', 5);
+    for (let i = 0; i < 8; i++) ball(x + (i - 3.5) * 9, y - up * (18 + (i * 23) % 30), 6 * (1 - k * 0.5), i % 2 ? '#f2cf86' : '#c8923e');
+  }],
+  lanterna: ['splash', (x, y, up) => { // 一根水柱
+    const top = y - up * 88;
+    for (const [w, c] of [[38, '#2f6fc0'], [26, '#6fc0ff'], [8, '#e8faff']]) stroke(new Path2D(`M${x} ${y + 2}V${top}`), c, w);
+    for (const d of [-1, 0, 1]) ball(x + d * 15, top - 6 + Math.abs(d) * 7, 11, '#f4fdff');
+    stroke(oval(x, y + 4, 30, 0.35), '#e8faff', 4);
+  }],
+  procella: ['kanaf', (x, y, up, k, i) => {
+    const p = new Path2D(`M${x + 14} -10L${x - 12 + i * 3} ${y * 0.4}L${x + 11} ${y * 0.55}L${x} ${y}`);
+    if (k < 0.45 || (k > 0.55 && k < 0.7)) for (const [w, c] of [[13, '#4f86ff'], [5, '#fffbe0']]) stroke(p, c, w);
+    ball(x, y, 26 * (1 - k), '#fff3b0');
+    stroke(oval(x, y + 2, 10 + 24 * k, 0.4), '#ffe27a', 4);
+  }],
+  cerbos: ['spell', (x, y, up, k) => { for (const d of [-1, 1, 0]) if (up > 0.15) { ctx.save(); ctx.translate(x + d * 19, y + 8); ctx.scale(1 + up * 0.6, up * (d ? 2 : 3)); blit(ctx, blaze(Math.floor(k * 9 + d + 1)), 0, 0); ctx.restore(); } }],
+};
 function shadeOf(o, x, y, grow) { // 怪自己的影子：同一個樣子、全黑、只有眼睛亮
   const look = foeLook(o), { top, wide, mid } = mobBox(o.id, look), boss = isBoss(o.id);
   ctx.save();
@@ -1361,7 +1417,7 @@ const selfId = u => u.skin ?? u.id; // 蜜米絲照著別人的時候，名字�
 const spotNow = u => (u.cell == null ? UNITS[u.id].spot : spot(u.cell)); // 四處為家的夥伴，看現在站哪
 const reachOf = u => rangeOf(u.id, run.relics, spotNow(u), run.mist);
 const canGo = (u, c) => canStand(u, c, run.no); // 這個人能不能站這一格
-// 左邊盟約下面：霧象、契約、玩法
+// 左邊盟約下面：霧象、條件、玩法
 function noteRow(kind, id, icon, name, str, color) {
   const d = el('div', 'dark perk on note');
   d.style.setProperty('--c', color);
@@ -1384,6 +1440,7 @@ function render() {
     if (i >= run.no && i < seenTo(run)) n.classList.add('seen');
     return n;
   }));
+  const chosen = el('div', 'line');
   $('perks').replaceChildren(...Object.entries(pactsNow()).filter(([, p]) => p.count).sort((a, b) => b[1].level - a[1].level || b[1].count - a[1].count).map(([id, p]) => {
     const r = PACTS[id];
     const next = needOf(id).find(n => p.count < n);
@@ -1392,7 +1449,8 @@ function render() {
     d.append(pactIcon(id), el('b', '', r.name), el('i', '', `${p.count}/${next ?? needOf(id).at(-1)}`), el('span', '', `${r.go[Math.max(0, p.level - 1)]}${p.up ? '・強化' : ''}`));
     d.dataset.perk = id;
     return d;
-  }), ...(run.mist ? [noteRow('mist', run.mist, 'mist', MISTS[run.mist].name, MISTS[run.mist].bad, '#a08ad0')] : []), ...run.rules.map(id => noteRow('rule', id, 'board', RULES[id].name, RULES[id].text, '#c23a55')));
+  }), ...(run.mist ? [noteRow('mist', run.mist, 'mist', MISTS[run.mist].name, MISTS[run.mist].bad, '#a08ad0')] : []), ...run.rules.map(id => noteRow('rule', id, 'board', RULES[id].name, RULES[id].text, '#c23a55')), chosen);
+  chosen.replaceChildren(...(run.hard.length ? [noteRow('hard', '1', 'oath', modeName(run.mode), '', '#e0506a')] : []), ...(run.ban ? [noteRow('ban', run.ban, 'ban', `封鎖${banName(run.ban)}`, '', '#8fb0ff')] : [])); // 出發前選的，排成一行才不佔地方
   renderRelics();
   trickText();
   $('gold').replaceChildren(document.createTextNode(String(run.gold)), el('small', '', '金幣'));
@@ -1401,11 +1459,12 @@ function render() {
   $('station').hidden = !shut;
   $('roll').parentElement.classList.toggle('tight', shut && canRoll(run)); // 兩顆都在的時候擠一點，下面的才不會被切掉
   if (shut) $('station').replaceChildren(relicIcon(run.stop), document.createTextNode(`回${STOPS[run.stop].name}`));
-  const stuck = run.rules.includes('noroll');
+  const left1 = rollsLeft(run); // 補給限制：這一波還能換幾批
+  const stuck = run.rules.includes('noroll') || !left1;
   const soon = peekRoll(run); // 預告單
   $('roll').disabled = stuck || run.gold < rollCost(run);
   $('roll').classList.toggle('free', !rollCost(run) && !stuck);
-  $('roll').replaceChildren(document.createTextNode('換一批'), el('small', '', stuck ? '契約：不能換' : rollCost(run) ? '1 金幣（R）' : `免費${run.free > 1 ? ` ×${run.free}` : ''}（R）`));
+  $('roll').replaceChildren(document.createTextNode('換一批'), el('small', '', !left1 ? '本波換完了' : stuck ? '這一場不能換' : `${rollCost(run) ? '1 金幣' : `免費${run.free > 1 ? ` ×${run.free}` : ''}`}${left1 < 99 ? `・剩 ${left1} 次` : '（R）'}`));
   if (soon && !stuck) {
     const row = el('div', 'soon');
     row.append(...soon.map(face));
@@ -1420,8 +1479,8 @@ function render() {
   put($('level').firstChild, stop ? `營地 ${run.level} 級` : `營地升 ${run.level + 1} 級`);
   put($('level').lastChild, stop ? '5 級要先招募' : price ? `${price} 金幣（E）` : '免費（E）');
   $('gift').hidden = !run.gifts.length && !run.prize;
-  put($('gift'), run.gifts.length ? '領夥伴' : '王關獎勵');
-  const [n, max] = [onField(run).length, fieldMax(run.no, run.rules)];
+  put($('gift'), run.gifts.length ? '領夥伴' : prizeName(run));
+  const [n, max] = [onField(run).length, fieldMax(run.no, run.rules, run.crew)];
   put($('cap'), `上場 ${n}／${max}${has('emptychair') && n < max ? `　空椅子 +${Math.round((max - n) * RELICS.emptychair.n * 100)}%` : ''}`);
   $('cap').className = n < max && onBench(run).length ? 'room' : '';
   $('fight').disabled = !canFight(run);
@@ -1434,7 +1493,7 @@ function render() {
   }
   $('offers').replaceChildren(...run.offers.map((o, i) => {
     if (!o) return el('div', 'gone');
-    const price = priceOf(run);
+    const price = priceOf(run, i);
     const poor = run.gold < price;
     const { slot, c, told } = marked(o.id, poor);
     c.dataset.offer = i;
@@ -1469,6 +1528,7 @@ function marked(id, poor, onClick) {
   const c = card(id, onClick);
   const [have, twos] = [1, 2].map(n => run.units.filter(u => u.id === id && u.star === n).length);
   const stars = have < 2 ? 0 : twos < 2 ? 2 : 3; // 拿了會升到幾星（兩個 ★★ 在等，就一路升到 ★★★）
+  if (run.picks.includes(id)) c.querySelector('.n').prepend(Object.assign(el('i', 'coremark', '★'), { title: '核心夥伴' }));
   if (have) {
     c.classList.add(stars ? 'up' : 'same');
     c.append(el('span', 'flag', stars ? `升 ${'★'.repeat(stars)}` : '有 1 個'));
@@ -1544,9 +1604,9 @@ function renderCells() {
   }));
   $('cells').hidden = Boolean(fight);
 }
-function kindTag(id, elite) {
+function kindTag(id, elite, hunt) {
   const f = FOES[id];
-  return el('span', `kind ${elite ? 'elite' : f ? f.kind : 'king'}`, elite ? `菁英・${ELITES[elite].name}` : f ? KINDS[f.kind].name : 'Boss');
+  return el('span', `kind ${elite ? 'elite' : f ? f.kind : 'king'}`, elite ? `${hunt ? '追擊' : '菁英'}・${ELITES[elite].name}` : f ? KINDS[f.kind].name : 'Boss');
 }
 function renderLanes() {
   $('lanes').replaceChildren(...map.routes.map((lane, r) => {
@@ -1556,7 +1616,8 @@ function renderLanes() {
       const b = button(FOES[g.id] ? '' : 'boss');
       b.dataset.foe = g.id;
       if (g.elite) b.dataset.elite = g.elite;
-      b.append(face(g.id, Boolean(g.elite)), document.createTextNode(g.elite ? '' : `×${g.n}`), kindTag(g.id, g.elite));
+      if (g.hunt) b.dataset.hunt = '1';
+      b.append(face(g.id, Boolean(g.elite)), document.createTextNode(g.elite ? '' : `×${g.n}`), kindTag(g.id, g.elite, g.hunt));
       b.setAttribute('aria-label', `${g.elite ? '菁英怪' : ''}${foeName(g.id)} ${g.n} 隻`);
       return b;
     }));
@@ -1691,13 +1752,13 @@ function tipPerk(id) { // 盟約：要誰、湊幾種、有什麼用
   const extra = [p.up && '本場已強化', run.flag === id && '盟約增員：本波多算 1 種', run.vow === id && '立約：本場多算 1 種', field.some(u => u.five === 'lead' && pactsOf(u, field).includes(id)) && '有五星的夥伴帶隊，多算 1 種'].filter(Boolean).join('；');
   tip([top, ...needOf(id).map((n, i) => el('p', p.level > i ? 'got-it' : '', `${n} 種不一樣的：${r.text(p.level === i + 1 ? p.n : r.n[i])}`)), extra && el('small', 'got-it', extra), r.note && el('small', '', r.note), who].filter(Boolean));
 }
-function tipFoe(id, elite) {
-  const s = foeNow(id, run.no, optOf(run));
+function tipFoe(id, elite, hunt) {
+  const plated = Boolean(elite) && run.hard.includes('plate'), zone = !FOES[id] && run.wave.zone;
+  const s = statOf(x => foeNow(x, run.no, optOf(run)), { id, elite, twin: run.wave.groups.find(g => g.id === id)?.twin }, run.no, plated);
   const f = FOES[id];
-  const e = elite ? T.elite : { hp: 1, atk: 1 };
   const top = el('div');
-  top.append(el('strong', '', `${elite ? '菁英' : ''}${foeName(id)}`), kindTag(id, elite));
-  tip([top, elite && el('p', '', ELITES[elite].text), el('p', '', f ? KINDS[f.kind].text : BOSSES[id].text), el('small', '', `血 ${Math.round(s.hp * e.hp)}${s.atk ? `・攻 ${Math.round(s.atk * e.atk)}` : ''}${s.armor ? `・每一下少痛 ${s.armor}` : ''}${f && !elite ? '' : `・漏掉扣 ${elite ? T.elite.leak : T.bossLeak} 顆心`}`), elite && el('small', 'got-it', `打贏多給 ${T.elite.gold} 金幣、1 霧晶`)].filter(Boolean));
+  top.append(el('strong', '', `${elite ? '菁英' : ''}${foeName(id)}`), kindTag(id, elite, hunt));
+  tip([top, elite && el('p', '', ELITES[elite].text), el('p', '', f ? KINDS[f.kind].text : BOSSES[id].text), plated && el('p', 'bad', HARD.plate.text), hunt && el('p', 'got-it', '打贏牠，下一站多一次強化盟約的機會'), zone && el('p', 'bad', `新招「${SHAPES[run.wave.boss].name}」：${HARD.omen.text}`), el('small', '', `血 ${s.hp}${s.atk ? `・攻 ${Math.round(s.atk)}` : ''}${s.armor ? `・每一下少痛 ${s.armor}` : ''}${f && !elite ? '' : `・漏掉扣 ${elite ? T.elite.leak : T.bossLeak} 顆心`}`), elite && el('small', 'got-it', `打贏多給 ${T.elite.gold} 金幣、1 霧晶`)].filter(Boolean));
 }
 function tipRelic(id) {
   const top = el('div');
@@ -1754,15 +1815,21 @@ function showTip(target) {
   if (target?.closest?.('[data-ore]')) return tip([el('strong', '', `素材 ×${run.ore}`), el('p', '', '在鍛造站用：強化招式、補一張缺的牌')]);
   if (target?.closest?.('#level')) return tipLevel();
   if (target?.closest?.('[data-core]')) return tipCore();
+  if (target?.closest?.('[data-ban]')) return tip([el('strong', '', `本場封鎖：${banName(run.ban)}`), el('p', '', `一般波次不會出現${banName(run.ban)}。Boss 與固定遭遇不受影響。`)]);
+  if (target?.closest?.('[data-hard]')) return tip([el('strong', '', '盟約試煉的條件'), ...run.hard.flatMap(id => {
+    const p = el('p');
+    p.append(el('b', '', HARD[id].name), document.createTextNode(`　${HARD[id].text}`));
+    return [p, el('small', 'got-it', `應付：${HARD[id].vs}`)];
+  })]);
   const [fog, rule] = ['mist', 'rule'].map(k => target?.closest?.(`[data-${k}]`)?.dataset[k]);
   if (fog) return tip([el('strong', '', `霧象：${MISTS[fog].name}`), el('p', '', `壞處：${MISTS[fog].bad}`), el('p', 'got-it', `好處：${MISTS[fog].good}`), el('small', '', '換下一張地圖時會再挑一次')]);
-  if (rule) return tip([el('strong', '', `契約：${RULES[rule].name}`), el('p', '', RULES[rule].text)]);
+  if (rule) return tip([el('strong', '', `這一場的條件：${RULES[rule].name}`), el('p', '', RULES[rule].text)]);
   if (perk) return tipPerk(perk.dataset.perk);
   if (relic) return tipRelic(relic.dataset.relic);
   if (target?.closest?.('#trick')) return tip([el('strong', '', trick()), el('p', '', map.trick.text)]);
   if (foe) {
     learned.foe = true;
-    return tipFoe(foe.dataset.foe, foe.dataset.elite);
+    return tipFoe(foe.dataset.foe, foe.dataset.elite, foe.dataset.hunt);
   }
   if (chipAt) {
     const u = friend(Number(chipAt.dataset.chip));
@@ -1782,8 +1849,9 @@ function showTip(target) {
 let warned = 0;
 function hint() {
   if (now < warned) return;
-  const [n, max] = [onField(run).length, fieldMax(run.no, run.rules)];
-  const say = busy || fight ? '' : run.units.length && !palHere(run) ? `這是${defName(run.mode.id)}的試煉：他要在場上才能開打` : fresh ? '換地圖了：夥伴先站到最近的格子，記得調整' : !run.units.length ? '點下面的牌買夥伴，會先放到待機區' : !n ? '把待機區的夥伴拖到地圖上：路上擋怪，高台遠攻' : run.units.some(canShine) ? '點一下三星的夥伴，可以讓他變閃耀' : run.cores >= T.five.cost && run.units.some(u => u.shine && !u.five) ? '星核夠了：點一下閃耀的夥伴，可以變五星' : n < max && onBench(run).length ? `還能再上場 ${max - n} 個` : levelCost(run) === 0 && learned.level !== run.level + 1 ? '營地可以免費升級了：開放新的夥伴' : run.no < 3 && !learned.foe ? '滑鼠指到右邊的怪，看牠有什麼本事' : run.no < 4 && !learned.look ? '滑鼠指到夥伴，會亮出他打得到的地方' : '';
+  const [n, max] = [onField(run).length, fieldMax(run.no, run.rules, run.crew)];
+  const risky = onField(run).filter(u => run.wave.zone?.includes(u.cell)).length;
+  const say = busy || fight ? '' : run.units.length && !palHere(run) ? `這是${defName(run.mode.id)}的試煉：他要在場上才能開打` : fresh ? '換地圖了：夥伴先站到最近的格子，記得調整' : !run.units.length ? '點下面的牌買夥伴，會先放到待機區' : !n ? '把待機區的夥伴拖到地圖上：路上擋怪，高台遠攻' : risky ? `${risky} 個夥伴站在紅色格子上：Boss 每 ${T.hard.omen.every} 秒打那裡一次，換個位置比較安全` : run.units.some(canShine) ? '點一下三星的夥伴，可以讓他變閃耀' : run.cores >= T.five.cost && run.units.some(u => u.shine && !u.five) ? '星核夠了：點一下閃耀的夥伴，可以變五星' : n < max && onBench(run).length ? `還能再上場 ${max - n} 個` : levelCost(run) === 0 && learned.level !== run.level + 1 ? '營地可以免費升級了：開放新的夥伴' : run.no < 3 && !learned.foe ? '滑鼠指到右邊的怪，看牠有什麼本事' : run.no < 4 && !learned.look ? '滑鼠指到夥伴，會亮出他打得到的地方' : '';
   $('hint').hidden = !say;
   $('hint').className = '';
   put($('hint'), say);
@@ -1944,7 +2012,7 @@ ui.addEventListener('pointerdown', e => {
   if (o) drag = { offer: Number(o.dataset.offer), id: run.offers[o.dataset.offer].id };
   else if (own) drag = { uid: Number(own.dataset.uid), id: unitOf(Number(own.dataset.uid)).id };
   else {
-    if (e.target.closest('[data-foe], [data-relic], [data-core], [data-perk], [data-mist], [data-rule], [data-wave], [data-item], [data-ore], #trick')) return showTip(e.target); // 手機沒有滑鼠，點一下看說明
+    if (e.target.closest('[data-foe], [data-relic], [data-core], [data-perk], [data-mist], [data-rule], [data-hard], [data-ban], [data-wave], [data-item], [data-ore], #trick')) return showTip(e.target); // 手機沒有滑鼠，點一下看說明
     const spot = e.target.closest('[data-cell], [data-seat]');
     if (selected && spot) doMove(selected, spot.dataset.cell ? { cell: Number(spot.dataset.cell) } : { seat: Number(spot.dataset.seat) });
     else if (selected && !e.target.closest('#tip, button')) {
@@ -2036,7 +2104,7 @@ addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
   unlock();
   if (e.code === 'Escape') return under.length ? unlay() : menu();
-  if (e.target.tagName === 'INPUT') return; // 正在貼代碼
+  if (['INPUT', 'SELECT'].includes(e.target.tagName)) return; // 正在打字、選東西
   const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(e.code);
   if (!$('sheet').hidden) {
     const c = $('sheet').querySelectorAll('.card, .stop')[n];
@@ -2277,16 +2345,17 @@ function endFight() {
   const { earn, core, dust, elites, drum } = res;
   run.dust += dust;
   const alive = run.phase !== 'lost';
+  let news = [];
   if (!paid) {
     const real = run.mode?.kind !== 'boss'; // 頭目練習不算進紀錄和成就
-    let [got, news] = [[], []];
+    let got = [];
     change(c => {
       news = record(c, run, f, res);
       got = home.bank(c, { dust, no: real ? no : 0, same: Math.max(...Object.keys(REGIONS).map(id => f.perks[id].count)), add: real ? { waves: alive ? 1 : 0, bosses: alive && wave.boss ? 1 : 0, elites, perfect: f.leaks ? 0 : 1, wins: run.phase === 'won' && lastOf(run) === T.waves ? 1 : 0 } : {} });
       return true;
     });
     run.dust += news.reduce((n, x) => n + x.dust, 0);
-    cheer(got, news);
+    cheer(got, news.filter(x => !x.big)); // 大消息寫在結算畫面上，不用再跳一次
   }
   paid = true;
   if (alive) store(snap);
@@ -2295,7 +2364,7 @@ function endFight() {
   $('battle').hidden = true;
   tip(null);
   hearts(run.hearts);
-  if (run.phase !== 'result') return finale(f);
+  if (run.phase !== 'result') return finale(f, news);
   const go = run.treasure ? button('go', '打開 Boss 的寶箱', treasure) : stops.choose();
   const money = el('div', 'loot-line');
   const got = (icon, str, cls) => {
@@ -2363,7 +2432,7 @@ function fits(id) { // 這個寶物跟現在的隊伍合不合
   const twins = new Set(run.units.filter(u => run.units.some(o => o !== u && o.id === u.id)).map(u => u.id)).size;
   return {
     leakcloud: `場上 ${f.filter(u => SOAKS.includes(u.id)).length} 個夥伴會淋濕怪`,
-    emptychair: `下一波最多上場 ${fieldMax(run.no + 1, run.rules)} 個，現在 ${f.length} 個`,
+    emptychair: `下一波最多上場 ${fieldMax(run.no + 1, run.rules, run.crew)} 個，現在 ${f.length} 個`,
     sleepbag: `手上有 ${twins} 組一樣的夥伴`,
     pot: `場上 ${roads} 個擋路的`,
     nightlight: `場上 ${roads} 個擋路的`,
@@ -2393,7 +2462,7 @@ function fits(id) { // 這個寶物跟現在的隊伍合不合
 }
 function treasure() {
   change(c => home.meet(c, run.treasure));
-  const row = el('div', 'row');
+  const row = el('div', `row${run.treasure.length > 4 ? ' tight' : ''}`);
   for (const id of run.treasure) {
     const b = button('card loot', undefined, () => {
       if (!takeRelic(run, id)) return;
@@ -2404,7 +2473,11 @@ function treasure() {
     row.append(b);
   }
   play('shine', { big: 0.8 });
-  open(true, el('h1', '', 'Boss 留下的寶物，選一個'), el('p', '', '本場生效，效果持續到本場結束'), row);
+  const more = canReopen(run) && button('plainbtn', '重開：整批換掉（一場一次）', () => {
+    reopen(run);
+    treasure();
+  });
+  open(true, ...[el('h1', '', 'Boss 留下的寶物，選一個'), el('p', '', '本場生效，效果持續到本場結束'), row, more].filter(Boolean));
 }
 // 這一輪的紀錄：戰績頁和結算都用這一份
 const entry = () => ({
@@ -2416,7 +2489,7 @@ function growth() { // 這一輪主要的成長：升星、閃耀、永久加成
   const top = run.units.filter(u => u.dAtk || u.dHp).sort((a, b) => b.dAtk * 4 + b.dHp - a.dAtk * 4 - a.dHp)[0];
   return [run.stats.stars && `升星 ${run.stats.stars} 次`, ...names, top && `${UNITS[top.id].name}永久 +${top.dAtk} 攻 +${top.dHp} 血`, `營地 ${run.level} 級`].filter(Boolean);
 }
-function finale(f) {
+function finale(f, news = []) {
   banner = null;
   const won = run.phase === 'won';
   if (won) play('pullSSR', { big: 2.5 });
@@ -2447,8 +2520,8 @@ function finale(f) {
     return i;
   }));
   const far = lastOf(run) === T.waves; // 試煉六波、頭目練習沒有「繼續守」
-  const how = run.mode && boardPage.again(run);
-  const again = button(won && far ? 'plainbtn' : 'go', run.mode ? '再試一次' : '再來一場', () => start(how));
+  const how = run.mode && !['pact', 'deal'].includes(run.mode.kind) && boardPage.again(run);
+  const again = button(won && far ? 'plainbtn' : 'go', run.mode ? '再試一次' : '再來一場', () => (how ? start(how) : prep.show()));
   const on = won && far && button('go', '繼續守下去', () => {
     if (goOn(run)) run.treasure ? treasure() : stops.ask();
   });
@@ -2456,7 +2529,7 @@ function finale(f) {
   const foot = el('div', 'row');
   foot.append(...[on, again, campButton(), button('plainbtn', '回主頁', goHome)].filter(Boolean));
   const side = run.mode && boardPage.result(run);
-  open(false, el('h1', '', title), run.mode && el('p', '', modeName(run.mode)), won && far && el('p', '', '同一隊可以繼續守：五張地圖輪流來，怪一波比一波強，每三波一隻 Boss，換地圖還要挑一種霧象。看你能守到第幾波'), nums, side ? pair(side, sum) : sum, side ? null : report(f), foot);
+  open(false, el('h1', '', title), run.mode && el('p', '', modeName(run.mode)), ...news.filter(x => x.big).map(x => el('p', 'got-it', `${x.title}。${x.sub}${x.dust ? `　霧晶 +${x.dust}` : ''}`)), won && far && el('p', '', '同一隊可以繼續守：五張地圖輪流來，怪一波比一波強，每三波一隻 Boss，換地圖還要挑一種霧象。看你能守到第幾波'), nums, side ? pair(side, sum) : sum, side ? null : report(f), foot);
 }
 function gift() {
   const row = el('div', 'row');
@@ -2504,6 +2577,11 @@ function start(how) { // how：挑戰板給的條件（board.js 的 setup）；�
   render();
   ask();
 }
+function depart(how) { // 開始新的一場。打到一半的那一場會清掉，先問一次
+  const old = run?.phase === 'won' ? null : kept(); // 通關畫面按的「再來一場」：玩家知道這一場結束了
+  if (!old) return start(how);
+  sure('要開始新的一場嗎？', [`打到第 ${old.run.no} 波的那一場會清掉，不能再接著玩。`], '清掉，出發', () => start(how));
+}
 function resume(s) { // 接著上次的玩；打到一半的那一波，從頭重打
   readCamp();
   clean();
@@ -2524,12 +2602,15 @@ function goHome() {
   title();
 }
 function giveUp() {
+  let news = [];
   change(c => {
     if (run.mode?.kind !== 'boss') home.logRun(c, entry());
+    if (run.mode?.kind === 'pact' && !['won', 'lost'].includes(run.phase)) news = record(c, Object.assign(run, { phase: 'lost' })); // 盟約試煉：放棄也照守住幾波給
     return true;
   });
   drop();
   goHome();
+  cheer([], news);
 }
 
 // 營地：天賦和寶物 ------------------------------------------------------------
@@ -2572,9 +2653,10 @@ function bars() { // 主頁上不放商店那些東西；玩的時候右上角�
   $('menu').hidden = !run || under.length > 0 || run.phase === 'lost';
 }
 const stops = makeStops({ el, button, face, relicIcon, relicText, card, play, say, ask: () => ask(), open, sheet, next, settle, render, get run() { return run; } });
-const kit = { el, button, face, relicIcon, tagsOf, pactTag, rare, whereOf, kindTag, relicText, play, open, lay, unlay, change, cheer, sheet, drawFriend: picture, tentOn, fireOn, flagOn, start, sure, bars, kept, tales: TALES, get saved() { return saved; }, get level() { return run ? run.level : 1; } };
+const kit = { el, button, face, relicIcon, tagsOf, pactTag, rare, whereOf, kindTag, relicText, play, open, lay, unlay, change, cheer, sheet, drawFriend: picture, tentOn, fireOn, flagOn, go: depart, sure, bars, needTales, get tales() { return tales; }, get saved() { return saved; }, get level() { return run ? run.level : 1; }, get run() { return run; } };
 const pages = makePages(kit);
-const campPage = makeCamp(Object.assign(kit, { pages }));
+const prep = makePrep(kit);
+const campPage = makeCamp(Object.assign(kit, { pages, prep }));
 const boardPage = makeBoard(kit);
 function picture(id, w = 150, h = 130) { // 夥伴大一點的全身圖
   const c = document.createElement('canvas');
@@ -2621,10 +2703,10 @@ function menu() { // 暫停：ESC 或右上角的選單
     const list = el('div', 'menu');
     list.append(
       button('go', '繼續', unlay),
-      button('big', '圖鑑和名單', () => pages.book()),
+      button('big', '本場招募池和圖鑑', () => pages.book()),
       button('big', '怎麼玩', () => pages.how()),
       button('big', '存檔並回主頁', goHome),
-      button('big danger', '放棄這一場', () => sure('要放棄這一場嗎？', [`第 ${run.no} 波的進度會清掉，不能再接著玩。`, `已經拿到的 ${run.dust} 霧晶會留著，戰績也會記下來。`], '放棄這一場', giveUp)),
+      button('big danger', '放棄這一場', () => sure('要放棄這一場嗎？', [`第 ${run.no} 波的進度會清掉，不能再接著玩。`, `已經拿到的 ${run.dust} 霧晶會留著，戰績也會記下來。`, ...(run.mode?.kind === 'pact' && passedOf(run.track) < T.waves ? [`盟約試煉照守住幾波給：現在放棄，再給 ${payOf(run.hard, passedOf(run.track))} 霧晶。`] : [])], '放棄這一場', giveUp)),
     );
     const where = fight && !fight.ended ? '本波還沒打完：現在離開，回來會從頭重打本波，結果一樣。' : fight ? '本波的結果存好了：現在離開，回來會從這裡接著玩。' : `每買一樣東西就會自動存檔：現在離開，下次從第 ${run.no} 波接著玩。`;
     open(false, el('h1', '', '暫停'), el('p', '', where), list, el('h3', '', '設定'), switches());
@@ -2643,12 +2725,11 @@ function title() { // 主頁
     b.append(el('small', '', small));
     return b;
   };
-  const bring = home.loadout(saved).talents.map(id => home.TALENTS[id].name).join('、');
-  const fresh = `撐過 ${T.waves} 波就通關，還能繼續守${bring ? `・帶著${bring}` : ''}`;
+
   const nick = home.LOOKS.title.items[saved.wear.title];
   side.append(el('div', 'logo', '驅霧小隊'), el('p', '', saved.wear.title === 'none' ? '收夥伴，擺好位置，守住營地' : `「${nick.name}」的營地`));
   if (s) side.append(main('go main', '繼續旅程', `${s.run.mode ? `${modeName(s.run.mode)}・` : ''}${mapAt(s.run.no).name}・第 ${s.run.no} 波・${s.run.hearts} 顆心${s.fighting && !s.paid ? '・打到一半' : ''}`, () => resume(s)));
-  side.append(main(s ? 'big main' : 'go main', '開始新旅程', fresh, () => (s ? sure('要重新開始嗎？', [`打到第 ${s.run.no} 波的那一場會清掉，不能再接著玩。`], '清掉，重新開始', () => start()) : start())));
+  side.append(main(s ? 'big main' : 'go main', '開始新旅程', `撐過 ${T.waves} 波就通關・封鎖一種怪・盟約試煉`, () => prep.show()));
   const grid = el('div', 'homegrid');
   const tile = (icon, name, small, act, hot, wide) => {
     const b = button(`big tile${hot ? ' free' : ''}${wide ? ' wide' : ''}`, undefined, act);
@@ -2659,8 +2740,7 @@ function title() { // 主頁
   };
   tile('board', '挑戰板', boardPage.brief(), () => boardPage.show(), false, true);
   tile('ticket', '招募', saved.pulls ? `新夥伴 ${saved.friends.length}／${NEW.length}` : '第一次免費', () => pages.recruit(), saved.friends.length < NEW.length && saved.dust >= home.pullCost(saved));
-  const idle = Object.keys(UNITS).filter(id => home.hasFriend(saved, id) && !saved.deck.includes(id) && !saved.pals[id]).length; // 來了、但一次都沒帶上路的
-  tile('book', '圖鑑和名單', idle ? `有 ${idle} 個夥伴還沒帶過` : '挑誰跟你上路', () => pages.book());
+  tile('book', '招募池和圖鑑', home.lack(saved) ? `還差 ${home.lack(saved)} 名才能出發` : `招募池 ${saved.deck.length}／${T.deck.max} 名`, () => pages.book());
   tile('market', '營地', '天賦、寶物、外觀', () => openCamp(), home.canSpend(saved));
   tile('medal', '戰績和成就', saved.total.best ? `最遠第 ${saved.total.best} 波` : '還沒有紀錄', () => pages.records());
   tile('sign', '怎麼玩', '九格看懂', () => pages.how());
@@ -2722,8 +2802,9 @@ function skyOn() { // 營地背景（外觀）：把天空染色，只在主頁
 }
 function chatter(t, x, y, u) { // 主頁：通過個人試煉的夥伴會說話，一次一個人
   const list = resting().filter(o => saved.pals[o.id]?.[3]);
+  if (list.length && !tales) return void needTales();
   if (!list.length || list[Math.floor(t / 6) % list.length].id !== u.id || t % 6 > 4.6) return;
-  later.push(() => label(TALES[u.id].line, Math.min(view.w - 120, x), y - 104, '#fff6dc', 15));
+  later.push(() => label(tales[u.id].line, Math.min(view.w - 120, x), y - 104, '#fff6dc', 15));
 }
 function draw() {
   const t = now / 1000;
@@ -2741,6 +2822,7 @@ function draw() {
   later.length = 0;
   TRICKS[trick()]?.(calm ? 0 : t);
   if (run && !fight) arrows(t);
+  redCells(t);
   // 亮出打得到的格子；拖著的時候亮出能放的格子。會幫旁邊加速的夥伴，幫得到的格子亮粉紫色
   if (run && !fight) {
     const d = drag?.moved ? drag : null;

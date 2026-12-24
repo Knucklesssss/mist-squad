@@ -1,7 +1,7 @@
-// 挑戰板：每日委託、每日挑戰、約戰代碼、營地試煉、契約、個人試煉、頭目練習。不碰畫面，Node 也能跑。
+// 挑戰板：每日委託、每日挑戰、約戰代碼、營地試煉、盟約試煉、個人試煉、頭目練習。不碰畫面，Node 也能跑。
 // 獎勵只有霧晶、外觀和故事，不給攻擊和血：不來玩也不會比較弱
-import { BASE, BOSSES, IDS, PACTS, RULES, T, UNITS, dice, onField } from './sim.js?v=ee528b9e';
-import { BOND } from './camp.js?v=ee528b9e';
+import { BASE, BOSSES, IDS, PACTS, RULES, T, UNITS, dice, onField } from './sim.js?v=98eb7a96';
+import { BOND, TIERS, hardPoints, passed } from './camp.js?v=98eb7a96';
 
 const mix = (list, rng) => list.map(x => [rng(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 export const today = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); // 20261223
@@ -15,8 +15,9 @@ export const TRIALS = {
   crowns: { name: '王冠大會', text: '每一波都有戴王冠的', rules: ['elites'], gift: '水藍大招' },
   all: { name: '全都要', text: '四個條件一起來', rules: ['noroll', 'poor', 'thick', 'quick'], gift: '稱號「試煉之王」' },
 };
-export const TRIAL = { first: 8, again: 2, deal: 3, pal: 3 }; // 霧晶：第一次通過、再通過、契約一點、個人試煉
+export const TRIAL = { first: 8, again: 2, deal: 3, pal: 3 }; // 霧晶：第一次通過、再通過、盟約試煉一點、個人試煉
 export const pointsOf = rules => rules.reduce((n, id) => n + RULES[id].n, 0);
+export const payOf = (hard, gone) => Math.floor(hardPoints(hard) * TRIAL.deal * (gone >= T.waves ? 1 : gone / T.waves / 2)); // 盟約試煉給幾霧晶：沒通關就照守住幾波給，最多一半
 
 // 每日委託：每天三個，做完各 3 霧晶。hit 回傳這一波算幾次
 const pactJob = id => ({ text: `湊成「${PACTS[id].name}」，守住 3 波`, need: 3, hit: x => (x.f.perks[id].level ? 1 : 0) });
@@ -45,16 +46,18 @@ export const dailyRules = d => { const rng = dice(d + 99); return mix(Object.key
 export const seedOf = d => d * 17 + 3;
 
 // 各種玩法 → createRun 要的東西。own 是自己的天賦、寶物、名單
-export function setup(kind, { id, seed, rules = [], rival, d } = {}, own = {}) {
+export function setup(kind, { id, seed, rules = [], rival, d, ban = null, tier, hard = [] } = {}, own = {}) {
+  if (kind === 'free') return { ...own, ban };
+  if (kind === 'pact') return { ...own, ban, hard, mode: { kind, id: String(tier) } };
   if (kind === 'daily') return { seed: seedOf(d), pool: rosterOf(seedOf(d)), rules: dailyRules(d), mode: { kind, seed: seedOf(d), id: String(d) } };
   if (kind === 'duel') return { seed, pool: rosterOf(seed), rules, mode: { kind, seed, ...(rival ? { rival } : {}) } };
   if (kind === 'trial') return { ...own, rules: TRIALS[id].rules, mode: { kind, id } };
-  if (kind === 'deal') return { ...own, rules, mode: { kind } };
+  if (kind === 'deal') return { ...own, rules, mode: { kind } }; // 以前的契約：打到一半的還接得回來，新的改成盟約試煉
   if (kind === 'pal') return { ...own, pool: [...(own.pool ?? BASE).filter(x => x !== id), id], mode: { kind, id, last: 6 } };
   if (kind === 'boss') { const no = T.bossAt[Object.keys(BOSSES).indexOf(id)] ?? 13; return { ...own, mode: { kind, id, from: no, last: no } }; }
   return own;
 }
-export const modeName = m => (!m ? '' : m.kind === 'daily' ? '每日挑戰' : m.kind === 'duel' ? '約戰' : m.kind === 'trial' ? `試煉：${TRIALS[m.id]?.name}` : m.kind === 'deal' ? '契約' : m.kind === 'pal' ? `${UNITS[m.id].name}的試煉` : `練習：${BOSSES[m.id].name}`);
+export const modeName = m => (!m ? '' : m.kind === 'daily' ? '每日挑戰' : m.kind === 'duel' ? '約戰' : m.kind === 'trial' ? `試煉：${TRIALS[m.id]?.name}` : m.kind === 'deal' ? '契約' : m.kind === 'pact' ? `盟約試煉 ${TIERS[m.id - 1].name}` : m.kind === 'pal' ? `${UNITS[m.id].name}的試煉` : `練習：${BOSSES[m.id].name}`);
 
 // 約戰代碼：種子、條件、每一波打完剩幾顆心。貼上來的字一律當成不能信的東西檢查
 export const encode = ({ seed, rules, track }) => `MIST-${btoa(JSON.stringify({ s: seed, r: rules, t: track.slice(0, 60) }))}`;
@@ -75,7 +78,7 @@ export const reach = track => track.filter(n => n > 0).length;
 export function record(c, run, f, res, d = today()) {
   const news = [];
   const alive = run.phase !== 'lost';
-  const give = (title, sub, dust = 0) => { c.dust += dust; news.push({ title, sub, dust }); };
+  const give = (title, sub, dust = 0, big = false) => { c.dust += dust; news.push({ title, sub, dust, big }); }; // big：結算畫面上也要寫
   if (c.day.d !== d) c.day = { d, n: [0, 0, 0], best: 0 };
   if (alive) {
     for (const id of new Set(onField(run).map(u => u.id))) {
@@ -101,6 +104,13 @@ export function record(c, run, f, res, d = today()) {
     if ((u.shine && !p[1]) || (u.five && !p[2])) c.pals = { ...c.pals, [u.id]: [p[0], u.shine ? 1 : p[1], u.five ? 1 : p[2], p[3]] };
   }
   if (run.treasure) for (const id of run.treasure) if (!c.met[id]?.includes(run.no)) c.met = { ...c.met, [id]: [...(c.met[id] ?? []), run.no].slice(0, 6) };
+  if (run.mode?.kind === 'pact' && (run.phase === 'won' || (run.phase === 'lost' && reach(run.track) < T.waves))) { // 盟約試煉：沒通關（也包括放棄）照守住幾波給一點，首次通關的獎勵要真的通關。通關之後繼續守才倒的，已經給過了
+    const at = run.mode.id - 1, tier = TIERS[at], won = run.phase === 'won', gone = won ? T.waves : reach(run.track);
+    const n = hardPoints(run.hard), first = won && !passed(c, at + 1), better = gone > c.tests[at];
+    c.tests = c.tests.map((x, i) => (i === at ? Math.max(x, gone) : x));
+    if (won) c.total.deal = Math.max(c.total.deal, n);
+    if (won || gone) give(won ? `通過盟約試煉 ${tier.name}：${n} 點` : `盟約試煉 ${tier.name}：守住 ${gone} 波`, first ? `首次通關：${tier.gift}` : won ? `每一點 ${TRIAL.deal} 霧晶` : better ? '新紀錄' : `最遠守住 ${c.tests[at]} 波`, payOf(run.hard, gone), true);
+  }
   if (run.phase !== 'won' || !run.mode) return news;
   const { kind, id } = run.mode;
   if (kind === 'trial') {

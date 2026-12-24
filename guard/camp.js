@@ -1,6 +1,6 @@
 // 營地：一輪打完還會留著的東西（霧晶、天賦、買過的東西、招募來的夥伴、戰績）。不碰畫面，Node 也能跑。
 // 只多給選擇，不加攻擊和血：以後跟朋友一起玩，先玩的人才不會比較強
-import { BASE, BOSSES, ELITES, FIVES, FOES, IDS, NEW, PACTS, RARITY, RELICS, T, UNITS, rarityOf, renamed } from './sim.js?v=ee528b9e';
+import { BASE, BOSSES, ELITES, FIVES, FOES, HARD, IDS, KINDS, NEW, PACTS, RARITY, RELICS, T, UNITS, banWhy, rarityOf, renamed } from './sim.js?v=98eb7a96';
 export { BASE };
 
 export const TALENTS = {
@@ -10,23 +10,27 @@ export const TALENTS = {
   spare: { name: '備用帳篷', text: '每打贏一隻 Boss，補回 1 顆心' },
   pocket: { name: '大口袋', text: 'Boss 的寶箱從三選一變成四選一' },
   early: { name: '早熟的星', text: '第一隻 Boss 就掉星核（讓三星夥伴變閃耀）' },
-  vow: { name: '立約', text: '開局選一種附加盟約，本場一直多算一種，也比較常遇到那種夥伴' },
+  vow: { name: '立約', text: '開局選一種附加盟約：本場一直多算一種，也較常遇到他們' },
   learn: { name: '旁通', text: '閃耀的夥伴可以改放別的地區的大招' },
   scout: { name: '斥候', text: '一直看得到後面兩波有什麼怪' },
   troop: { name: '點兵', text: '開局先選一個地區，再從那裡三選一，送你一個夥伴' },
   pack: { name: '行囊', text: `開局二選一：${T.pack} 金幣，或一件隨機寶物` },
-  bulk: { name: '大批發', text: '每一波前兩次「換一批」不用錢，但第一個夥伴貴 1 金幣' },
-  guest: { name: '客座', text: '開局從名單外的夥伴三選一，本場也會遇到他（還沒招募到的也行）' },
+  bulk: { name: '大批發', text: '每波前兩次換一批免費，但第一個夥伴貴 1 金幣' },
+  guest: { name: '客座', text: '開局從招募池外三選一，本場也會遇到他（沒招募到的也行）' },
   aim: { name: '指點', text: '第一個閃耀的夥伴，大招往兩個方向選一個練' },
   ticket: { name: '補給券', text: '每次停在補給站，第一樣東西免費' },
   brief: { name: '情報網', text: '一開始就看得到每一隻 Boss 和菁英怪什麼時候來、有什麼本事' },
+  bond: { name: '默契', text: '每個核心夥伴的第一張牌只要 1 金幣' },
+  again: { name: '重逢', text: '核心夥伴保證出現兩次，已經在隊伍裡也算' },
+  reopen: { name: '重開', text: '一場一次：寶箱的選項不喜歡，可以整批換掉' },
 };
-// 天賦樹：三條路線，一條從上往下開。開過的都能選，一條路線一次帶一個：開越多選擇越多，不是越強（全部一起用，通關率會多一成以上）。
+// 天賦樹：一條路線從上往下開，need 是要先通過盟約試煉第幾階。開過的都能選，一條路線一次帶一個：開越多選擇越多，不是越強（全部一起用，通關率會多一成以上）。
 // 要加新的，往路線後面接，或多一條路線，舊存檔不用改
 export const TREE = [
   { name: '行軍準備', text: '開局和招募多一點選擇', color: '#e8a03a', nodes: ['friend', 'market', 'hike', 'troop', 'pack', 'bulk'] },
   { name: '夥伴研究', text: '盟約和大招多一點變化', color: '#b07cf0', nodes: ['early', 'vow', 'learn', 'guest', 'aim'] },
   { name: '後勤補給', text: '補心、偵查、挑寶物', color: '#4fb8a0', nodes: ['spare', 'scout', 'pocket', 'ticket', 'brief'] },
+  { name: '試煉心得', text: '讓核心夥伴和寶箱更好掌握', color: '#e0708f', nodes: ['bond', 'again', 'reopen'], need: 2 },
 ];
 export const COST = [5, 8, 12, 15]; // 一條路線第 1、2、3 個要幾霧晶（再往下照最後一個）
 export const costOf = i => COST[Math.min(i, COST.length - 1)];
@@ -51,9 +55,10 @@ export const hasFriend = (c, id) => !NEW.includes(id) || c.friends.includes(id);
 export const pullCost = c => (c.pulls ? PULL.cost : 0);
 const lacking = c => FIVES.filter(id => !c.friends.includes(id));
 export const sureIn = c => (lacking(c).length ? PULL.sure - c.pity : 0); // 保底：再抽幾次，一定來一個還沒有的史詩以上。0 是都到齊了
-const join = (c, id) => { // 來了一個：名單的五級有空位，就直接坐進去
+const join = (c, id) => { // 來了一個：還在用「均衡推薦」的人，推薦有他的位子就直接加進去；自己排過的不動
+  const auto = even(c);
   c.friends = [...c.friends, id];
-  c.deck = fill(c.deck, c.friends);
+  if (auto) useEven(c);
 };
 // 抽一次：新的就收進來，已經有的變成碎片。霧晶不夠回傳 null
 export function pull(c, rng = Math.random) {
@@ -75,12 +80,52 @@ export function trade(c, id) { // 用碎片挑一個還沒有的，越稀有要�
   join(c, id);
   return true;
 }
-// 名單：一輪會遇到的夥伴，每一批的人數固定，只能一個換一個
-export function swap(c, into, out) {
-  if (!hasFriend(c, into) || c.deck.includes(into) || !c.deck.includes(out) || UNITS[into].tier !== UNITS[out].tier) return false;
-  c.deck = c.deck.map(id => (id === out ? into : id));
+// 本場招募池：下一場可能遇到的夥伴。總數有上限，每一級帶幾個自己分配；照固定的順序存，先選誰都一樣
+const line = ids => IDS.filter(id => ids.includes(id));
+export function toggle(c, id) { // 加入、移出
+  if (c.deck.includes(id)) {
+    c.deck = c.deck.filter(x => x !== id);
+    c.core = c.core.filter(x => x !== id);
+  } else if (!hasFriend(c, id) || c.deck.length >= T.deck.max) return false;
+  else c.deck = line([...c.deck, id]);
   return true;
 }
+export function star(c, id) { // 設成核心夥伴、取消
+  if (c.core.includes(id)) c.core = c.core.filter(x => x !== id);
+  else if (!c.deck.includes(id) || c.core.length >= T.deck.core) return false;
+  else c.core = [...c.core, id];
+  return true;
+}
+const sizes = ids => T.pool.map((_, i) => ids.filter(id => UNITS[id].tier === i + 1).length);
+export const lack = c => Math.max(0, T.deck.least - c.deck.length); // 還差幾名才能出發
+export const gaps = c => sizes(c.deck).flatMap((n, i) => (n ? [] : [i + 1])); // 哪幾級沒有選人
+export function warns(c) { // 出發前要知道的事。還沒招募到五級的夥伴不算漏選
+  const top = Math.max(0, ...c.deck.map(id => UNITS[id].tier));
+  const inner = gaps(c).filter(n => n > 1 && n < top);
+  const could = Math.max(...IDS.filter(id => hasFriend(c, id)).map(id => UNITS[id].tier));
+  return [
+    lack(c) && `還差 ${lack(c)} 名才能出發，最少 ${T.deck.least} 名`,
+    top && gaps(c)[0] === 1 && '營地 1 級沒有選人：開場沒有人可以招募',
+    inner.length && `營地 ${inner.join('、')} 級沒有選人：升到那一級招募不到新夥伴，還會空幾張牌`,
+    top && top < could && `營地 ${top + 1} 級以上沒有選人：這場營地最高只升到 ${top} 級`,
+  ].filter(Boolean);
+}
+const balanced = c => line(fill(c.core, c.friends)); // 自動排的時候，核心夥伴一定留著
+const setDeck = (c, deck) => Object.assign(c, { deck, core: c.core.filter(id => deck.includes(id)) });
+export const even = c => alike(c.deck, balanced(c)); // 現在用的就是「均衡推薦」嗎
+export const useEven = c => Boolean(setDeck(c, balanced(c)));
+function themed(c, pact) { // 照盟約排：那個盟約的全部帶上，其他的先補人最少的那幾級
+  const deck = [...new Set([...c.core, ...IDS.filter(id => hasFriend(c, id) && UNITS[id].pacts.includes(pact))])].slice(0, T.deck.max);
+  const rest = balanced(c).filter(id => !deck.includes(id));
+  while (deck.length < T.deck.max && rest.length) {
+    const short = sizes(deck).map((n, i) => T.pool[i] - n);
+    const next = rest.reduce((a, b) => (short[UNITS[b].tier - 1] > short[UNITS[a].tier - 1] ? b : a));
+    deck.push(...rest.splice(rest.indexOf(next), 1));
+  }
+  return line(deck);
+}
+export const useTheme = (c, pact) => Boolean(setDeck(c, themed(c, pact)));
+export const isTheme = (c, pact) => alike(c.deck, themed(c, pact));
 
 // 成就：一達成就給霧晶，不用另外領。now 是做到哪、need 是要多少
 export const MEDALS = {
@@ -102,6 +147,31 @@ export const MEDALS = {
   trial: { name: '試煉合格', text: '通過 3 個營地試煉', dust: 8, need: 3, now: c => c.trials.length },
   quest: { name: '熟客', text: '做完 9 個每日委託', dust: 8, need: 9, now: c => c.total.quests },
 };
+// 盟約試煉：三階，前一階通過才開。need 是至少要選幾點條件，gift 是第一次通關送的
+export const TIERS = [
+  { name: 'I', need: 2, gift: '招募池預設多了「盟約推薦」：選一個盟約，自動排好' },
+  { name: 'II', need: 5, gift: '天賦多一條路線「試煉心得」' },
+  { name: 'III', need: 9, gift: '每一波都能多帶 1 名夥伴上場，永久有效' },
+];
+export const passed = (c, n) => c.tests[n - 1] >= T.waves; // 第 n 階通關過了嗎
+export const tierOpen = c => (!passed(c, 1) ? 1 : passed(c, 2) ? 3 : 2); // 開到第幾階
+export const hardOf = tier => Object.keys(HARD).filter(id => HARD[id].tier <= tier); // 這一階選得到的條件
+export const hardPoints = list => list.reduce((n, id) => n + HARD[id].n, 0);
+// 出擊準備：ban 封鎖哪一種怪、tier 第幾階（0 是平常的旅程）、hard 選了哪些條件
+export const metFoe = (c, ban) => Object.keys(FOES).some(id => (id === ban || FOES[id].kind === ban) && c.seen.includes(id)); // 遇過才能封鎖
+export function readyWhy(c, { ban, tier, hard }) { // 還不能出發的原因，可以就是空字串
+  const t = TIERS[tier - 1], n = t ? t.need - hardPoints(hard) : 0;
+  if (lack(c)) return `招募池還差 ${lack(c)} 名，最少要 ${T.deck.least} 名`;
+  if (t && tier > tierOpen(c)) return `先通過試煉 ${TIERS[tier - 2].name}`;
+  if (n > 0) return `試煉 ${t.name} 最少選 ${t.need} 點條件，還差 ${n} 點`;
+  return ban ? banWhy(ban, hard) : '';
+}
+function prepOf(p, c) { // 上次選的。看不懂的、還沒解鎖的、互相衝突的就當作沒選
+  const tier = [1, 2, 3].includes(p?.tier) && p.tier <= tierOpen(c) ? p.tier : 0;
+  const hard = tier && Array.isArray(p.hard) ? hardOf(tier).filter(id => p.hard.includes(id)) : [];
+  const ban = typeof p?.ban === 'string' && !banWhy(p.ban, hard) && metFoe(c, p.ban) ? p.ban : null;
+  return { ban, tier, hard };
+}
 const TOTAL = ['runs', 'wins', 'best', 'waves', 'bosses', 'elites', 'perfect', 'shines', 'fused', 'same', 'fives', 'quests', 'deal'];
 export const BOND = 10; // 一起守住幾波，就能看到他的故事
 const KEEP = 8; // 戰績留最近幾輪
@@ -141,7 +211,9 @@ export function parse(text) {
   const s = raw && typeof raw === 'object' ? raw : {};
   const list = (v, ok) => (Array.isArray(v) ? [...new Set(v.filter(ok))] : []);
   const had = list(s.tree, id => own(TALENTS, id));
-  const tree = TREE.flatMap(r => r.nodes.filter((_, k) => r.nodes.slice(0, k + 1).every(id => had.includes(id)))); // 中間沒開的，後面也不算
+  const seen = list(s.seen, id => own(FOES, id) || own(BOSSES, id) || own(RELICS, id) || own(ELITES, id));
+  const tests = TIERS.map((_, i) => count(s.tests?.[i], T.waves));
+  const tree = TREE.flatMap(r => (r.need && !passed({ tests }, r.need) ? [] : r.nodes).filter((_, k) => r.nodes.slice(0, k + 1).every(id => had.includes(id)))); // 中間沒開的，後面也不算
   const on = list(s.on, id => tree.includes(id));
   const back = Array.isArray(s.tree) ? count(s.back, 999) : OLD_ROWS.slice(0, count(s.rows, 3)).reduce((n, x) => n + x, 0);
   const tents = ['red', ...list(s.tents, id => own(TENTS, id) && id !== 'red')];
@@ -150,29 +222,37 @@ export function parse(text) {
   const kept = s.pity === undefined ? FIVES.filter(id => count(obj(s.pals)[id]?.[0], 1)) : []; // 2026-12-24 以前五級的每個人都送：一起守過的留著，沒帶過的要抽
   const friends = [...new Set([...list(pals(s.friends), id => NEW.includes(id)), ...kept])];
   const mine = id => own(UNITS, id) && (!NEW.includes(id) || friends.includes(id));
-  const deck = fill(pals(s.deck).filter(mine), friends);
+  // 2026-12-24 以前每一級的人數固定，沒有核心夥伴：照舊的規則補滿再轉過來
+  const pool = (v, old) => (old ? line(fill(pals(v).filter(mine), friends)) : line(pals(v).filter(mine)).slice(0, T.deck.max));
+  const deck = pool(s.deck, s.core === undefined || !Array.isArray(s.deck));
+  const stars = (v, ids) => list(pals(v), id => ids.includes(id)).slice(0, T.deck.core);
   const goods = list(s.goods, id => GOODS.includes(id));
   const out = list(s.out, id => STOCK.includes(id) || goods.includes(id));
-  const things = id => own(FOES, id) || own(BOSSES, id) || own(RELICS, id) || own(ELITES, id);
+
   return {
-    friends, deck, shards: count(s.shards, 999), pulls: count(s.pulls, 9999), pity: count(s.pity, PULL.sure - 1),
+    friends, deck, core: stars(s.core, deck), shards: count(s.shards, 999), pulls: count(s.pulls, 9999), pity: count(s.pity, PULL.sure - 1),
     total: Object.fromEntries(TOTAL.map(k => [k, count(obj(s.total)[k], 999999)])),
-    medals: list(s.medals, id => own(MEDALS, id)), seen: list(s.seen, things),
+    medals: list(s.medals, id => own(MEDALS, id)), seen, tests, prep: prepOf(s.prep, { tests, seen }), // tests：盟約試煉 I～III 最遠守住幾波
     log: (Array.isArray(s.log) ? s.log : []).filter(e => e && typeof e === 'object').slice(0, KEEP).map(e => ({
       key: count(e.key, 1e15), at: count(e.at, 1e15), no: count(e.no, 9999), won: e.won === true, min: count(e.min, 99999), level: Math.max(1, count(e.level, 5)), mode: typeof e.mode === 'string' ? e.mode.slice(0, 20) : '',
-      team: (Array.isArray(e.team) ? e.team : []).map(u => ({ ...u, id: renamed(u?.id) })).filter(u => own(UNITS, u.id)).slice(0, 8).map(u => ({ id: u.id, star: Math.max(1, count(u.star, 3)), shine: u.shine === true, five: u.five === true })),
+      team: (Array.isArray(e.team) ? e.team : []).map(u => ({ ...u, id: renamed(u?.id) })).filter(u => own(UNITS, u.id)).slice(0, T.field.at(-1) + 1).map(u => ({ id: u.id, star: Math.max(1, count(u.star, 3)), shine: u.shine === true, five: u.five === true })),
       perks: list(e.perks, id => own(PACTS, id)), relics: list(e.relics, id => own(RELICS, id)),
     })),
     dust: Math.min(99999, count(s.dust, 99999) + (Array.isArray(s.tree) ? 0 : back)),
     tree, on: TREE.flatMap(r => r.nodes.find(id => on.includes(id)) ?? r.nodes.filter(id => tree.includes(id)).slice(-1)),
     back, // 舊天賦退回來多少，畫面說一聲；開了新的就清掉
-    plans: [0, 1, 2].map(i => plan(s.plans?.[i], tree, mine)),
+    plans: (Array.isArray(s.plans) ? s.plans : []).slice(0, PLANS).flatMap((p, i) => {
+      if (!Array.isArray(p?.on) || !Array.isArray(p.deck)) return [];
+      const ids = pool(p.deck, p.core === undefined);
+      return { name: named(p.name) || `第 ${i + 1} 組`, on: TREE.flatMap(r => r.nodes.find(id => p.on.includes(id) && tree.includes(id)) ?? []), deck: ids, core: stars(p.core, ids) };
+    }),
     pals: table(s.pals, IDS, v => (Array.isArray(v) ? [0, 1, 2, 3].map(i => count(v[i], 999999)) : null)),
     pacts: table(s.pacts, Object.keys(PACTS), v => count(v, 2) || null),
     best: table(s.best, Object.keys(RELICS), v => count(v, 9999) || null),
     met: table(s.met, Object.keys(RELICS), v => list(v, n => Number.isInteger(n) && n > 0 && n < 9999).slice(0, 6)),
     boss: table(s.boss, Object.keys(BOSSES), v => (v && typeof v === 'object' ? { n: count(v.n, 9999), sec: count(v.sec, 9999), lost: count(v.lost, T.hearts) } : null)),
     trials: list(s.trials, id => typeof id === 'string' && id.length < 12),
+
     day: { d: count(s.day?.d, 99999999), n: [0, 1, 2].map(i => count(s.day?.n?.[i], 99)), best: count(s.day?.best, 9999) },
     looks: list(s.looks, id => typeof id === 'string' && Boolean(lookOf(id))),
     wear: Object.fromEntries(Object.keys(LOOKS).map(k => [k, own(LOOKS[k].items, s.wear?.[k]) ? s.wear[k] : Object.keys(LOOKS[k].items)[0]])),
@@ -181,33 +261,45 @@ export function parse(text) {
 }
 // { 名字: 值 }：名字不認得的、值看不懂的都拿掉
 const table = (v, keys, fix) => Object.fromEntries(keys.filter(k => v && typeof v === 'object' && Object.hasOwn(v, k)).map(k => [k, fix(v[k])]).filter(e => e[1] !== null));
-// 名單每一批都要剛好湊滿：多的拿掉，少的從一開始就有的補。五級沒有一開始就有的，用招募來的補，不夠就空著
+// 每一級照比例湊滿：多的拿掉，少的從一開始就有的補。五級沒有一開始就有的，用招募來的補，不夠就空著
 const fill = (mine, friends = []) => T.pool.flatMap((n, i) => [...new Set([...mine, ...BASE, ...friends])].filter(id => UNITS[id].tier === i + 1).slice(0, n));
-const plan = (p, tree, mine) => (p && Array.isArray(p.on) && Array.isArray(p.deck) ? { on: TREE.flatMap(r => r.nodes.find(id => p.on.includes(id) && tree.includes(id)) ?? []), deck: fill(p.deck.filter(mine)) } : null);
-// 配置：天賦和名單一起存起來，三格
-export function savePlan(c, i) {
-  c.plans = c.plans.map((p, k) => (k === i ? { on: [...c.on], deck: [...c.deck] } : p));
+// 招募池預設：招募池、核心夥伴、天賦一起存，自己取名字。名字一樣就蓋掉舊的
+export const PLANS = 5;
+const named = s => (typeof s === 'string' ? s.trim().slice(0, 8) : '');
+export function savePlan(c, name) {
+  let n = 1; // 沒取名字：第一個沒用過的號碼
+  while (c.plans.some(o => o.name === `第 ${n} 組`)) n++;
+  const p = { name: named(name) || `第 ${n} 組`, on: [...c.on], deck: [...c.deck], core: [...c.core] };
+  const i = c.plans.findIndex(o => o.name === p.name);
+  if (i < 0 && c.plans.length >= PLANS) return false;
+  c.plans = i < 0 ? [...c.plans, p] : c.plans.map((o, k) => (k === i ? p : o));
   return true;
 }
 export function usePlan(c, i) {
   if (!c.plans[i]) return false;
-  Object.assign(c, { on: [...c.plans[i].on], deck: fill(c.plans[i].deck, c.friends) });
+  const { on, deck, core } = c.plans[i];
+  Object.assign(c, { on: [...on], deck: [...deck], core: [...core] });
+  return true;
+}
+export function dropPlan(c, i) {
+  if (!c.plans[i]) return false;
+  c.plans = c.plans.filter((_, k) => k !== i);
   return true;
 }
 const alike = (a, b) => [...a].sort().join() === [...b].sort().join();
-export const samePlan = (c, i) => Boolean(c.plans[i]) && alike(c.on, c.plans[i].on) && alike(c.deck, fill(c.plans[i].deck, c.friends));
+export const samePlan = (c, i) => ['on', 'deck', 'core'].every(k => alike(c[k], c.plans[i][k]));
 
-// 外觀：只換樣子。cost 用霧晶買；trial 通過試煉送；medal 達成成就送；deal 契約通關幾點送
+// 外觀：只換樣子。cost 用霧晶買；trial 通過試煉送；medal 達成成就送；deal 盟約試煉幾點通關送
 export const LOOKS = {
-  fire: { name: '營火', items: { amber: { name: '暖橘', paint: ['#ff9a3c', '#ffe27a'] }, azure: { name: '藍焰', cost: 6, paint: ['#4f9cff', '#c8f0ff'] }, jade: { name: '綠焰', cost: 6, paint: ['#3fc88a', '#dcffc8'] }, violet: { name: '紫焰', trial: 'once', paint: ['#a86cf0', '#f6d8ff'] } } },
-  flag: { name: '旗幟', items: { plain: { name: '素色旗', paint: ['#ffd34d', ''] }, star: { name: '星星旗', cost: 6, paint: ['#5a6fe0', 'star'] }, moon: { name: '月亮旗', cost: 6, paint: ['#4a3a8c', 'moon'] }, flame: { name: '火焰旗', trial: 'six', paint: ['#d0433c', 'flame'] } } },
+  fire: { name: '營火', items: { amber: { name: '暖橘', paint: ['#ff9a3c', '#ffe27a'] }, azure: { name: '藍焰', cost: 6, paint: ['#4f9cff', '#c8f0ff'] }, jade: { name: '綠焰', cost: 6, paint: ['#3fc88a', '#dcffc8'] }, violet: { name: '紫焰', trial: 'once', paint: ['#a86cf0', '#f6d8ff'] }, scarlet: { name: '緋焰', deal: 7, paint: ['#ff3f6e', '#ffd0dc'] } } },
+  flag: { name: '旗幟', items: { plain: { name: '素色旗', paint: ['#ffd34d', ''] }, star: { name: '星星旗', cost: 6, paint: ['#5a6fe0', 'star'] }, moon: { name: '月亮旗', cost: 6, paint: ['#4a3a8c', 'moon'] }, flame: { name: '火焰旗', trial: 'six', paint: ['#d0433c', 'flame'] }, oath: { name: '盟約旗', deal: 12, paint: ['#2f8f86', 'star'] } } },
   sky: { name: '營地背景', items: { mist: { name: '霧夜', paint: null }, dusk: { name: '黃昏', cost: 10, paint: ['#ff9a6a', '#7a3a7c'] }, dawn: { name: '清晨', cost: 10, paint: ['#ffe6b0', '#7ab4d8'] }, aurora: { name: '極光', medal: 'far20', paint: ['#4fe0b0', '#3a4fb0'] } } },
   frame: { name: '夥伴卡框', items: { plain: { name: '原本的', paint: '' }, leaf: { name: '葉子框', cost: 8, paint: '#7ad06a' }, gold: { name: '金框', cost: 12, paint: '#ffcf4d' }, frost: { name: '霜框', trial: 'heart', paint: '#a8e4ff' } } },
   enter: { name: '出場特效', items: { none: { name: '沒有', paint: null }, petals: { name: '花瓣', cost: 8, paint: ['#ffb3d0', '#ff7fa8', '#fff0f4'] }, sparks: { name: '火花', cost: 8, paint: ['#ffe27a', '#ff9a3c', '#ffffff'] }, snow: { name: '雪花', trial: 'rush', paint: ['#ffffff', '#c8f0ff', '#8fc8f0'] } } },
   glow: { name: '大招顏色', items: { own: { name: '看地區', paint: '' }, gold: { name: '金色', cost: 8, paint: '#ffd34d' }, rose: { name: '玫瑰', cost: 8, paint: '#ff7fb0' }, aqua: { name: '水藍', trial: 'crowns', paint: '#6fe0f0' } } },
   pose: { name: '勝利姿勢', items: { win: { name: '歡呼' }, skill: { name: '放招', cost: 5 }, idle: { name: '站好', cost: 5 } } },
   act: { name: '營地小動作', items: { still: { name: '站著', paint: '' }, cheer: { name: '歡呼', cost: 5, paint: 'win' }, train: { name: '練招', cost: 5, paint: 'attack' }, dizzy: { name: '頭暈', medal: 'friends', paint: 'dizzy' } } },
-  title: { name: '稱號', items: { none: { name: '沒有' }, first: { name: '撥霧人', medal: 'win' }, night: { name: '守夜人', medal: 'far20' }, day: { name: '等天亮的人', medal: 'far30' }, home: { name: '同鄉會長', medal: 'region' }, crown: { name: '摘冠者', medal: 'elite' }, deal: { name: '簽約的人', deal: 5 }, all: { name: '試煉之王', trial: 'all' } } },
+  title: { name: '稱號', items: { none: { name: '沒有' }, first: { name: '撥霧人', medal: 'win' }, night: { name: '守夜人', medal: 'far20' }, day: { name: '等天亮的人', medal: 'far30' }, home: { name: '同鄉會長', medal: 'region' }, crown: { name: '摘冠者', medal: 'elite' }, deal: { name: '簽約的人', deal: 5 }, brave: { name: '迎霧而上', deal: 9 }, rival: { name: '霧的對手', deal: 14 }, all: { name: '試煉之王', trial: 'all' } } },
 };
 export const lookOf = id => { const [k, x] = String(id).split('.'); return own(LOOKS, k) && own(LOOKS[k].items, x) ? LOOKS[k].items[x] : null; };
 export const hasLook = (c, id) => { const x = lookOf(id); return Boolean(x) && (c.looks.includes(id) || (x.medal ? c.medals.includes(x.medal) : x.trial ? c.trials.includes(x.trial) : x.deal ? c.total.deal >= x.deal : !x.cost)); };
@@ -233,12 +325,12 @@ export const FITS = {
   pass: [['nemora', 'serusha', 'bythos', 'shamayim', 'tartaro'], []], butterfly: [['guard', 'fist'], ['chelonia', 'turris', 'moira']], door: [[], ['marea', 'charon']], copier: [[], []], crystal: [[], ['aster', 'sirocco']],
   candle: [[], ['sagitta', 'saltatrix', 'volta']], bus: [['guard', 'hold'], ['chelonia', 'turris', 'ultima']], wish: [[], ['mimis', 'grus']],
 };
-export const loadout = c => ({ talents: [...c.on], goods: c.goods.filter(id => !c.out.includes(id)), out: c.out.filter(id => STOCK.includes(id)), pool: [...c.deck] });
+export const loadout = c => ({ talents: [...c.on], goods: c.goods.filter(id => !c.out.includes(id)), out: c.out.filter(id => STOCK.includes(id)), pool: [...c.deck], core: [...c.core], crew: passed(c, 3) ? 1 : 0 });
 const pay = (c, n) => c.dust >= n && ((c.dust -= n), true);
 export const depth = (c, i) => TREE[i].nodes.filter(id => c.tree.includes(id)).length; // 這條路線開到第幾個
 export function openNode(c, i) { // 開這條路線的下一個
   const n = depth(c, i);
-  if (n >= TREE[i].nodes.length || !pay(c, costOf(n))) return false;
+  if ((TREE[i].need && !passed(c, TREE[i].need)) || n >= TREE[i].nodes.length || !pay(c, costOf(n))) return false;
   c.tree = [...c.tree, TREE[i].nodes[n]];
   c.back = 0;
   return choose(c, TREE[i].nodes[n]);
@@ -280,4 +372,4 @@ export function buyTent(c, id) { // 買過的直接換上
   return true;
 }
 // 現在買得起什麼嗎？（主畫面的按鈕要不要亮）
-export const canSpend = c => TREE.some((r, i) => depth(c, i) < r.nodes.length && c.dust >= costOf(depth(c, i))) || GOODS.some(id => !c.goods.includes(id) && c.dust >= RELICS[id].cost);
+export const canSpend = c => TREE.some((r, i) => (!r.need || passed(c, r.need)) && depth(c, i) < r.nodes.length && c.dust >= costOf(depth(c, i))) || GOODS.some(id => !c.goods.includes(id) && c.dust >= RELICS[id].cost);

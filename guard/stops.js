@@ -1,5 +1,5 @@
 // 停靠站的畫面：打完選下一站、王關獎勵、鍛造／盟約／補給站裡做的事、開局立約。只管畫面，規則在 sim.js，工具由 main.js 給
-import { AIMS, FOES, ITEMS, MISTS, PACTS, REGIONS, RELICS, RULES, STOPS, T, UNITS, answer, bonuses, boost, borrow, buyItem, copy, foeName, forge, heal, heartMax, lookAhead, mapAt, lvOf, melt, needOf, onField, optOf, seenTo, vow } from './sim.js?v=ee528b9e';
+import { AIMS, FOES, ITEMS, MISTS, PACTS, REGIONS, RELICS, RULES, STOPS, T, UNITS, answer, bonuses, boost, borrow, buyItem, copy, foeName, forge, heal, heartMax, prizeName, lookAhead, mapAt, lvOf, melt, needOf, onField, optOf, seenTo, vow } from './sim.js?v=98eb7a96';
 
 const starsOf = n => '★'.repeat(n);
 const bare = run => bonuses(run.units, { ...optOf(run), plus: run.vow ? [run.vow] : [] }); // 還沒算本波增員的盟約
@@ -9,14 +9,15 @@ export function makeStops(k) {
   function foes(wave) { // 一波有哪些怪
     const sum = new Map();
     for (const g of wave.groups) {
-      const s = sum.get(g.id + (g.elite ?? '')) ?? { ...g, n: 0 };
+      const key = [g.id, g.elite, g.hunt].join();
+      const s = sum.get(key) ?? { ...g, n: 0 };
       s.n += g.n;
-      sum.set(g.id + (g.elite ?? ''), s);
+      sum.set(key, s);
     }
     const d = el('div', 'foes');
     d.append(...[...sum.values()].map(g => {
       const x = el('span', g.elite ? 'elite' : FOES[g.id] ? '' : 'boss');
-      x.append(face(g.id, Boolean(g.elite)), document.createTextNode(g.elite ? '菁英' : FOES[g.id] ? `×${g.n}` : 'Boss'));
+      x.append(face(g.id, Boolean(g.elite)), document.createTextNode(g.hunt ? '追擊' : g.elite ? '菁英' : FOES[g.id] ? `×${g.n}` : 'Boss'));
       x.title = foeName(g.id);
       return x;
     }));
@@ -48,7 +49,7 @@ export function makeStops(k) {
       b.append(relicIcon(id), words);
       return b;
     }));
-    box.append(line, ...(run.wave.boss ? [el('div', 'prize-note', `打贏 Boss 了：到站後先領王關獎勵，可以花 ${T.pact.boost} 金幣強化一個盟約`)] : []), row);
+    box.append(line, ...(run.wave.boss || run.hunted ? [el('div', 'prize-note', `${run.wave.boss ? '打贏 Boss 了：到站後先領王關獎勵' : '打贏追擊的菁英怪了：到站後先領追擊獎勵'}，可以花 ${T.pact.boost} 金幣強化一個盟約`)] : []), row);
     return box;
   }
   const ask = () => k.open(true, choose());
@@ -148,7 +149,7 @@ export function makeStops(k) {
     const list = Object.entries(bonuses(run.units, opt)).filter(([, p]) => p.level).sort((a, b) => a[1].up - b[1].up || b[1].count - a[1].count);
     const poor = run.gold < T.pact.boost;
     const can = run.prize && !poor && list.some(([, p]) => !p.up);
-    const why = !run.prize ? '選好了。下次打贏 Boss，可以再強化一個' : !list.length ? '場上還沒有湊成的盟約，可以先略過' : list.every(([, p]) => p.up) ? '湊成的盟約本場都強化過了，可以先略過' : poor ? `金幣不夠：要 ${T.pact.boost} 金幣，現在有 ${run.gold}。可以先略過` : `花 ${T.pact.boost} 金幣選一個，或先略過`;
+    const why = !run.prize ? `選好了。下次打贏 Boss${run.hard.includes('chase') ? '或追擊的菁英怪' : ''}，可以再強化一個` : !list.length ? '場上還沒有湊成的盟約，可以先略過' : list.every(([, p]) => p.up) ? '湊成的盟約本場都強化過了，可以先略過' : poor ? `金幣不夠：要 ${T.pact.boost} 金幣，現在有 ${run.gold}。可以先略過` : `花 ${T.pact.boost} 金幣選一個，或先略過`;
     const go = button(can ? 'plainbtn' : 'go', run.prize ? '略過' : '繼續', () => {
       close();
       k.ask();
@@ -157,7 +158,7 @@ export function makeStops(k) {
       const up = bonuses(run.units, { ...opt, boosts: [...opt.boosts, id] })[id];
       return deal(id, `${PACTS[id].name}　${p.count} 種`, [`${p.up ? '強化後' : '現在'}：${PACTS[id].text(p.n)}`, p.up ? '' : el('p', 'got-it', `強化後：${PACTS[id].text(up.n)}`)], p.up ? '本場已強化' : `強化　${T.pact.boost} 金幣`, p.up ? null : () => boost(run, id), !run.prize || poor);
     });
-    k.open(false, top('medal', '王關獎勵', run.gold, '金幣', `${why}${run.prize ? '。開打前都能再回來' : ''}`, go), block('強化盟約', '本場生效', '強化一個盟約，效果持續到本場結束。', rows));
+    k.open(false, top('medal', prizeName(run), run.gold, '金幣', `${why}${run.prize ? '。開打前都能再回來' : ''}`, go), block('強化盟約', '本場生效', '強化一個盟約，效果持續到本場結束。', rows));
     k.sheet.className = 'page station';
   }
   function supplyPage(run) {

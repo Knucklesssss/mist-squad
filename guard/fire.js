@@ -1,6 +1,6 @@
 // 灼燒的畫面：怪身上和頭上的火、夥伴之間的火線。一格一格自己畫
 import { dots, grid } from '../squad/js/art/grid.js';
-import { blit, keep, toCanvas } from './look.js?v=ee528b9e';
+import { blit, keep, toCanvas } from './look.js?v=98eb7a96';
 
 const INK = [{ o: '#ff6a2a', y: '#ffb93c', w: '#fff3b0' }, { o: '#e0218a', y: '#ff7ac8', w: '#fff0fb' }]; // 一般是橘的，疊滿變粉紅
 const FRAMES = [

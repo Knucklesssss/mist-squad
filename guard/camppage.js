@@ -1,7 +1,7 @@
-// 營地的畫面：天賦（和三格配置）、寶物（解鎖、寶箱候選池）、外觀。規則在 camp.js，工具由 main.js 給
-import { RELICS, rarityOf, typeOf } from './sim.js?v=ee528b9e';
-import * as home from './camp.js?v=ee528b9e';
-import { TRIALS } from './board.js?v=ee528b9e';
+// 營地的畫面：天賦、寶物（解鎖、寶箱候選池）、外觀。規則在 camp.js，工具由 main.js 給
+import { RELICS, rarityOf, typeOf } from './sim.js?v=98eb7a96';
+import * as home from './camp.js?v=98eb7a96';
+import { TRIALS } from './board.js?v=98eb7a96';
 import { drawHero } from '../squad/js/render/figure.js';
 
 export function makeCamp(k) {
@@ -25,14 +25,15 @@ export function makeCamp(k) {
     function talents() {
       const c = k.saved;
       const box = el('section', 'dark wide');
-      box.append(el('h2', '', '天賦'), el('small', c.back ? 'got-it' : '', c.back ? `天賦改成三條路線了，以前花的 ${c.back} 霧晶全部退給你，重新選吧` : '一條路線帶一個，隨時可以換，下一場生效。都是多給選擇，不加攻擊和血'));
+      box.append(el('h2', '', '天賦'), el('small', c.back ? 'got-it' : '', c.back ? `天賦改成路線了，以前花的 ${c.back} 霧晶全部退給你，重新選吧` : '一條路線帶一個，隨時可以換，下一場生效。招募池的預設會連天賦一起存'));
       home.TREE.forEach((r, i) => { // 從左到右開，開過的都能選
-        const deep = home.depth(c, i);
-        const top = el('div', 'row-top');
+        const deep = home.depth(c, i), shut = r.need && !home.passed(c, r.need);
+        const top = el('div', `row-top${shut ? ' shut' : ''}`);
         top.style.setProperty('--c', r.color);
         const name = el('b', '', r.name);
-        name.append(el('small', '', r.text));
+        name.append(el('small', '', shut ? `第一次通過盟約試煉 ${home.TIERS[r.need - 1].name} 就打開：${r.nodes.map(id => home.TALENTS[id].name).join('、')}` : r.text));
         top.append(name);
+        if (shut) return box.append(top);
         if (deep) top.append(keyed(`undo${i}`, 'undo', `重來（退 ${r.nodes.slice(0, deep).reduce((n, _, x) => n + home.costOf(x), 0)} 霧晶）`, () => act(x => home.resetPath(x, i), 'place')));
         const line = el('div', 'tree');
         line.style.setProperty('--c', r.color);
@@ -52,18 +53,7 @@ export function makeCamp(k) {
         }));
         box.append(top, line);
       });
-      const plans = el('div', 'plans'); // 配置：天賦和名單一起存
-      plans.append(el('b', '', '配置'), el('small', '', '把現在的天賦和名單存成一組，下次一按就換好'));
-      c.plans.forEach((p, i) => {
-        const same = home.samePlan(c, i);
-        const d = el('div', `planbox${same ? ' on' : ''}`);
-        d.append(el('b', '', `第 ${i + 1} 組`), el('span', '', !p ? '空的' : p.on.map(id => home.TALENTS[id].name).join('、') || '沒帶天賦'));
-        if (p && !same) d.append(keyed(`use${i}`, 'price', '換這組', () => act(x => home.usePlan(x, i), 'place')));
-        if (same) d.append(el('span', 'have-it', '用著'));
-        else d.append(keyed(`save${i}`, 'undo', p ? '用現在的蓋掉' : '存現在的', () => act(x => home.savePlan(x, i), 'place')));
-        plans.append(d);
-      });
-      box.append(plans);
+
       return box;
     }
 
@@ -100,7 +90,7 @@ export function makeCamp(k) {
     }
 
     // 外觀：每一種都先畫出來看，再決定要不要換
-    const from = x => (x.medal ? `成就「${home.MEDALS[x.medal].name}」送` : x.trial ? `試煉「${TRIALS[x.trial].name}」送` : `契約 ${x.deal} 點以上通關送`);
+    const from = x => (x.medal ? `成就「${home.MEDALS[x.medal].name}」送` : x.trial ? `試煉「${TRIALS[x.trial].name}」送` : `盟約試煉 ${x.deal} 點以上通關送`);
     function preview(kind, id, x) {
       const c = document.createElement('canvas');
       [c.width, c.height] = [150, 104];
@@ -158,7 +148,7 @@ export function makeCamp(k) {
         return d;
       }));
       const note = { fire: '營地和戰場上都看得到', flag: '插在帳篷旁邊', tent: '營地和戰場上都看得到', sky: '主頁的天空', frame: '商店和待機區的夥伴', enter: '每一波開打的時候', glow: '大招腳下那一圈光', pose: '守住一波的時候', act: '主頁營地裡的夥伴', title: '寫在主頁標題下面' }[kind];
-      box.append(el('h2', '', '外觀'), el('small', '', '只換樣子。用霧晶買，或從成就、試煉、契約拿到'), kinds, el('p', '', note), grid);
+      box.append(el('h2', '', '外觀'), el('small', '', '只換樣子。用霧晶買，或從成就、營地試煉、盟約試煉拿到'), kinds, el('p', '', note), grid);
       return box;
     }
     const TABS = { talents: ['天賦', talents], goods: ['寶物', goods], looks: ['外觀', looks] };

@@ -164,7 +164,7 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 .loot-line .core { color: #ffd0f6; }
 .tocamp { display: flex; gap: 8px; align-items: center; font-size: 17px; }
 .tocamp img { width: 32px; height: 32px; }
-#sheet .bring { font-size: 15px; }
+
 .camp-head { display: flex; gap: 20px; align-items: center; }
 .purse { display: flex; gap: 8px; align-items: center; padding: 5px 16px; font-size: 17px; font-weight: 700; color: #cfeeff; }
 .purse b { font-size: 28px; line-height: 1; color: #fff; }
@@ -281,6 +281,7 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 #sheet .row .card { width: 220px; height: 172px; flex: none; }
 #sheet .go { padding: 11px 40px; font-size: 22px; border-radius: 14px; font-weight: 900; }
 #sheet .row .loot { width: 250px; height: 266px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 16px; border: 3px solid #ffd34d; text-align: center; font-size: 16px; }
+#sheet .row.tight { gap: 8px; } #sheet .row.tight .loot { width: 228px; padding: 14px 8px; }
 .card.loot img { width: 80px; height: 80px; }
 .card.loot .n { font-size: 21px; color: #ffd34d; }
 .card.loot p { font-size: 16px; line-height: 1.4; flex: 1; }
@@ -369,10 +370,38 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 .info .lv b { flex: 0 0 44px; color: #ffd34d; }
 .info .lv.ult b { color: #ffb0ea; }
 #sheet .info .state { margin: 11px 0 5px; color: #a8f0c0; font-weight: 700; }
-.swap { display: flex; flex-wrap: wrap; gap: 6px; }
-.swap button { width: 74px; padding: 3px; border-radius: 10px; background: #37285a; font-size: 12px; font-weight: 700; text-align: center; border: 2px solid #7fe0a0; }
-.swap button:hover { background: #54407f; }
-.swap img { width: 56px; height: 50px; margin: 0 auto; }
+#sheet .info .state.off { color: #a99ac4; }
+.mine .row { margin: 0 0 5px; } #sheet .mine .row { gap: 7px; } .mine .row button { flex: 1; padding: 7px 6px; font-size: 14px; }
+/* 本場招募池：五級各十張全部看得到，不用捲 */
+#sheet .poolbox { display: grid; gap: 5px; align-content: start; padding: 9px 14px 10px; }
+.counts { display: flex; gap: 16px; align-items: baseline; }
+.counts b { flex: none; font-size: 18px; color: #ffd34d; }
+.counts b.low { color: #ffb3c0; }
+#sheet .counts p { flex: 1; font-size: 13.5px; color: #cbbce6; text-align: right; }
+#sheet .counts p.bad { color: #ffb3c0; font-weight: 700; }
+select { max-width: 100%; padding: 4px 6px; border: 2px solid #7a5fc0; border-radius: 9px; background: #37285a; color: #fff; font: 700 13.5px/1.3 system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif; }
+select:focus-visible, input:focus-visible { outline: 3px solid #ffd34d; outline-offset: 1px; }
+.sift, .presets { display: flex; gap: 6px; align-items: center; }
+.sift select { flex: 1; min-width: 0; }
+.poolbox .tier { gap: 6px; }
+.poolbox .tier-name { flex: 0 0 78px; padding-top: 24px; font-size: 15px; }
+.poolbox .empty .tier-name { padding-top: 14px; color: #ffb3c0; } .poolbox .empty .tier-name small { font-size: 12.5px; font-weight: 700; color: inherit; }
+.poolbox .pals { flex-wrap: nowrap; gap: 4px; min-height: 89px; align-items: center; }
+.member { width: 62px; padding: 2px; border-width: 2px; border-radius: 10px; font-size: 12px; }
+.member > button { display: block; width: 100%; border-radius: 7px; }
+.member img { width: 54px; height: 44px; }
+.member .put { margin-top: 1px; padding: 1px 0 2px; background: #37285a; color: #cbbce6; font-size: 11.5px; font-weight: 800; }
+.pals .pal.member.in { border-color: #ffd34d; }
+.member.in .put { background: #ffd34d; color: #3b2208; }
+.member .put:hover:enabled { filter: brightness(1.15); }
+.member .put:disabled { background: none; cursor: default; } .member.in .put:disabled { color: #ffd34d; }
+.star { position: absolute; top: 0; right: 2px; font-style: normal; font-size: 17px; line-height: 1; color: #ffe27a; text-shadow: 0 0 3px #1a1030, 0 0 3px #1a1030, 0 1px 2px #1a1030; }
+.coremark { margin-right: 3px; font-style: normal; color: #ffb000; -webkit-text-stroke: .6px #7a4a00; }
+.presets { margin-top: 2px; }
+.presets select { width: 168px; } .presets small { flex: 1; font-size: 12.5px !important; }
+.presets input { width: 168px; padding: 4px 9px; border: 2px solid #7a5fc0; border-radius: 9px; background: #1a1030; color: #fff; font-size: 13.5px; }
+.presets .price { padding: 5px 12px; font-size: 13.5px; } .presets .undo { padding: 5px 10px; }
+.pooled .info { max-height: 618px; overflow-y: auto; }
 .info-pic img { height: 96px; margin-bottom: 8px; }
 .gacha { grid-template-columns: 350px 1fr; }
 .draw { display: grid; justify-items: center; align-content: start; gap: 8px; text-align: center; min-height: 480px; }
@@ -461,17 +490,13 @@ section.wide { padding: 10px 16px 12px; }
 .wide .tree { grid-template-columns: repeat(var(--n), 1fr); gap: 9px; }
 .past-book > section { max-height: 556px; overflow-y: auto; }
 .past-book > section, .list, .info, .pals.small { scrollbar-width: thin; scrollbar-color: #7a5fc0 transparent; }
-.wide .row-top { margin: 5px 0 3px; min-height: 28px; }
+.wide .row-top { margin: 4px 0 2px; min-height: 28px; }
 .wide .row-top small { font-size: 14px; color: #cbbce6; }
-.wide .talent { min-height: 132px; padding: 6px 9px; }
+.wide .talent { min-height: 112px; padding: 5px 9px; }
 .wide .talent b { font-size: 16px; }
 #sheet .wide .talent p { font-size: 13px; line-height: 1.32; }
 .wide .talent .price, .wide .talent .have-it { justify-self: stretch; }
-.plans { display: flex; gap: 9px; align-items: center; margin-top: 9px; }
-.plans > small { width: 170px; color: #cbbce6; font-size: 13px; line-height: 1.3; }
-.planbox { flex: 1; display: grid; grid-template-columns: auto 1fr auto auto; gap: 0 8px; align-items: center; padding: 5px 10px; border-radius: 11px; background: #37285a; border: 2px solid #4b3a72; font-size: 12.5px; line-height: 1.3; }
-.planbox.on { border-color: #ffd34d; }
-.planbox .price, .planbox .undo, .planbox .have-it { grid-column: auto; padding: 4px 9px; font-size: 12.5px; }
+
 .wide .goods { grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
 .wide .goods .good { min-height: 106px; padding: 6px 9px; gap: 3px 9px; }
 .wide .goods .only { grid-column: 1 / -1; grid-template-columns: 48px 1fr 272px; min-height: 0; border-color: transparent; background: linear-gradient(#37285a, #37285a) padding-box, var(--c) border-box; } /* 唯一：一整條、彩虹外框 */
@@ -517,6 +542,33 @@ button.have-it:disabled { box-shadow: none; cursor: default; }
 .picker button.on { border-color: #ff7ab8; background: #6a2c50; }
 .picker b { display: block; font-size: 16px; } .picker em { display: block; font: 800 13px/1.5 system-ui; color: #ffd34d; }
 .code { width: 100%; margin: 9px 0; padding: 9px 12px; border-radius: 10px; border: 2px solid #7a5fc0; background: #1a1030; color: #fff; font: 14px/1.4 ui-monospace, Consolas, monospace; }
+.rules .fact.has { background: #2f6a50; }
+.stack { display: grid; gap: 8px; align-content: start; }
+.book.prep { grid-template-columns: 384px 1fr; gap: 10px; }
+.prep section { padding: 9px 14px 10px; }
+.prep h2 { display: inline; margin: 0 8px 0 0; font-size: 19px; }
+#sheet .prep p { font-size: 14px; line-height: 1.36; margin: 3px 0 0; }
+#sheet .prep .fine { font-size: 12.5px; }
+.prep .faces > span { display: flex; align-items: center; gap: 4px; margin-right: 10px; font-weight: 700; font-size: 15px; }
+.prep select[data-id="怪物封鎖"] { display: block; width: 100%; margin-top: 5px; }
+.prep .locked-foe { display: block; margin-top: 6px; color: #a9c4ff; font-size: 16px; }
+.prep .tabs button { padding: 6px 15px; } .prep .tabs button:disabled { opacity: .5; cursor: default; }
+.prep .picker { grid-template-columns: repeat(4, 1fr); margin: 0; gap: 7px; }
+.prep .picker button { display: grid; align-content: start; padding: 6px 9px; font-size: 13px; }
+.prep .picker b { display: flex; justify-content: space-between; font-size: 15.5px; }
+.prep .picker span, .prep .picker small { display: block; } .prep .picker small { margin-top: 3px; font-size: 12.5px; color: #a8f0c0; } .prep .picker small.bad { color: #ffb3c0; }
+.prep .picker button:disabled { cursor: default; border-style: dashed; } .prep .picker button:disabled > :not(.bad) { opacity: .6; }
+.bosses { display: grid; grid-template-columns: 1fr 1fr; gap: 5px 14px; }
+.bosses > div { display: flex; gap: 8px; align-items: center; }
+.bosses img { flex: none; width: 48px; height: 42px; object-fit: contain; }
+#sheet .bosses p { font-size: 13px; margin: 0; } #sheet .bosses .new { color: #ffb3c0; }
+.depart { grid-column: 1 / -1; display: flex; gap: 18px; align-items: center; }
+.depart > div { flex: 1; min-width: 0; } .depart .rules { align-items: center; margin: 0 0 3px; } .depart .rules .fact { background: #4b3a72; }
+.book .depart .go { flex: none; margin: 0; }
+.three { grid-template-columns: repeat(3, 1fr); }
+.three .task { flex-direction: column; align-items: stretch; }
+#sheet .task .gift { color: #ffd34d; } .task .price:disabled { font-size: 14px; }
+.row-top.shut { opacity: .75; }
 .coderow { display: flex; gap: 8px; align-items: center; } .coderow .code { flex: 1; min-width: 0; } .coderow .price { flex: none; }
 .duel { width: 600px; padding: 11px 16px; text-align: left; }
 .duel h2 { margin: 0; font-size: 26px; color: #ffd34d; }
@@ -584,6 +636,6 @@ button.have-it:disabled { box-shadow: none; cursor: default; }
     <div id="toasts" role="status"></div>
   </div>
 </div>
-<script type="module" src="main.js?v=ee528b9e"></script>
+<script type="module" src="main.js?v=98eb7a96"></script>
 </body>
 </html>
