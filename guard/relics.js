@@ -99,6 +99,18 @@ export const ART = {
   star5: '......yy......|......yy......|.....yyyy.....|.....ywyy.....|yyyyywyyyyyyyy|.yyywyyyyyyyo.|..yyyyyyyyyo..|...yyyyyyyo...|...yyyyyyyo...|..yyyyyyyyyo..|..yyyyo.oyyo..|.yyyo....oyyo.|.yy........oo.|..............',
   look: '..............|.....rrrr.....|...rrrrrrrr...|..rrwwrrrrrr..|.rrwwrrryyrrr.|.rrrrrrryyrrr.|.rbbrrrrrrrrr.|.rbbrrrrr.....|.rrrrrrr..n...|.rrggrrr.nn...|..rggrrrnn....|...rrrrnn.....|.....rnn......|......n.......',
   candy: '..............|p............p|pp..rrrrrr..pp|ppprrwwrrwrppp|.pprwwrrwwrpp.|..prwrrwwrrp..|..prrrwwrrwp..|.pprrwwrrwwpp.|ppprwwrrwwrppp|pp..rrrrrr..pp|p............p|..............|..............|..............', // 朵琪雅的大招掉下來的糖果
+  // 打架時頭上的狀態
+  slow: '..............|.........g..g.|..oooo...g..g.|.oottoo..gggg.|oottttoo.gwkg.|ottoootto.gggg|ototttoto.ggg.|otottotto.ggg.|ottoootto.ggg.|oottttooogggg.|.ooooooggggg..|gggggggggggg..|.ggggggggggg..|..............',
+  root: '......gg......|.....gggg..g..|....gg..gg.gg.|...gg....ggg..|...gg.....g...|....gg........|..gggggggggg..|.gg........gg.|..gggggggggg..|....gg....gg..|.g.gg......gg.|.gggg......gg.|..ggggggggggg.|..............',
+  dizzy: '..............|....yyyyyy....|..yyy....yyy..|.yy........yy.|.y...yyyy...y.|yy..yy..yy..yy|y...y....y...y|y...y..yyy...y|y...yy......yy|yy...yy....yy.|.yy...yyyyyy..|..yy..........|...yyyyyy.....|..............',
+  nap: '..............|.wwwwwww......|.wwwwwww......|.....ww.......|....ww........|...ww.........|..ww....cccccc|.wwwwwww....cc|.wwwwwww...cc.|..........cc..|.........cc...|........cccccc|..............|..............',
+  bubble: '....cccccc....|..cccccccccc..|.ccwwcccccccc.|.cwwcc....ccc.|ccwcc......ccc|cccc........cc|ccc.........cc|cc..........cc|cc.........ccc|ccc.......cccc|.ccc....wwccc.|.ccccccwwwccc.|..cccccccccc..|....cccccc....',
+  scare: '....wwwwww....|..wwwwwwwwww..|.wwwwwwwwwwww.|.wwkkwwwwkkww.|.wwkkwwwwkkww.|.wwwwwwwwwwww.|.wwwwwkkwwwww.|.wwwwkkkkwwww.|.wwwwkkkkwwww.|.wwwwwkkwwwww.|.wwwwwwwwwwww.|.wwwwwwwwwwww.|.ww.www.www.w.|..............',
+  blind: '..............|..........rr..|....wwwwwrr...|..wwwvvvrrww..|.wwwvvvrrvwww.|wwwvvkrrvvvwww|wwwvvrrkvvvwww|wwwvrrkkvvvwww|.wwrrvvvvvwww.|..rrwvvvvwww..|.rr.wwwwww....|.r............|..............|..............',
+  sick: '..............|..ggg....gggrr|.ggggg..gggrr.|ggggggggggrrgg|ggwggggggrrggg|ggggggggrrgggg|.ggggggrrgggg.|..ggggrrgggg..|...ggrrgggg...|....rrgggg....|...rr.ggg.....|..rr...g......|..............|..............',
+  tied: '..............|rrr........rrr|rrrrr....rrrrr|rr.rrr..rrr.rr|rr...rrrr...rr|rrr..rwwr..rrr|.rrrrrwwrrrrr.|...rrrrrrrr...|...rrr..rrr...|..rrr....rrr..|.rrr......rrr.|.rr........rr.|..............|..............',
+  fell: '..............|..ww......rr..|.wwwww....rr..|.wwwwwww..rr..|..wwwwwww.rr..|..lwwwwww.rr..|...lwwww..rr..|...wlwwwrrrrrr|....wlww.rrrr.|.....wlw..rr..|......wl......|.......w......|..............|..............',
+  plate: '.ssssssssssss.|.slllllllllls.|.slyllllllyls.|.slllllllllls.|.sllllsslllls.|.sllllsslllls.|.ssssssssssss.|.slllllllllls.|..slllllllls..|..slyllllyls..|...slllllls...|....ssllss....|......ss......|..............',
 };
 ART.burn = ART.fire;
 const made = new Map();

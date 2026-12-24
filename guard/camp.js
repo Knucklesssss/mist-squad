@@ -1,6 +1,6 @@
 // 營地：一輪打完還會留著的東西（霧晶、天賦、買過的東西、招募來的夥伴、戰績）。不碰畫面，Node 也能跑。
 // 只多給選擇，不加攻擊和血：以後跟朋友一起玩，先玩的人才不會比較強
-import { BASE, BOSSES, ELITES, FIVES, FOES, HARD, IDS, KINDS, NEW, PACTS, RARITY, RELICS, T, UNITS, banWhy, rarityOf, renamed, tierName } from './sim.js?v=efacd5ac';
+import { BASE, BOSSES, ELITES, FIVES, FOES, HARD, IDS, KINDS, NEW, PACTS, RARITY, RELICS, T, UNITS, banWhy, rarityOf, renamed, tierName } from './sim.js?v=7701f3ca';
 export { BASE };
 
 export const TALENTS = {

@@ -1,24 +1,24 @@
 // 守路試玩版的畫面、操作和聲音。規則在 sim.js，主頁的其他頁面在 pages.js，停靠站在 stops.js。圖和共用程式借用 ../squad/js/，刪掉 squad 之前要先搬過來。存檔有三份：營地（camp.js）、打到一半的一輪（save.js）、設定；不碰正式版的存檔。
-import { AIMS, BOSSES, COLS, DT, actAs, foresee, guest, pactsOf, roams, ELITES, FIVE, FOES, KINDS, LASTING, MAPS, MISTS, ITEMS, NEW, PACTS, REGIONS, RELICS, ROWS, RULES, HARD, SHAPES, SOAKS, STOPS, T, TIMED, UNITS, WHEN, betterPlan, banName, blockOf, bonuses, buy, canFight, canReopen, canRoll, canTake, cellAt, createFight, createRun, cutOf, fieldMax, finish, foeName, foeNow, fuse, goOn, isPath, isTwin, keep, levelOf, lvOf, mapAt, move, needOf, nextWave, onBench, onField, openAt, openText, opened, optOf, plan, palHere, peekRoll, posOf, powerOf, prepare, priceOf, prizeName, rangeOf, reach, regret, reopen, rollsLeft, statOf, relicText, reroll, rise, rollCost, seenTo, sell, shine, spotAt, step, takeGift, takeRelic, tierName, tierOf, topUnit, twinOf, ultOf, mistDue, lastOf, canStand, RARITY, rarityOf, typeOf, xy } from './sim.js?v=efacd5ac';
-import { relicIcon } from './relics.js?v=efacd5ac';
-import * as home from './camp.js?v=efacd5ac';
-import { dice, pack, unpack } from './save.js?v=efacd5ac';
-import { modeName, payOf, reach as passedOf, record } from './board.js?v=efacd5ac';
-import { makePages } from './pages.js?v=efacd5ac';
-import { makeCamp } from './camppage.js?v=efacd5ac';
-import { makeBoard } from './challenge.js?v=efacd5ac';
-import { makePrep } from './prep.js?v=efacd5ac';
-import { makeStops } from './stops.js?v=efacd5ac';
-import { makeUlts } from './ults.js?v=efacd5ac';
+import { AIMS, BOSSES, COLS, CUT, DT, MOVES, targets, actAs, foresee, guest, pactsOf, roams, ELITES, FIVE, FOES, KINDS, LASTING, MAPS, MISTS, ITEMS, NEW, PACTS, REGIONS, RELICS, ROWS, RULES, HARD, SHAPES, SOAKS, STOPS, T, TIMED, UNITS, WHEN, betterPlan, banName, blockOf, bonuses, buy, canFight, canReopen, canRoll, canTake, cellAt, createFight, createRun, cutOf, fieldMax, finish, foeName, foeNow, fuse, goOn, isPath, isTwin, keep, levelOf, lvOf, mapAt, move, needOf, nextWave, onBench, onField, openAt, openText, opened, optOf, plan, palHere, peekRoll, posOf, powerOf, prepare, priceOf, prizeName, rangeOf, reach, regret, reopen, rollsLeft, statOf, relicText, reroll, rise, rollCost, seenTo, sell, shine, spotAt, step, takeGift, takeRelic, tierName, tierOf, topUnit, twinOf, ultOf, mistDue, lastOf, canStand, RARITY, rarityOf, typeOf, xy } from './sim.js?v=7701f3ca';
+import { relicIcon } from './relics.js?v=7701f3ca';
+import * as home from './camp.js?v=7701f3ca';
+import { dice, pack, unpack } from './save.js?v=7701f3ca';
+import { modeName, payOf, reach as passedOf, record } from './board.js?v=7701f3ca';
+import { makePages } from './pages.js?v=7701f3ca';
+import { makeCamp } from './camppage.js?v=7701f3ca';
+import { makeBoard } from './challenge.js?v=7701f3ca';
+import { makePrep } from './prep.js?v=7701f3ca';
+import { makeStops } from './stops.js?v=7701f3ca';
+import { makeUlts } from './ults.js?v=7701f3ca';
 
-import { peek, sleep, song, sound, turn, unlock } from './sound.js?v=efacd5ac';
+import { peek, sleep, song, sound, turn, unlock } from './sound.js?v=7701f3ca';
 import { CHAR_IDS, isBoss } from '../squad/js/art/index.js';
 import { drawHero, warm } from '../squad/js/render/figure.js';
 import { button, el, put } from '../squad/js/ui/dom.js';
-import { blit, burst, fog, number, smoke, terrain } from './look.js?v=efacd5ac';
-import { blaze, fireLine, flame } from './fire.js?v=efacd5ac';
-import { SQUASH, bee, drawMob, mobBox, shadow, soul, warmMobs, wrap } from './mobs.js?v=efacd5ac';
-import './pals.js?v=efacd5ac';
+import { blit, burst, fog, number, smoke, terrain } from './look.js?v=7701f3ca';
+import { blaze, fireLine, flame } from './fire.js?v=7701f3ca';
+import { SQUASH, bee, drawMob, mobBox, shadow, soul, warmMobs, wrap } from './mobs.js?v=7701f3ca';
+import './pals.js?v=7701f3ca';
 
 const $ = id => document.getElementById(id);
 const canvas = $('canvas');
@@ -50,6 +50,8 @@ let map = MAPS[0];
 let fresh = false; // 剛換地圖，還沒調整過位置
 let selected = 0; // 點選的夥伴 uid
 let hover = 0;
+let spy = 0; // 打架時游標指著哪一隻怪
+const mouse = [0, 0]; // 游標在戰場的哪裡
 let paid = false; // 這一波的霧晶給過了沒：打完還沒按下一波就關掉網頁，再打開不會多給
 let endAt = 0; // 打完之後，什麼時候跳出結果
 let drag = null;
@@ -68,7 +70,7 @@ const pactsNow = () => (fight ? fight.perks : bonuses(run.units, optOf(run))); /
 const trick = () => map.trick?.name;
 let tales = null; // 夥伴檔案的字：要看的時候才載
 let talesOn = null;
-const needTales = () => (talesOn ??= import('./tales.js?v=efacd5ac').then(m => { tales = m.TALES; }, () => { setTimeout(() => (talesOn = null), 1e4); })); // 沒抓到就先不說話，過一會再試
+const needTales = () => (talesOn ??= import('./tales.js?v=7701f3ca').then(m => { tales = m.TALES; }, () => { setTimeout(() => (talesOn = null), 1e4); })); // 沒抓到就先不說話，過一會再試
 
 // 營地存檔 --------------------------------------------------------------
 
@@ -423,7 +425,42 @@ const topOf = (id, look) => (hero(id) ? 82 : mobBox(id, look).top);
 const left1 = n => `${Math.ceil(n)} 秒`; // 效果還剩多久
 const FLY = 20; // 會飛的怪再抬高幾格
 const CROWN = relicIcon('crown');
+const MARK = Object.fromEntries(['bythos', 'slow', 'root', 'dizzy', 'nap', 'bubble', 'pocket', 'scare', 'blind', 'sick', 'candy', 'tied', 'fell', 'aim', 'plate', 'guard', 'core', 'mist', 'duel', 'fist', 'door'].map(id => [id, relicIcon(id)])); // 頭上的狀態
+// 怪身上有什麼：[圖, 數字, 顏色, 說明]。頭上、上面的頭目血條、點牠看到的說明，都用這一份
+function stateOf(o) {
+  const sweet = o.candy > 0, hot = o.burn >= fight.hot, halt = o.dizzy > 0 && !o.nap;
+  return [
+    o.bare > 0 && [MARK.aim, Math.ceil(o.bare), '#ffe27a', `弱點：打牠多痛 ${(o.boss ? T.cast.more : T.hard.plate.more) * 100}%，沒有硬殼`],
+    o.plate && !(o.bare > 0) && [MARK.plate, '', '#cfd8ff', '厚甲：牠出手之後會露出弱點'],
+    o.link && [MARK.guard, '', '#9fe0ff', `護盾連著：少痛 ${T.link.n * 100}%。先停住、推開或打倒帶盾的那隻`],
+    o.bearer && [MARK.guard, null, '#9fe0ff', '帶盾：旁邊的怪少痛。停住、推開、打倒牠就斷'],
+    sweet && [MARK.candy, Math.ceil(o.candy), '#ffb0d0', '變成糖果：不會動，也沒有硬殼'],
+    o.burn > 0 && [flame(0, hot).img, hot ? '滿' : o.burn, hot ? '#ff9ad6' : '#ffc46a', `灼燒 ${o.burn} 層：每秒掉血`],
+    o.wet > 0 && [MARK.bythos, o.wet, '#8fdcff', `淋濕 ${o.wet} 層：每一層多痛 8%`],
+    o.nap && [MARK.nap, Math.ceil(o.dizzy), '#cfe0ff', '睡著：不會動'],
+    halt && [MARK[o.bubble ? 'bubble' : o.coin ? 'pocket' : 'dizzy'], Math.ceil(o.dizzy), '#ffe27a', o.bubble ? '關在泡泡裡：不會動' : o.coin ? '在撿錢：不會動' : '停住：不會動'],
+    o.root > 0 && [MARK.root, Math.ceil(o.root), '#8df09a', '纏住：走不動'],
+    o.scare > 0 && [MARK.scare, Math.ceil(o.scare), '#ffd0a0', '嚇到往回跑'],
+    o.slowT > 0.2 && !sweet && [MARK.slow, Math.ceil(o.slowT), '#8df09a', `走慢 ${Math.round(o.slowK * 100)}%`],
+    o.blind > 0 && [MARK.blind, Math.ceil(o.blind), '#b9a6e8', '看不見：打不中人'],
+    o.sick > 0 && [MARK.sick, '', '#b6e86a', '補不了血'],
+    o.tied > 0 && [MARK.tied, Math.ceil(o.tied), '#ff9aac', '紅線綁著：綁在一起的會一起痛'],
+    o.fell && [MARK.fell, '', '#8fdcff', '飛不動：擋得住了'],
+  ].filter(Boolean);
+}
+const wideOf = s => [...String(s ?? '')].reduce((n, c) => n + (c > 'ÿ' ? 11 : 6.6), 0);
+function marks(all, x, y) { // 一排小圖示＋數字。數字是 null 的只寫在說明裡
+  const list = all.filter(([, s]) => s !== null);
+  const wide = list.map(([i, s]) => (i ? 16 : 0) + wideOf(s) + (s === '' ? 1 : 4));
+  let at = x - wide.reduce((n, w) => n + w, 0) / 2;
+  list.forEach(([i, s, c], k) => {
+    if (i) out.drawImage(i, Math.round(at * view.z), Math.round((y - 12.5) * view.z), 16 * view.z, 16 * view.z);
+    if (s !== '') label(String(s), at + (i ? 16 : 0) + wideOf(s) / 2, y, c, 11);
+    at += wide[k];
+  });
+}
 const later = []; // 數字和名字要疊在最上面，等戰場放大後才畫
+const front = []; // 蓋在人物前面的，這一格畫完就清掉
 const canShine = u => Boolean(run) && u.star > 2 && !u.shine && Boolean(run.cores || twinOf(run, u));
 const lookAt = uid => {
   if (!looks.has(uid)) looks.set(uid, {});
@@ -570,9 +607,9 @@ function drawFriend(u, t, x, y, { dim = 1, hp = null, crown = u.crown, fast = u.
       const m = actAs(u, onField(run));
       label(m === u ? '旁邊沒有人可以照' : `照著${defName(m.id)}`, x, top - camY - 6, m === u ? '#ffb3c6' : '#d8f4ff', 13);
     }
-    const marks = [u.skin && ['倒影', '#d8f4ff'], full(u) && [{ full: '大招好了', crowd: '等怪聚過來', low: '等人受傷' }[u.when], '#ffb0f0'], u.stun > 0 && [`${u.knocked ? '暈了' : '看呆了'} ${left1(u.stun)}`, '#ffe27a'], u.hide > 0 && [`躲著 ${left1(u.hide)}`, '#e6ffb0'], u.gate > 0 && [`守門 ${left1(u.gate)}`, '#ffd0a0'], u.hype > 0 && [`痛 +${Math.round(u.hypeK * 100)}%`, '#ffb0d8'], u.pump > 0 && [`下一下 ×${u.pump}`, '#ffe27a'], u.shield > 0 && [`棉被${u.shield > 1 ? `×${u.shield}` : ''}`, '#dcecff']].filter(Boolean);
-    marks.forEach(([str, color], i) => label(str, x, top - camY - 3 - i * 12, color, 11)); // 一行一個，不要疊在一起
-    if (since(v, 'said') < 900) label(v.say, x, top - camY - 5 - marks.length * 12 - Math.min(8, since(v, 'said') / 20), v.color, 14);
+    const list = [full(u) && [MARK.core, u.when === 'full' ? '' : '等', '#ffb0f0'], u.stun > 0 && [MARK.dizzy, Math.ceil(u.stun), '#ffe27a'], u.hide > 0 && [MARK.mist, Math.ceil(u.hide), '#e6ffb0'], u.gate > 0 && [MARK.door, Math.ceil(u.gate), '#ffd0a0'], u.hype > 0 && [MARK.duel, `+${Math.round(u.hypeK * 100)}%`, '#ffb0d8'], u.pump > 0 && [MARK.fist, `×${u.pump}`, '#ffe27a'], u.shield > 0 && [MARK.guard, u.shield > 1 ? `×${u.shield}` : '', '#dcecff']].filter(Boolean);
+    if (list.length) marks(list, x, top - camY - 3);
+    if (since(v, 'said') < 900) bubble(v.say, x, top - camY - (list.length ? 20 : 6), colorOf(u.id));
   });
 }
 function vine(x, y, h, d) { // 一根藤：從地上往上捲
@@ -584,7 +621,7 @@ function vine(x, y, h, d) { // 一根藤：從地上往上捲
 function drawEnemy(o, t) {
   const v = lookAt(o.uid);
   const look = foeLook(o);
-  const [fx0, fy0] = footOf(o.x, o.y);
+  const [fx0, fy0] = footOf(...(o.boss && o.held ? posOf(fight.no, o.route, o.pos - BACK) : [o.x, o.y])); // 頭目很大：畫遠一點，才看得到擋著牠的夥伴
   // 擠在一起的錯開站，才看得出有幾隻
   const spread = o.boss ? 0 : ((o.uid * 7) % 5) - 2;
   const goal = [fx0 + spread * 4, fy0 + spread * 3];
@@ -612,6 +649,9 @@ function drawEnemy(o, t) {
   const lift = o.fly ? FLY + Math.sin(t * 4 + o.uid) * 3 : 0;
   const hit = since(v, 'hit');
   x += shoved(v) * (o.boss ? 1 : 5);
+  if (o.cast > 0 && !calm) x += Math.sin(t * 45) * 1.6; // 用力
+  if (o.ram === 'aim' && !calm) x += Math.sin(t * 50) * 1.4;
+  if (o.ram === 'run') for (const [d, w] of [[-26, 20], [-15, 30], [-5, 18]]) stroke(new Path2D(`M${x + 20} ${y + d}h${w}`), '#fff3d0', 3);
   ctx.globalAlpha = alpha;
   fill(oval(x, y, o.boss ? 48 : o.elite ? 26 : 17, 0.28), 'rgba(16, 10, 34, .32)');
   if (o.elite && !o.out) { // 菁英怪腳下一圈光，帶頭和補師的圈就是牠幫得到的範圍
@@ -646,17 +686,76 @@ function drawEnemy(o, t) {
   if (o.burn > 0 && !o.out) for (let i = 0; i < (hot ? 5 : 1 + Math.ceil(o.burn / 2)); i++) blit(ctx, blaze(Math.floor(calm ? i : t * 9 + i * 1.7), hot), x + [-11, 12, 0, -19, 20][i] * (o.boss ? 2.2 : 1), y - lift + [3, 2, 5, -4, -5][i]);
   ctx.globalAlpha = 1;
   if (o.out) return;
-  bar(x, top - 8, o.hp / o.max, '#ff6b88', o.boss ? 110 : o.elite ? 62 : 34);
-  later.push(() => {
-    const tags = [o.plate && (o.bare > 0 ? ['弱點！', '#ffe27a'] : ['厚甲', '#cfd8ff']), o.elite && [o.shell ? `${ELITES[o.elite].name} ${o.shell}` : ELITES[o.elite].name, ELITES[o.elite].color], sweet && [`糖果 ${left1(o.candy)}`, '#ffb0d0'], o.tied > 0 && fight.foes.find(x => !x.out && x.tied > 0) === o && [`綁著 ${left1(o.tied)}`, '#ff9aac'], o.nap && [`睡 ${left1(o.dizzy)}`, '#cfe0ff'], o.scare > 0 && [`嚇跑 ${left1(o.scare)}`, '#ffd0a0'], o.blind > 0 && [`看不見 ${left1(o.blind)}`, '#b9a6e8'], o.sick > 0 && ['補不了血', '#b6e86a'], o.fell && ['飛不動', '#8fdcff'], o.fried && ['好燙', '#ffb04a'], o.burn > 0 && [hot ? '滿' : String(o.burn), hot ? '#ff9ad6' : '#ffc46a', flame(0, hot).img], o.wet > 0 && [`濕${o.wet}`, '#8fdcff'], o.root > 0 ? [`纏住 ${left1(o.root)}`, '#8df09a'] : o.dizzy > 0 && !o.nap ? [`${o.bubble ? '泡泡' : o.coin ? '撿錢' : '停住'} ${left1(o.dizzy)}`, '#ffe27a'] : o.slowT > 0.2 && !sweet && [`慢 ${left1(o.slowT)}`, '#8df09a']].filter(Boolean);
-    const wide = tags.map(([s, , icon]) => [...s].reduce((n, c) => n + (c > 'ÿ' ? 11 : 5.5), 0) + (icon ? 20 : 7)); // 字有長有短，照寬度排
-    let at = x - wide.reduce((n, w) => n + w, 0) / 2;
-    tags.forEach(([s, c, icon], i) => {
-      at += (wide[i - 1] ?? 0) / 2 + wide[i] / 2;
-      if (icon) out.drawImage(icon, Math.round((at - 11) * view.z), Math.round((top - camY - 24) * view.z), icon.width * view.z, icon.height * view.z);
-      label(s, at + (icon ? 5 : 0), top - camY - 12, c, icon ? 13 : 11);
-    });
-  });
+  if (o.link) stroke(new Path2D(`M${x - 17} ${y - lift - 34}q-13 17 0 36`), '#9fe0ff', 4); // 護盾連線：身前一面光盾
+  if (o.bearer) ctx.drawImage(MARK.guard, Math.round(x - 34), Math.round(y - lift - 34), 26, 26);
+  if (o.boss) { // 血條、狀態都在畫面上面，頭上只寫牠要做什麼
+    if (o.cast > 0) later.push(() => bubble(MOVES[o.id].name, x, top - camY - 4, CASTING[o.id], 15));
+    return;
+  }
+  bar(x, top - 8, o.hp / o.max, '#ff6b88', o.elite ? 62 : 34);
+  const list = [o.elite && [null, o.shell ? `${ELITES[o.elite].name}${o.shell}` : ELITES[o.elite].name, ELITES[o.elite].color], ...stateOf(o)].filter(Boolean);
+  if (list.length) later.push(() => marks(list, x, top - camY - 12));
+}
+const BACK = 0.6; // 頭目被擋住的時候，往後畫幾格
+const CASTING = { dryas: '#8df09a', bashmu: '#ff8a4a', lanterna: '#ffe27a', procella: '#8fb8ff', cerbos: '#ff6a3c' };
+function bang(x, y, c) { // 驚嘆號：快被打到了
+  for (const [col, d] of [['#22123a', 2], [c, 0]]) {
+    ctx.fillStyle = col;
+    ctx.fillRect(Math.round(x) - 3 - d, Math.round(y) - 13 - d, 6 + d * 2, 12 + d * 2);
+    ctx.fillRect(Math.round(x) - 3 - d, Math.round(y) + 2 - d, 6 + d * 2, 5 + d * 2);
+  }
+}
+function telegraph(t) { // 頭目準備出招：地上亮出打得到的範圍，從中間往外滿，滿了就打下來；會被打到的夥伴頭上有「！」
+  for (const o of fight.bosses) if (o.cast > 0 && !o.out) {
+    const [k, m, c] = [1 - o.cast / T.cast.time, MOVES[o.id], CASTING[o.id]], [x, y] = footOf(o.x, o.y), [mx, my] = midE(o);
+    if (m.r) {
+      const [R, flat] = [m.r * TW, TH / TW];
+      ctx.globalAlpha = 0.25;
+      fill(oval(x, y, R, flat), c);
+      ctx.globalAlpha = 0.45;
+      fill(oval(x, y, R * k, flat), c);
+      ctx.globalAlpha = 1;
+      stroke(oval(x, y, R, flat), '#22123a', 6);
+      stroke(oval(x, y, R, flat), k > 0.7 && Math.sin(t * 30) > 0 ? '#ffffff' : c, 3);
+    }
+    for (let i = 0; i < 10; i++) { // 力氣往牠身上集中
+      const q = 1 - ((t * 1.3 + i / 10) % 1), a = i * 2.4;
+      front.push(() => { ctx.globalAlpha = 1 - q; ball(mx + Math.cos(a) * 96 * q, my + Math.sin(a) * 74 * q, 2 + 3 * q, c); });
+    }
+    for (const u of targets(fight, o)) if (u !== o) {
+      const [a, b] = cellFoot(u.cell), r = 32 + Math.sin(t * 12) * 3;
+      stroke(oval(a, b, r, 0.36), '#22123a', 7);
+      stroke(oval(a, b, r, 0.36), c, 4);
+      if (m.lock) front.push(() => { // 雷擊：準心從牠身上連到要劈的人
+        const [p, q] = midF(u), s = 46 - 18 * k;
+        for (const [col, w] of [['#14204a', 6], [c, 2.5]]) {
+          ctx.setLineDash([9, 8]);
+          ctx.lineDashOffset = -t * 60;
+          stroke(new Path2D(`M${mx} ${my}L${p} ${q}`), col, w);
+          ctx.setLineDash([]);
+          for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) stroke(new Path2D(`M${p + i * s} ${q + j * (s - 13)}V${q + j * s}H${p + i * (s - 13)}`), col, w + 1.5);
+        }
+      });
+      front.push(() => bang(a + 25, b - topOf(u.id) + 16 + Math.sin(t * 12) * 3, c));
+    }
+  }
+  for (const o of fight.foes) if (!o.out && o.ram === 'aim' && !o.goal.down) { // 快跑怪要衝誰
+    const k = 1 - o.ramT / T.ram.wait, [a, b] = footOf(o.x, o.y), [p, q] = cellFoot(o.goal.cell), d = Math.hypot(p - a, q - b), [i, j] = [(p - a) / d, (q - b) / d];
+    const arrow = n => new Path2D(`M${a} ${b}L${a + i * n} ${b + j * n}M${a + i * (n - 13) - j * 11} ${b + j * (n - 13) + i * 11}L${a + i * n} ${b + j * n}L${a + i * (n - 13) + j * 11} ${b + j * (n - 13) - i * 11}`);
+    stroke(arrow(d - 20), '#22123a', 10);
+    stroke(arrow(d - 20), '#8a3a2c', 6);
+    stroke(arrow(Math.max(16, (d - 20) * k)), '#ff8a4a', 6);
+    front.push(() => bang(midE(o)[0], headE(o) - 12, '#ff8a4a'));
+  }
+  for (const o of fight.foes) if (o.link && !o.out) { // 護盾連線
+    const [a, b] = [midE(o.link), midE(o)];
+    const p = new Path2D(`M${a[0]} ${a[1]}L${b[0]} ${b[1]}`);
+    stroke(p, '#1f4a86', 5);
+    ctx.setLineDash([7, 6]);
+    ctx.lineDashOffset = -t * 26;
+    stroke(p, '#9fe0ff', 2.5);
+    ctx.setLineDash([]);
+  }
 }
 
 const star5 = (x, y, r, color) => { // 畫在最上層，用實際解析度
@@ -684,6 +783,28 @@ function label(str, x, y, color, size, edge = '#22123a') {
   out.fillStyle = color;
   out.fillText(str, x * view.z, y * view.z);
 }
+function bubble(str, x, y, color, size = 12) { // 小對話框：招式的名字，邊框是那個人的顏色
+  const z = view.z;
+  out.font = `900 ${Math.round(size * z)}px ${FONT}`;
+  const [w, h] = [out.measureText(str).width + 6 * z, (size + 1) * z];
+  const [cx, b] = [Math.max(w / 2 + 6 * z, Math.min(view.w * z - w / 2 - 6 * z, x * z)), Math.max((fight?.bosses.some(o => !o.out) ? 104 : 20) * z, y * z - 7 * z)]; // 超出畫面、被上面的頭目血條蓋到，就往裡面擠
+  out.lineJoin = 'round';
+  for (const [c, more] of [[color, 9], ['#22123a', 5]]) {
+    out.strokeStyle = out.fillStyle = c;
+    out.lineWidth = more * z;
+    out.strokeRect(cx - w / 2, b - h, w, h);
+    const d = more === 9 ? 0 : 3 * z;
+    out.beginPath();
+    out.moveTo(cx - 6 * z + d, b + 3 * z);
+    out.lineTo(cx + 6 * z - d, b + 3 * z);
+    out.lineTo(cx, b + 10 * z - d * 1.4);
+    out.fill();
+  }
+  out.fillRect(cx - w / 2, b - h, w, h);
+  out.fillStyle = '#ffffff';
+  out.textAlign = 'center';
+  out.fillText(str, cx, b - size * 0.14 * z);
+}
 // 打架時發生的事 → 特效、字、聲音 ---------------------------------------------
 
 const friend = uid => fight?.friends.find(u => u.uid === uid);
@@ -691,28 +812,34 @@ const enemy = uid => fight?.foes.find(o => o.uid === uid);
 const midF = u => { const [x, y] = cellFoot(u.cell); return [x, y - topOf(u.id) * 0.5]; };
 const midE = o => { const v = lookAt(o.uid); const [x, y] = v.x === undefined ? footOf(o.x, o.y) : [v.x, v.y]; return [x, y - (o.fly ? FLY : 0) - topOf(o.id, foeLook(o)) * 0.5]; };
 const headE = o => midE(o)[1] - topOf(o.id, foeLook(o)) * 0.5;
+const foot = (u, side) => { const [x, y] = cellFoot(u.cell); return [x + side * 27, y - 5]; }; // 夥伴腳邊：左邊跳掉血，右邊跳補血
+let told = {}; // 這一波「太硬」說過幾次
 const colorOf = id => REGIONS[UNITS[id]?.region]?.color ?? (id === 'sprout' ? REGIONS.nemora.color : '#a03a6a');
-function speak(uid, str, color, gap = 1500) { // 招式名字：同一個人別一直講
+function speak(uid, str, gap = 4000) { // 招式名字：同一個人別一直講
   const v = lookAt(uid);
-  if (since(v, 'said') < gap) return;
-  Object.assign(v, { said: now, say: str, color });
+  if (since(v, 'said') >= gap) Object.assign(v, { said: now, say: str });
 }
-// 數字：同一隻連著跳就往上疊，疊太高就從頭來。big 是大招
+// 數字：短時間內打在同一個人身上的合成一個，同一個位置最多兩個。顏色跟著最痛的那一下，big 是大招
+const MERGE = 400;
 function pop(uid, n, kind, x, y, big = false) {
-  const v = lookAt(uid);
-  const s = v.stack;
-  const more = s && now - s.t < 620 && s.up < 56;
-  v.stack = { t: now, i: more ? s.i + 1 : 0, up: more ? s.up + s.tall : 0, tall: big ? 19 : 13 };
-  nums.push({ n, kind, big, x: x + (v.stack.i % 2 ? 4 : -4), y: y - v.stack.up, t0: now, dur: big ? 900 : 700 });
+  const sign = { heal: '+', ouch: '-' }[kind] ?? '';
+  const mine = nums.filter(m => m.uid === uid && m.sign === sign), last = mine.at(-1);
+  if (last && now - last.born < MERGE) {
+    if (n > last.top) Object.assign(last, { top: n, kind });
+    return void Object.assign(last, { n: last.n + n, big: last.big || big, t0: Math.max(last.t0, now - 90) });
+  }
+  if (mine.length > 1) nums.splice(nums.indexOf(mine[0]), 1);
+  if (last) last.y -= last.big ? 21 : 16;
+  nums.push({ uid, sign, n, top: n, kind, big, x, y, born: now, t0: now, dur: big ? 900 : 650 });
 }
 function drawNums() {
   for (let i = nums.length - 1; i >= 0; i--) if (now - nums[i].t0 >= nums[i].dur) nums.splice(i, 1);
   for (const m of nums) {
     const ms = now - m.t0;
     const k = ms / m.dur;
-    const h = (m.big ? [27, 23, 20] : ['burn', 'blaze', 'lava', 'soul', 'hell'].includes(m.kind) ? [15, 13, 12] : [19, 16, 14])[ms < 45 ? 0 : ms < 90 ? 1 : 2]; // 蹦出來再縮回去，每一格都重畫
+    const h = (m.big ? [27, 23, 20] : ['soul', 'hell', 'ouch', 'heal'].includes(m.kind) ? [15, 13, 12] : [19, 16, 14])[ms < 45 ? 0 : ms < 90 ? 1 : 2]; // 蹦出來再縮回去，每一格都重畫
     ctx.globalAlpha = k > 0.75 ? (1 - k) / 0.25 : 1;
-    const s = number(m.n, m.kind, h, m.big);
+    const s = number(m.sign + m.n, m.kind, h, m.big);
     blit(ctx, s, Math.max(s.mid, Math.min(view.w - s.mid, m.x)), Math.max(26, m.y) - (ms < 90 ? 0 : 15 * (k - 0.1)));
     ctx.globalAlpha = 1;
   }
@@ -793,7 +920,7 @@ const ON = {
     const o = enemy(e.uid);
     lookAt(e.uid).born = now;
     if (!e.boss) return;
-    say(foeName(o.id), BOSSES[o.id].text, '#ff9ab0', 2200);
+    say(foeName(o.id), `${BOSSES[o.id].text}${fight.friends.some(u => u.d.pacts.includes('hold')) ? '。控制的夥伴會去打斷' : ''}`, '#ff9ab0', 2600);
     play('roar', { rate: 0.85, big: 1.2 });
     shake(400, 3);
   },
@@ -807,10 +934,57 @@ const ON = {
       v.dir = o.x < u.x - 0.2 ? -1 : 1;
     } else if (SHOT[u.id]) fly(midF(u), midE(o), RANGED, u.id === 'sagitta' ? 14 : u.id === 'fennec' ? 40 : 22, SHOT[u.id]);
   },
+  aim(e) { // 頭目開始準備出招
+    play('roar', { rate: 1.35, vol: 0.55 });
+    const [x, y] = midE(enemy(e.uid));
+    ring(x, y, 70, CASTING[enemy(e.uid).id], 420, 7, 1);
+  },
+  cut(e) { // 打斷了：從出手的人拉一道光過去
+    const o = enemy(e.uid), [x, y] = midE(o), by = friend(e.by);
+    play('clash', { rate: 1.25, big: 0.6 });
+    play('shine', { rate: 1.5, vol: 0.6 });
+    shake(180, 3);
+    if (by) {
+      const a = midF(by);
+      lookAt(by.uid).cast = now;
+      chip(by.uid);
+      add(420, k => { ctx.globalAlpha = Math.min(1, (1 - k) * 2); const p = string(a, [x, y], Math.min(1, k * 4), -30); stroke(p, '#3a1c70', 12 * (1 - k) + 3); stroke(p, '#c9a4ff', 6 * (1 - k) + 2); });
+      add(420, k => { ctx.globalAlpha = 1 - k; stroke(oval(a[0], cellFoot(by.cell)[1], 40 * Math.sqrt(k), 0.36), '#c9a4ff', 6); });
+    }
+    ring(x, y, 96, '#c9a4ff', 460, 12, 1);
+    add(460, k => { for (const d of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { ctx.globalAlpha = 1 - k; stroke(new Path2D(`M${x + d[0] * (18 + 44 * k)} ${y + d[1] * (18 + 44 * k)}l${d[0] * 20} ${d[1] * 20}`), '#ffffff', 6 * (1 - k) + 1); } });
+    text('打斷！', x, headE(o) - 14, '#e2ccff', 24, 1100, 14);
+  },
+  sweep(e) { // 巴什姆橫掃：尾巴繞一圈
+    const o = enemy(e.uid), [x, y] = footOf(o.x, o.y), R = MOVES.bashmu.r * TW;
+    play('bump', { rate: 0.6, big: 0.9 });
+    shake(260, 4);
+    add(420, k => {
+      ctx.globalAlpha = Math.min(1, (1 - k) * 2);
+      const a = -0.6 + k * 7;
+      for (const [c, w, r] of [['#5a2c14', 20, 0.86], ['#e8b864', 14, 0.86], ['#fff0c0', 5, 0.95]]) { const p = new Path2D(); p.ellipse(x, y - 8, R * r, R * r * (TH / TW), 0, a - 1.9, a); stroke(p, c, w * (1 - k * 0.6)); }
+      bits(x, y - 6, R, 16, k, '#e8c888', 9);
+    });
+  },
+  crouch(e) { play('flip', { rate: 1.5, vol: 0.7 }, 200); },
+  ram(e) { // 快跑怪撞上只擋得住 1 隻的夥伴
+    const [x, y] = midF(friend(e.to));
+    play('bump', { rate: 0.75, big: 0.7 });
+    shake(180, 3);
+    impact(x + 14, y, true);
+    ring(x + 10, y, 46, '#ff8a4a', 300, 8, 1);
+  },
+  bonk(e) { // 撞到擋得住的夥伴：自己暈了
+    const [x, y] = midF(friend(e.to));
+    play('clash', { rate: 0.8, big: 0.4 });
+    ring(x + 20, y, 40, '#ffffff', 300, 7, 1);
+    text('撞暈了', midE(enemy(e.uid))[0], headE(enemy(e.uid)) - 14, '#ffe27a', 14, 900, 12);
+    lookAt(e.to).cast = now;
+  },
+  trip(e) { text('衝不出去', midE(enemy(e.uid))[0], headE(enemy(e.uid)) - 14, '#8df09a', 13, 800, 10); },
   hit(e) {
     const o = enemy(e.uid);
-    if (e.how === 'burn') return pop(e.uid, e.n, o.burn >= fight.hot ? 'blaze' : 'burn', midE(o)[0], headE(o) - 11); // 灼燒只跳小數字，不壓扁、不閃；疊滿變粉紅
-    if (e.how === 'lava' || e.how === 'bus') return pop(e.uid, e.n, 'lava', midE(o)[0], headE(o) - 11);
+    if (['burn', 'lava', 'bus'].includes(e.how)) return; // 一直在掉的血不跳數字，看血條和火就知道
     if (e.how === 'tie') { // 紅線把痛傳過來
       play('vine', { vol: 0.5, rate: 1.7 }, 200);
       struck(e.uid, 500);
@@ -851,9 +1025,9 @@ const ON = {
       const kind = e.weak ? 'hard' : { hell: 'hell', bolt: 'zap', zap: 'zap', thorn: 'thorn', splash: 'wet', claw: 'big', ult: zap ? 'zap' : 'big' }[e.how] ?? 'hit';
       pop(e.uid, e.n, kind, x, headE(o) - 11, big);
       impact(x, y, big);
-      if (e.weak && since(lookAt(e.uid), 'told') > 1300) { // 灰色數字是什麼意思
-        lookAt(e.uid).told = now;
-        text('硬', x + 26, headE(o) + 4, '#cbc4d8', 12, 700, 8);
+      if (e.weak && !(told[o.id] > 1)) { // 灰色數字是什麼意思：一種怪一波說兩次就好
+        told[o.id] = (told[o.id] ?? 0) + 1;
+        text(o.link ? '護盾' : '太硬', x + 28, headE(o) + 4, '#cbc4d8', 12, 700, 8);
       }
       if (zap) lightning(x, y);
       if (e.how === 'claw') add(200, k => {
@@ -903,7 +1077,7 @@ const ON = {
     if (since(lookAt(e.uid), 'guarded') < 500) return;
     lookAt(e.uid).guarded = now;
     lookAt(e.uid).cast = now;
-    speak(e.uid, a.d.shout, '#ffffff', 2600);
+    speak(e.uid, a.d.shout);
     fly(midF(a), midF(b), 200, 16, (x, y) => { ball(x, y, 9, '#1d5560'); ball(x, y, 7, '#7fd8bd'); ball(x - 2, y - 2, 2.5, '#d2fbe2'); });
   },
   pump(e) {
@@ -930,7 +1104,7 @@ const ON = {
   cast(e) {
     const u = friend(e.uid);
     lookAt(e.uid).cast = now;
-    speak(e.uid, u.d.shout, '#ffffff');
+    speak(e.uid, u.d.shout);
     chip(e.uid);
     const [tune, rate] = [CAST[u.id] ?? []].flat();
     if (tune) play(tune, { rate: rate ?? (tune === 'slash' ? 0.8 : 1) }, 300);
@@ -970,13 +1144,11 @@ const ON = {
   candy(e) { // 朵琪雅：怪變成糖果
     const o = enemy(e.uid), [x, y] = midE(o);
     play('pop', { rate: 1.3, vol: 1.4 }, 120);
-    text('變成糖果！', x, headE(o) - 20, '#ffb0d0', 14, 1000, 12);
     ['#ffffff', '#ff8cba', '#aeeed8'].forEach((c, i) => add(480, k => bits(x, y, 40 + i * 16, 10, k, c, 9), i * 40));
   },
   bind(e) { // 莫伊拉：紅線從她手上飛到每一隻
     const a = midF(friend(e.uid)), list = e.to.map(enemy);
     for (const o of list) add(300, k => { ctx.globalAlpha = Math.min(1, (1 - k) * 4); red(string(a, midE(o), Math.min(1, k * 2), -26)); });
-    if (list[0]) text(`綁住 ${list.length} 隻`, midE(list[0])[0], headE(list[0]) - 20, '#ff9aac', 14, 1000, 12);
   },
   mark(e) { // 阿奎菈點名：大家一起打這一隻
     play('shine', { rate: 1.4, vol: 0.7 }, 200);
@@ -997,42 +1169,28 @@ const ON = {
     add(460, k => { ctx.globalAlpha = 1 - k; for (const [d, c] of [[-34, '#35b8b0'], [-24, '#e0466a']]) stroke(string([a[0], a[1] + d], [b[0], b[1] + d], Math.min(1, k * 2), -34), c, 7 * (1 - k) + 1); });
     for (const wait of [DASH, DASH + 110]) add(520, k => { ctx.globalAlpha = 1 - k; stroke(oval(b[0], b[1] - 6, 1.6 * TW * Math.sqrt(k), TH / TW), wait > DASH ? '#fff2cc' : '#e8b864', 11 * (1 - k) + 2); bits(b[0], b[1] - 6, 96, 12, k, '#e8b864', 8); }, wait);
   },
-  wet(e) {
-    const o = enemy(e.uid);
-    if (!e.by || o.out || since(lookAt(e.uid), 'wetted') < 1300) return;
-    lookAt(e.uid).wetted = now;
-    text(`濕 +${e.n}`, midE(o)[0] + 30, headE(o) + 2, '#8fdcff', 11, 700, 12);
-  },
-  light(e) { // 第一次點燃、疊滿的時候說一聲
-    const o = enemy(e.uid);
-    const full = o.burn >= fight.hot;
-    const word = full ? 'full' : 'lit'; // 一波只喊一次，之後看火就知道
-    if (o.out || fight[word]) return;
-    fight[word] = true;
-    text(full ? '燒滿了！' : '點燃！', midE(o)[0] - 26, headE(o) + 2, full ? '#ff9ad6' : '#ffb25c', 13, 800, 12);
-  },
-  slow(e) {
-    const o = enemy(e.uid);
-    text('慢', midE(o)[0] + 16, headE(o) + 8, '#8df09a', 13, 700, 10);
-  },
+  wet() {}, // 淋濕、點燃、變慢：看牠頭上的小圖示
+  light() {},
+  slow() {},
   push(e) {
-    const o = enemy(e.uid);
-    text('推回去', midE(o)[0], headE(o) - 4, '#8fdcff', 13, 900, 12);
+    const [x, y] = midE(enemy(e.uid));
+    add(300, k => { ctx.globalAlpha = 1 - k; for (const d of [-14, 0, 14]) stroke(new Path2D(`M${x - 34 + 22 * k} ${y + d}h${22 * (1 - k)}`), '#8fdcff', 4); });
   },
   heal(e) {
     const [u, by] = [friend(e.uid), friend(e.by)];
     lookAt(e.uid).healed = now;
     const [x, y] = midF(u);
     fly(midF(by), [x, y], 180, 20, (a, b) => ball(a, b, 5, '#a8ffc0'));
-    pop(e.uid, `+${e.n}`, 'heal', x, y - 24);
+    pop(e.uid, e.n, 'heal', ...foot(u, 1));
   },
   shield(e) {
     const [u, by] = [friend(e.uid), friend(e.by)];
     fly(midF(by), midF(u), 220, 26, (x, y) => cloud(x, y, 0.9));
   },
   block(e) {
-    const [x, y] = midF(friend(e.uid));
-    text(friend(e.uid).hide > 0 ? '沒打到' : '棉被擋住了', x, y - 34, '#cfe6ff', 12, 800, 14);
+    const u = friend(e.uid), [x, y] = midF(u);
+    if (since(lookAt(e.uid), 'safe') > 700) text(u.hide > 0 ? '沒打到' : '擋住', ...foot(u, 1), '#cfe6ff', 12, 700, 8);
+    lookAt(e.uid).safe = now;
     add(260, k => {
       ctx.globalAlpha = 1 - k;
       for (const d of [-1, 1]) cloud(x + d * 30 * k, y - 12 * k, 0.8);
@@ -1041,8 +1199,7 @@ const ON = {
   ouch(e) {
     const u = friend(e.uid);
     struck(e.uid);
-    const [x, y] = midF(u);
-    pop(e.uid, `-${e.n}`, 'ouch', x, y - 18);
+    pop(e.uid, e.n, 'ouch', ...foot(u, -1));
   },
   bite(e) { lookAt(e.uid).bite = now; },
   bare(e) { // 裝甲強化：出手之後露出弱點
@@ -1127,7 +1284,10 @@ const ON = {
   mend(e) {
     const o = enemy(e.uid);
     play('heal', { rate: 0.7 });
-    text(`補血 +${e.n}`, midE(o)[0], headE(o) - 12, '#8df09a', 14, 900, 16);
+    const [x, y] = midE(o);
+    ring(x, y, 80, '#8df09a', 520, 10, 1);
+    add(700, k => { ctx.globalAlpha = 1 - k; for (let i = 0; i < 8; i++) { const [a, b] = [x + ((i * 37) % 90) - 45, y + 40 - k * 90 - (i % 3) * 14]; ctx.fillStyle = '#8df09a'; ctx.fillRect(a - 2, b - 6, 4, 12); ctx.fillRect(a - 6, b - 2, 12, 4); } });
+    text(`補血 +${e.n}`, x, headE(o) - 12, '#8df09a', 15, 1000, 16);
   },
   glare(e) {
     const [x, y] = midE(enemy(e.uid));
@@ -1136,7 +1296,6 @@ const ON = {
       ball(x, y - 30, 190 * Math.sqrt(k), '#fff3b0');
     });
     play('shine', { rate: 0.6 });
-    text('燈光好亮…', x, y - 60, '#fff3b0', 15, 1200, 12);
   },
   strike(e) {
     const [x, y] = midF(friend(e.uid));
@@ -1210,7 +1369,6 @@ const ON = {
     const [x, y] = midE(enemy(e.uid));
     play('roar', { rate: 1.1, big: 0.8 });
     shake(300, 3);
-    text('噴火！', x, y - 74, '#ffb04a', 18, 1100, 14);
     for (let i = 0; i < 26; i++) add(620, k => {
       const a = Math.PI + (((i * 37) % 26) / 26 - 0.5) * 1.5, r = (40 + ((i * 53) % 60)) * (0.6 + k * 2);
       ctx.globalAlpha = Math.min(1, (1 - k) * 2);
@@ -1725,6 +1883,7 @@ function tipUnit(u, mine) {
   const twin = u.id === 'mimis' && u.cell != null && !fight ? actAs(u, onField(run)) : null; // 現在會照著誰
   const seen = u.skin ? `現在是${defName(u.id)}的倒影` : !twin ? '' : twin === u ? '旁邊沒有別的夥伴可以照：會自己上場' : `現在會照著${defName(twin.id)}${twin.star > 1 ? ` ${'★'.repeat(twin.star)}` : ''}：「${UNITS[twin.id].shout}」${UNITS[twin.id].text(lvOf(twin))}`;
   const nodes = [top, el('p', '', `「${d.shout}」${d.text(lv)}${u.forged ? '（強化過）' : ''}`), ...(seen ? [el('p', 'got-it', seen)] : []), statBox(live ? live.power : powerOf(u, onField(run), run.no, optOf(run)), live), el('small', '', `${road ? `站路上，一次擋 ${block} 隻` : `站高台，${farOf({ range: reachOf(u) })}`}${extra}${roams(u) ? '。路上和高台都能站' : ''}`)];
+  if (d.pacts.includes('hold')) nodes.push(el('small', 'got-it', '頭目準備出招的時候，打得到牠就會去打斷'));
   if (u.star < 3 && !fight) nodes.push(el('small', '', `三個一樣的升 ${'★'.repeat(u.star + 1)}：${d.text(lv + 1)}`));
   if (u.shine) nodes.splice(seen ? 3 : 2, 0, ultBox(u, mine), ...riseBox(u, mine));
   else if (u.star > 2 && !fight) nodes.push(...shinePreview(u, mine));
@@ -1757,7 +1916,22 @@ function tipFoe(id, elite, hunt) {
   const f = FOES[id];
   const top = el('div');
   top.append(el('strong', '', `${elite ? '菁英' : ''}${foeName(id)}`), kindTag(id, elite, hunt));
-  tip([top, elite && el('p', '', ELITES[elite].text), el('p', '', f ? KINDS[f.kind].text : BOSSES[id].text), plated && el('p', 'bad', HARD.plate.text), hunt && el('p', 'got-it', '打贏牠，下一站多一次強化盟約的機會'), zone && el('p', 'bad', `新招「${SHAPES[run.wave.boss].name}」：${HARD.omen.text}`), el('small', '', `血 ${s.hp}${s.atk ? `・攻 ${Math.round(s.atk)}` : ''}${s.armor ? `・每一下少痛 ${s.armor}` : ''}${f && !elite ? '' : `・漏掉扣 ${elite ? T.elite.leak : T.bossLeak} 顆心`}`), elite && el('small', 'got-it', `打贏多給 ${T.elite.gold} 金幣、1 霧晶`)].filter(Boolean));
+  tip([top, elite && el('p', '', ELITES[elite].text), el('p', '', f ? KINDS[f.kind].text : BOSSES[id].text), !f && el('p', 'got-it', CUT), plated && el('p', 'bad', HARD.plate.text), hunt && el('p', 'got-it', '打贏牠，下一站多一次強化盟約的機會'), zone && el('p', 'bad', `新招「${SHAPES[run.wave.boss].name}」：${HARD.omen.text}`), el('small', '', `血 ${s.hp}${s.atk ? `・攻 ${Math.round(s.atk)}` : ''}${s.armor ? `・每一下少痛 ${s.armor}` : ''}${f && !elite ? '' : `・漏掉扣 ${elite ? T.elite.leak : T.bossLeak} 顆心`}`), elite && el('small', 'got-it', `打贏多給 ${T.elite.gold} 金幣、1 霧晶`)].filter(Boolean));
+}
+// 打架時游標指著誰（或手機點了誰）：人和怪都可以看
+function whoAt() {
+  const [mx, my] = mouse;
+  const near = [...fight.friends.filter(u => !u.down && UNITS[u.id]).map(u => [u, ...cellFoot(u.cell), 26, topOf(u.id)]), ...fight.foes.filter(o => !o.out).map(o => { const { x = -99, y } = lookAt(o.uid); return [o, x, y - (o.fly ? FLY : 0), o.boss ? 52 : 24, topOf(o.id, foeLook(o))]; })]
+    .filter(([, x, y, w, h]) => Math.abs(mx - x) <= w && my <= y + 12 && my >= y - h)
+    .sort((a, b) => Math.hypot(mx - a[1], my - a[2] + a[4] / 2) - Math.hypot(mx - b[1], my - b[2] + b[4] / 2));
+  return near[0]?.[0];
+}
+function tipLive(o) { // 打到一半的怪：剩多少血、身上有什麼
+  tipFoe(o.id, o.elite, o.hunt);
+  spy = o.uid;
+  const live = el('div', 'states');
+  live.append(el('b', '', `現在血 ${Math.max(0, Math.ceil(o.hp))}／${o.max}`), ...stateOf(o).map(([i, , , str]) => { const p = el('p'), g = el('img'); g.src = i.src ?? i.toDataURL(); g.alt = ''; p.append(g, document.createTextNode(str)); return p; }));
+  $('tip').firstChild.after(live);
 }
 function tipRelic(id) {
   const top = el('div');
@@ -1812,7 +1986,7 @@ function showTip(target) {
   const relic = target?.closest?.('[data-relic]');
   const perk = target?.closest?.('[data-perk]');
   const [wave, item] = ['wave', 'item'].map(k => target?.closest?.(`[data-${k}]`)?.dataset[k]);
-  hover = 0;
+  hover = spy = 0;
   if (wave) return tipWave(Number(wave));
   if (item) return tip([el('strong', '', ITEMS[item].name), el('p', '', ITEMS[item].text), el('small', '', '本波自己會用掉')]);
   if (target?.closest?.('[data-ore]')) return tip([el('strong', '', `素材 ×${run.ore}`), el('p', '', '在鍛造站用：強化招式、補一張缺的牌')]);
@@ -1830,6 +2004,7 @@ function showTip(target) {
   if (perk) return tipPerk(perk.dataset.perk);
   if (relic) return tipRelic(relic.dataset.relic);
   if (target?.closest?.('#trick')) return tip([el('strong', '', trick()), el('p', '', map.trick.text)]);
+  if (target?.closest?.('.king')) return enemy(Number(foe.dataset.king))?.out === false ? tipLive(enemy(Number(foe.dataset.king))) : tip(null);
   if (foe) {
     learned.foe = true;
     return tipFoe(foe.dataset.foe, foe.dataset.elite, foe.dataset.hunt);
@@ -1846,6 +2021,12 @@ function showTip(target) {
     return tipUnit(unitOf(uid), false);
   }
   if (offer && run?.offers[offer.dataset.offer]) return tipUnit({ id: run.offers[offer.dataset.offer].id, star: 1 }, false);
+  const seen = fight && !target?.closest?.('button, #tip, #top, #perks, #battle') && whoAt();
+  if (seen?.d) {
+    hover = seen.uid;
+    return tipUnit(seen, false);
+  }
+  if (seen) return tipLive(seen);
   if (!target?.closest?.('#tip')) tip(null);
 }
 
@@ -1996,7 +2177,8 @@ const seatUnder = e => {
 ui.addEventListener('pointerdown', e => {
   unlock();
   if (e.target.closest('.go, .tool, .plainbtn, #speed button')) play('click');
-  if (fight && e.target.closest('[data-relic], [data-core], [data-perk], [data-mist], [data-rule], [data-chip], #trick')) return showTip(e.target);
+  mouse.splice(0, 2, ...pointAt(e));
+  if (fight && (!e.target.closest('button') || e.target.closest('#trick, [data-perk]'))) return showTip(e.target);
   if (!canShop() || e.button || e.ctrlKey) return; // Mac 的 Ctrl＋點一下就是右鍵
   const o = e.target.closest('[data-offer]');
   const own = e.target.closest('[data-uid]');
@@ -2016,6 +2198,7 @@ ui.addEventListener('pointerdown', e => {
   Object.assign(drag, { x: e.clientX, y: e.clientY, moved: false });
 });
 addEventListener('pointermove', e => {
+  mouse.splice(0, 2, ...pointAt(e));
   if (!drag) return run && $('sheet').hidden && showTip(e.target);
   if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 7) {
     drag.moved = true;
@@ -2124,6 +2307,7 @@ function startFight() {
   fresh = false;
   fought = { units: run.units.map(u => ({ ...u })), opt: optOf(run), grown };
   looks = new Map();
+  told = {};
   queue.length = 0;
   fight = createFight(run.units, run.wave, run.no, optOf(run));
   acc = 0;
@@ -2144,7 +2328,8 @@ function startFight() {
   else if (on.length) say(`第 ${run.no} 波`, on.slice(0, 4).join('　'), '#fff3b0', 2200);
   else say(`第 ${run.no} 波`, '', '#fff3b0', 1200);
   $('shop').classList.add('away');
-  $('battle').hidden = false;
+  $('boss').replaceChildren();
+  $('boss').hidden = $('battle').hidden = false;
   $('hint').hidden = true;
   $('crew').replaceChildren(...fight.friends.filter(u => u.id !== 'sprout').map(u => {
     const c = el('div', `chip${u.shine ? ' shine' : ''}`);
@@ -2162,9 +2347,39 @@ const doneText = u => { // 這個人這一波做了什麼，用一句話講完
   const guard = Math.round(u.did.guard);
   const extra = Math.round(u.did.extra);
   const heal = Math.round(u.did.heal);
-  return [u.did.ults && `大招${u.ult.name} ${u.did.ults} 次`, u.did.held && `擋了 ${u.did.held} 隻`, n && `${u.d.shout} ${n} 次`, extra && `多打 ${extra}`, guard && `替人擋 ${guard} 傷害`, heal && `補 ${heal} 血`].filter(Boolean).join('，') || (u.did.dmg ? '' : '沒碰到怪，換個位置吧');
+  return [u.did.cuts && `打斷頭目 ${u.did.cuts} 次`, u.did.ults && `大招${u.ult.name} ${u.did.ults} 次`, u.did.held && `擋了 ${u.did.held} 隻`, n && `${u.d.shout} ${n} 次`, extra && `多打 ${extra}`, guard && `替人擋 ${guard} 傷害`, heal && `補 ${heal} 血`].filter(Boolean).join('，') || (u.did.dmg ? '' : '沒碰到怪，換個位置吧');
 };
+function kings() { // 畫面上面的頭目：血、狀態、下一招什麼時候來
+  const box = $('boss');
+  for (const o of fight.bosses) {
+    let d = [...box.children].find(d => d.dataset.king === String(o.uid));
+    if (!d) {
+      d = el('div', 'king dark');
+      Object.assign(d.dataset, { king: o.uid, foe: o.id });
+      const [top, hp, move] = [el('div'), el('u'), el('div', 'move')];
+      top.append(el('b', '', foeName(o.id)), el('span'), el('em'));
+      hp.append(el('i'));
+      move.append(el('i'), el('span'));
+      d.append(top, hp, move);
+      box.append(d);
+    }
+    d.hidden = o.out;
+    if (o.out) continue;
+    const [top, hp, move] = d.children, m = MOVES[o.id];
+    const [how, k, str] = o.cast > 0 ? ['aim', 1 - o.cast / T.cast.time, `準備「${m.name}」`] : o.bare > 0 ? ['bare', o.bare / T.cast.sec, `打斷了！弱點：多痛 ${T.cast.more * 100}%`] : ['', 1 - Math.max(0, o.skill) / m.every, `${o.skill > 0 ? '下一招' : '等機會'}「${m.name}」`];
+    d.className = `king dark ${how}`;
+    hp.firstChild.style.setProperty('--k', Math.max(0, o.hp / o.max));
+    move.firstChild.style.setProperty('--k', Math.min(1, k));
+    put(move.lastChild, str);
+    put(top.lastChild, `${Math.max(0, Math.ceil(o.hp))}／${o.max}`);
+    const list = stateOf(o), sig = list.map(([i, s]) => (i.src?.length ?? '火') + String(s)).join();
+    if (d.dataset.sig === sig) continue;
+    d.dataset.sig = sig;
+    top.children[1].replaceChildren(...list.map(([i, s]) => { const x = el('i'), g = el('img'); g.src = i.src ?? i.toDataURL(); g.alt = ''; x.append(g, document.createTextNode(s)); return x; }));
+  }
+}
 function crew() {
+  kings();
   for (const c of $('crew').children) {
     const u = friend(Number(c.dataset.chip));
     put(c.children[1], u.d.atk ? `傷害 ${Math.round(u.did.dmg)}` : `補 ${Math.round(u.did.heal)}`);
@@ -2175,6 +2390,7 @@ function crew() {
     c.classList.toggle('lit', since(lookAt(u.uid), 'chip') < 300);
   }
   if (hover && !$('tip').hidden && friend(hover)) tipUnit(friend(hover), false); // 打到一半，血和攻擊會變
+  if (spy && !$('tip').hidden) enemy(spy)?.out === false ? tipLive(enemy(spy)) : tip(null);
   // 還在的大招效果，倒數幾秒
   const loud = [...fight.friends].sort((a, b) => (b.hype > 0 ? b.hypeK : 0) - (a.hype > 0 ? a.hypeK : 0))[0]; // 席格娜的旗子
   const rows = Object.entries(fight.on).filter(([, s]) => s > 0).map(([id, s]) => [LASTING[id], s]);
@@ -2270,8 +2486,14 @@ function report(f) {
 function relicReport(f) { // 每個寶物這一波幫了什麼
   const pacts = Object.entries(f.aid).filter(([, n]) => n > 0);
   const many = Object.keys(f.relics).length + pacts.length;
-  if (!many && !f.burned) return null;
+  const casts = f.casts + f.cuts;
+  if (!many && !f.burned && !casts) return null;
   const box = el('div', `got dark${many > 6 ? ' many' : ''}`);
+  if (casts) { // 頭目的招，擋下來幾次
+    const d = el('div');
+    d.append(relicIcon('hold'), el('b', '', '打斷頭目'), el('span', '', f.cuts ? `準備了 ${casts} 次，打斷 ${f.cuts} 次` : `準備了 ${casts} 次，都沒打斷。「控制」的夥伴站在打得到牠的地方，就會去打斷`));
+    box.append(d);
+  }
   if (f.burned) {
     const d = el('div');
     d.append(relicIcon('fire'), el('b', '', '灼燒'), el('span', '', `燒掉 ${Math.round(f.burned)} 血`));
@@ -2350,7 +2572,7 @@ function endFight() {
   if (alive) store(snap);
   else drop();
   bars();
-  $('battle').hidden = true;
+  $('boss').hidden = $('battle').hidden = true;
   tip(null);
   hearts(run.hearts);
   if (run.phase !== 'result') return finale(f, news);
@@ -2554,7 +2776,7 @@ function clean() { // 換一輪之前，上一輪的字和特效不要留著
   sheet.hidden = true;
   tip(null);
   $('shop').classList.remove('away');
-  $('battle').hidden = $('sell').hidden = true;
+  $('boss').hidden = $('battle').hidden = $('sell').hidden = true;
 }
 function start(how) { // how：挑戰板給的條件（board.js 的 setup）；沒有就是平常的一輪
   readCamp();
@@ -2820,6 +3042,8 @@ function draw() {
   TRICKS[trick()]?.(calm ? 0 : t);
   if (run && !fight) arrows(t);
   redCells(t);
+  front.length = 0;
+  if (fight && !fight.ended) telegraph(calm ? 0 : t);
   // 亮出打得到的格子；拖著的時候亮出能放的格子。會幫旁邊加速的夥伴，幫得到的格子亮粉紫色
   if (run && !fight) {
     const d = drag?.moved ? drag : null;
@@ -2841,7 +3065,10 @@ function draw() {
       const [x, y] = cellFoot(u.cell);
       list.push({ y: y + (spot(u.cell) === 'high' ? RISE : 0), draw: () => drawFriend(u, t, x, y, { hp: u.hp / u.max }) });
     }
-    for (const o of fight.foes) list.push({ y: footOf(o.x, o.y)[1] + 0.5, draw: () => drawEnemy(o, t) });
+    for (const o of fight.foes) {
+      const y = footOf(o.x, o.y)[1] + 0.5;
+      list.push({ y: o.boss && o.held ? Math.min(y, cellFoot(o.held.cell)[1]) - 1 : y, draw: () => drawEnemy(o, t) }); // 頭目排在擋著牠的夥伴後面
+    }
   } else if (run) for (const u of onField(run)) {
     const [x, y] = cellFoot(u.cell);
     list.push({ y, draw: () => drawFriend(u, t, x, y, { dim: drag?.moved && drag.uid === u.uid ? 0.3 : 1, crown: has('crown') && topUnit(onField(run)) === u, fast: has('sleepbag') && isTwin(u, onField(run)) }) });
@@ -2886,6 +3113,11 @@ function draw() {
     f.draw(k);
     ctx.restore();
   }
+  for (const f of front) {
+    ctx.save();
+    f();
+    ctx.restore();
+  }
   drawNums();
   const j = !calm && now < shakeUntil ? shakeSize * view.z : 0;
   out.drawImage(low, Math.round(rnd(-j, j)), Math.round(rnd(-j, j)), canvas.width, canvas.height);
@@ -2906,7 +3138,7 @@ function draw() {
     if (k >= 1) banner = null;
     else {
       out.globalAlpha = k > 0.8 ? (1 - k) / 0.2 : Math.min(1, k * 12);
-      const y = fight ? 82 : 116; // 買東西時讓開上面的提示
+      const y = !fight ? 116 : fight.bosses.some(o => !o.out) ? 124 : 82; // 買東西時讓開上面的提示，打頭目時讓開牠的血條
       label(banner.title, view.w / 2, y, banner.color, 34 * (k < 0.08 ? 1.4 - k * 5 : 1));
       if (banner.sub) label(banner.sub, view.w / 2, y + 26, '#ffffff', 16);
     }

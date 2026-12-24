@@ -1,7 +1,7 @@
 // 主頁和暫停選單打開的頁面：本場招募池和圖鑑、招募、戰績、怎麼玩。只管畫面；規則在 camp.js，疊畫面和畫圖的工具由 main.js 給
-import { BOSSES, ELITES, FIVE, FOES, GIFTED, IDS, KIN, KINDS, MISTS, NEW, PACTS, RARITY, REGIONS, RELICS, T, UNITS, foeName, needOf, openText, rarityOf, tierName, typeOf, ultOf } from './sim.js?v=efacd5ac';
-import * as home from './camp.js?v=efacd5ac';
-import { setup } from './board.js?v=efacd5ac';
+import { CUT, BOSSES, ELITES, FIVE, FOES, GIFTED, IDS, KIN, KINDS, MISTS, NEW, PACTS, RARITY, REGIONS, RELICS, T, UNITS, foeName, needOf, openText, rarityOf, tierName, typeOf, ultOf } from './sim.js?v=7701f3ca';
+import * as home from './camp.js?v=7701f3ca';
+import { setup } from './board.js?v=7701f3ca';
 
 
 export function makePages(k) {
@@ -250,7 +250,7 @@ export function makePages(k) {
         box.append(pic, el('h2', '', `菁英怪：${ELITES[id].name}`), el('p', '', ELITES[id].text), el('small', '', `戴著王冠，血是一般的 ${T.elite.hp} 倍，漏掉扣 ${T.elite.leak} 顆心。打贏多給 ${T.elite.gold} 金幣和 1 霧晶`));
       } else {
         pic.append(face(id));
-        box.append(pic, el('h2', '', foeName(id)), kindTag(id), el('p', '', FOES[id] ? KINDS[FOES[id].kind].text : BOSSES[id].text));
+        box.append(pic, el('h2', '', foeName(id)), kindTag(id), el('p', '', FOES[id] ? KINDS[FOES[id].kind].text : BOSSES[id].text), ...(BOSSES[id] ? [el('p', 'got-it', CUT)] : []));
         if (KIN[id]) box.append(el('small', '', `同族的夥伴：${UNITS[KIN[id]].name}`));
       }
       return box;
@@ -446,6 +446,9 @@ export function makePages(k) {
         ['買夥伴', `每一波 ${T.gold} 金幣，一個 ${T.price} 金幣，先放待機區。三個一樣的合成高一星，再送你一個。不要的賣掉拿回 1 金幣。想留的牌按右鍵，換一批也不會不見`],
         ['出擊準備', '出發前先看招募池和核心夥伴，還能封鎖一種怪。盟約試煉有三階，條件自己挑：敵人會有新的打法，選得越多，霧晶越多'],
         ['擺位置，看他們守', `先看得到怪從哪條路來。擋路的放路上，遠攻的放高台，打架是自動的。漏掉一隻扣 1 顆心，菁英怪扣 ${T.elite.leak} 顆，Boss 扣 ${T.bossLeak} 顆`],
+        ['頭目出招', `頭目出招前會站著準備 ${T.cast.time} 秒，地上亮出打得到的範圍。停住或推開牠就能打斷，牠還會露出弱點。「控制」的夥伴會自己去打斷，每人 ${T.cast.rest} 秒一次；四星的大招也可以選「頭目出招」時再放`],
+        ['衝鋒和護盾', `第 ${T.ram.since} 波起，有的快跑怪會衝過來撞人：用擋得住 2 隻以上的夥伴接，牠會自己撞暈。第 ${T.link.since} 波起，有的厚血怪會用護盾連著旁邊的怪：先停住、推開或打倒帶盾的`],
+        ['看說明', '打架的時候，滑鼠移到（手機點一下）夥伴、怪和上面的頭目，就看得到他們身上有什麼、會做什麼'],
         ['越來越稀有', `一開始只遇得到普通的夥伴。撐過第 ${T.bossAt.slice(0, 3).join('、')} 波的 Boss，營地會自動升級，依序開放稀有、罕見、史詩以上，剛開放那一波一定來一個。史詩以上要先在主頁招募`],
         ['湊盟約', '每個夥伴有 1～3 種盟約，寫在牌的最上面。場上湊到 2 種不一樣的夥伴就有效果，地區的盟約湊到 4 種更強。左邊看得到湊到哪了'],
         ['選停靠站', '打完一波，選下一站：招募站買最多牌，鍛造站強化招式，盟約站讓一個盟約本波多算 1 種，補給站補心和偵查'],
