@@ -4,7 +4,7 @@ export const T = {
   gold: 10, price: 3, offers: 5, bench: 8, waves: 10, hearts: 10, bossLeak: 5,
   field: [3, 4, 5, 6, 7, 8], // 第 1～6 波最多能上場幾個，之後都是 8
   grow: [1, 2.2, 4.6], // 每顆星的攻擊和血
-  foeHp: 1.39, foeAtk: 1.16, // 每一波的怪比上一波強多少
+  foeHp: 1.45, foeAtk: 1.16, // 每一波的怪比上一波強多少
   more: 1.18, moreAtk: 1.075, // 第 10 波後（無限模式）：每一波的怪比上一波強多少
   base: 0.88, boss: 1.3, count: [6, 0.75], // 第一波幾隻、每一波多幾隻
   bossAt: [3, 6, 8, 10],
@@ -21,7 +21,10 @@ export const T = {
   pact: { boost: 4, flag: 2 }, // 強化一個盟約（王關獎勵）、盟約增員（盟約站）各要幾金幣
   supply: { heal: 3, heals: 2, scout: 1, see: 3 }, // 補給站：補一顆心幾金幣、一次最多補幾顆、偵查幾金幣、看得到後面幾波
   pool: [11, 5, 4, 3], // 均衡推薦：普通、稀有、罕見、史詩以上各帶幾個。每日挑戰、約戰的名單也照這樣抽
-  deck: { max: 23, least: 15, plain: 3, core: 3 }, // 本場招募池最多、最少幾名（10 名以下會一直抽到同一批，太好升三星），普通的最少幾名（前三波只遇得到他們，只帶一兩名馬上就三星），核心夥伴最多幾名
+  deck: { max: 23, least: 15, plain: 6, core: 3 }, // 本場招募池最多、最少幾名（10 名以下會一直抽到同一批，太好升三星），普通的最少幾名（前幾波大多是他們，只帶三名馬上就三星，通關率多兩成），核心夥伴最多幾名
+  // 稀有度的機率：一行是一波，稀有、罕見、史詩以上各幾 %，剩下的都是普通；第 10 波以後照最後一行。這是均衡推薦的人數，帶得少就照比例少，帶得多就多，最多算到 most 名
+  odds: [[15, 3, 1], [17, 4, 2], [20, 5, 3], [27, 9, 4], [27, 11, 5], [26, 13, 6], [23, 18, 8], [23, 18, 10], [22, 17, 13], [22, 17, 14]], most: [7, 6, 5],
+  coreAt: [1, 2, 4, 6], // 核心夥伴：普通、稀有、罕見、史詩以上最晚第幾波一定來
   // 盟約試煉的條件：空襲增援多幾成怪、第幾秒來；菁英怪每一波多幾點護甲、出手後露出弱點幾秒、多痛幾成、飛的隔幾秒露一次；一波換幾批、寶箱多幾個選項；追擊在第幾波；
   // 紅色格子幾秒打一次、提早幾秒警告、扣幾成血、暈幾秒；一擁而上把時間縮成幾成；雙頭目各剩幾成血、第二隻幾成攻擊；人口 +1 之後，試煉 III 和第 10 波以後的怪多幾成
   hard: { raid: { since: 4, n: 0.2, from: 8 }, plate: { armor: 4, sec: 0.8, more: 0.5, every: 2.5 }, thin: { rolls: 1, more: 1 }, chase: { at: [4, 7, 9] }, omen: { every: 8, warn: 2, hurt: 0.45, stun: 1.5 }, rush: { from: 0.3, gap: 0.6 }, twin: { hp: 0.65, atk: 0.7 }, crowd: { more: 0.1 } },
@@ -410,7 +413,7 @@ export const RARITY = [
   ['唯一', 'linear-gradient(90deg, #ff9a94, #ffd76a 25%, #93e58c 50%, #86c6ff 75%, #d3a2ff)'],
 ].map(([name, color, ink = '#1a1030']) => ({ name, color, ink }));
 // 寶物：rare 是第幾級，沒寫的是 1（普通），解鎖的價錢是 4 + 2 × 第幾級；type 是哪一類，沒寫的是「戰力」
-// 夥伴：tier 是 1 普通、2 稀有、3 罕見、4 史詩以上，每撐過一隻 Boss 多開放一種；史詩以上是哪一種寫在這裡
+// 夥伴：tier 是 1 普通、2 稀有、3 罕見、4 史詩以上，越高越晚才常來（T.odds）；史詩以上是哪一種寫在這裡
 const PALS = { endana: 4, turris: 5, signa: 6, dulcia: 4, moira: 5, aquila: 6, umbra: 7, sirocco: 8, ultima: 9, mimis: 10 };
 export const rarityOf = id => RARITY[(RELICS[id] ? RELICS[id].rare ?? 1 : PALS[id] ?? UNITS[id].tier) - 1];
 export const tierName = n => RARITY[n - 1].name + (n === T.pool.length ? '以上' : '');
@@ -647,7 +650,7 @@ export const RULES = {
   small: { name: '六人行', n: 2, text: '最多上場 6 個' },
   frail: { name: '三顆心', n: 2, text: '只有 3 顆心' },
   thick: { name: '厚皮', n: 2, text: '怪的血多 15%', hp: 1.15 },
-  early: { name: '頭目趕路', n: 2, text: '前三隻 Boss 都提早一波來，稀有的夥伴不會提早' },
+  early: { name: '頭目趕路', n: 2, text: '前三隻 Boss 都提早一波來' },
   elites: { name: '菁英潮', n: 3, text: '第 4 波開始，每一波多一隻菁英怪' },
 };
 const twist = (rules, mist, k, one = 1) => [...rules.map(id => RULES[id]), MISTS[mist]].reduce((n, x) => (one ? n * (x?.[k] ?? 1) : n + (x?.[k] ?? 0)), one);
@@ -1748,11 +1751,16 @@ function crowds(run) {
   });
 }
 export const tierOf = (run, n) => run.pool.filter(id => UNITS[id].tier === n);
-// 稀有度：一開始只有普通，每撐過一隻 Boss 營地自動升級，多開放一種。看現在第幾波就知道，不用另外存。契約「頭目趕路」只讓 Boss 提早，開放的時間不變
-export const openAt = n => (n > 1 ? T.bossAt[n - 2] : 0); // 第 n 種要撐過第幾波，普通是 0
-export const openText = (n, run) => (n < 2 ? '一開始就有' : `第 ${openAt(n)} 波${run && !run.waves[openAt(n) - 1].boss ? '' : ' Boss '}後`);
-export const levelOf = run => T.pool.filter((_, i) => openAt(i + 1) < run.no).length; // 開放到第幾種
-export const opened = run => (run.no > 1 && openAt(levelOf(run)) === run.no - 1 ? levelOf(run) : 0); // 這一波剛開放第幾種，沒有就是 0
+// 稀有度：帶進來的夥伴第 1 波就可能來，每一波多一點。回傳第 no 波四種各幾 %，ids 是招募池。畫面上寫的和真的抽的都是這一份
+export function oddsAt(ids, no) {
+  const n = T.pool.map((_, i) => ids.filter(id => UNITS[id].tier === i + 1).length);
+  const rare = T.odds[Math.min(no, T.odds.length) - 1].map((p, i) => (p * Math.min(n[i + 1], T.most[i])) / T.pool[i + 1]);
+  const all = [n[0] && rare.reduce((left, p) => left - p, 100), ...rare], sum = all.reduce((a, p) => a + p, 0) || 1;
+  return all.map(p => (100 * p) / sum);
+}
+const beaten = run => run.waves.slice(0, run.no - 1).filter(w => w.boss).length; // 打贏過幾隻 Boss
+// 打贏 Boss 的下一批一定有一張：第一隻稀有、第二隻罕見、之後都是史詩以上。回傳第幾種，這一波不是就回傳 0
+export const treatOf = run => (run.waves[run.no - 2]?.boss ? Math.min(T.pool.length, beaten(run) + 1) : 0);
 const knows = (run, id) => Boolean(run.talents?.includes(id));
 // 指定亂數種子的一輪（每日挑戰、約戰），後面的怪不受玩家怎麼買影響
 const later = run => { const no = run.waves.length + 1; const rng = run.mode?.seed ? dice(run.mode.seed + no * 7919) : run.rng; run.waves.push(fence(moreWave(no, rng), run.ban, rng)); harden(run); };
@@ -1773,26 +1781,31 @@ export function goOn(run) {
   more(run);
   return true;
 }
-function stock(run) {
-  const level = levelOf(run), pool = run.pool.filter(id => UNITS[id].tier <= level);
-  const open = [];
-  let room = (run.stop === 'recruit' ? T.offers : T.few) - run.offers.filter(o => o?.kept).length; // 留著的牌也佔位子
-  const near = run.vow ? pool.filter(id => UNITS[id].pacts.includes(run.vow)) : []; // 立約：比較常遇到那個盟約的夥伴
+function draw(run) { // 抽一張：先照這一波的機率抽稀有度，再從那一種裡抽一個人，每個人一樣常來
+  let x = run.rng() * 100;
+  const all = tierOf(run, 1 + oddsAt(run.pool, run.no).findIndex(p => (x -= p) < 0));
+  const near = run.vow && run.rng() < 0.2 ? all.filter(id => UNITS[id].pacts.includes(run.vow)) : []; // 立約：比較常遇到那個盟約的夥伴
+  return pickOne(near.length ? near : all, run.rng);
+}
+function stock(run, first) { // first：這一波的第一批
+  const open = [], treat = first ? tierOf(run, treatOf(run)) : []; // 打贏 Boss 送的，一定有位子
+  let room = Math.max(treat.length ? 1 : 0, (run.stop === 'recruit' ? T.offers : T.few) - run.offers.filter(o => o?.kept).length); // 留著的牌也佔位子
   run.offers = Array.from({ length: T.offers }, (_, i) => {
     if (run.offers[i]?.kept) return run.offers[i];
     if (room-- <= 0) return null;
     open.unshift(i);
-    const id = near.length && run.rng() < 0.2 ? pickOne(near, run.rng) : pickOne(pool, run.rng);
-    return id ? { id, kept: false } : null;
+    return { id: draw(run), kept: false };
   });
-  for (const i of open) { // 核心夥伴：他的稀有度一開放，第一批一定有他。沒有位子就先欠著
-    const id = run.must.find(id => UNITS[id].tier <= level && !run.offers.some(x => x?.id === id));
-    if (id) run.offers[i] = { id, kept: false };
-  }
-  shown(run, open.map(i => run.offers[i]?.id));
+  // 一定要來的：打贏 Boss 送的那一張（搭便車三張），再來是到了那一波還沒來過的核心夥伴。沒有位子的核心先欠著
+  const due = [...new Set(run.must)].filter(id => run.no >= T.coreAt[UNITS[id].tier - 1]);
+  const sure = due.filter(id => treat.includes(id));
+  while (treat.length && sure.length < (knows(run, 'hike') ? 3 : 1)) sure.push(pickOne(treat, run.rng));
+  sure.push(...due.filter(id => !treat.includes(id)));
+  open.forEach((i, k) => sure[k] && (run.offers[i] = { id: sure[k], kept: false }));
+  shown(run, open.map(i => run.offers[i].id));
 }
-// 要指定換成誰的時候，換掉哪一張：第一張沒留著的。核心夥伴至少留一張，skip 的不換
-const spare = (run, skip = []) => run.offers.find((o, i) => o && !o.kept && !skip.includes(o.id) && (!run.picks.includes(o.id) || run.offers.some((x, k) => k !== i && x?.id === o.id)));
+// 要指定換成誰的時候，換掉哪一張：第一張沒留著的。核心夥伴至少留一張
+const spare = run => run.offers.find((o, i) => o && !o.kept && (!run.picks.includes(o.id) || run.offers.some((x, k) => k !== i && x?.id === o.id)));
 // 核心夥伴出現過、或已經在隊伍裡：保證就結束了（重逢要出現兩次，一批只算一次）
 function shown(run, ids) {
   for (const id of new Set(ids)) if (run.must.includes(id)) run.must = run.must.toSpliced(run.must.indexOf(id), 1);
@@ -1803,10 +1816,7 @@ export function peekRoll(run) {
   const copy = { ...run, rng: dice(run.rng.at()), offers: [...run.offers], stats: { ...run.stats }, free: 1 };
   return reroll(copy) ? copy.offers.filter(o => o && !o.kept).map(o => o.id) : null;
 }
-function welcome(run) { // 剛開放的稀有度：第一批至少來一張，搭便車（天賦）三張
-  const fresh = tierOf(run, opened(run));
-  for (let n = (knows(run, 'hike') ? 3 : 1) - run.offers.filter(o => o && !o.kept && fresh.includes(o.id)).length; n > 0 && fresh.length && spare(run, fresh); n--) shown(run, [(spare(run, fresh).id = pickOne(fresh, run.rng))]);
-}
+
 // 閃耀：一個三星夥伴＋一顆星核。做不成回傳原因
 export function shine(run, uid) {
   const u = run.units.find(o => o.uid === uid);
@@ -1853,10 +1863,14 @@ export function fuse(run, uid) {
   run.gifts.push(present(run));
   return '';
 }
-function present(run) { // 升星送的三選一：比現在開放的再高一種。那一種沒有人就往下找
-  let n = Math.min(T.pool.length, levelOf(run) + 1);
+export function giftOf(run) { // 升星送的是第幾種：一開始是稀有，每打贏一隻 Boss 高一種。那一種沒有人就往下找
+  let n = Math.min(T.pool.length, beaten(run) + 2);
   while (n > 1 && !tierOf(run, n).length) n--;
-  return mix(tierOf(run, n).length ? tierOf(run, n) : run.pool, run.rng).slice(0, 3);
+  return n;
+}
+function present(run) { // 升星送的三選一
+  const list = tierOf(run, giftOf(run));
+  return mix(list.length ? list : run.pool, run.rng).slice(0, 3);
 }
 export const optOf = run => ({ gold: run.gold, relics: run.relics, boosts: run.boosts, plus: [run.vow, run.flag].filter(Boolean), items: run.items, rules: run.rules, hard: run.hard, crew: run.crew, mist: run.mist, lost: heartMax(run) - run.hearts });
 // 下一波，停在選的那一站。run.stops 是「這一波打完可以去哪」，買東西的時候就先看得到
@@ -1882,8 +1896,7 @@ export function nextWave(run, stop = 'recruit') {
   run.gratis = run.stop === 'supply' && knows(run, 'ticket');
   run.free = run.stop !== 'recruit' ? 0 : knows(run, 'bulk') ? 2 : knows(run, 'market') ? 1 : 0;
   run.wave = run.waves[run.no - 1];
-  stock(run);
-  welcome(run);
+  stock(run, true);
   run.phase = 'shop';
 }
 // 換地圖：站得住的留在原地，站不住的搬到最近的空格

@@ -1,5 +1,5 @@
 // 停靠站的畫面：打完選下一站、王關獎勵、鍛造／盟約／補給站裡做的事、開局立約。只管畫面，規則在 sim.js，工具由 main.js 給
-import { AIMS, FOES, ITEMS, MISTS, PACTS, REGIONS, RELICS, RULES, STOPS, T, UNITS, answer, bonuses, boost, borrow, buyItem, copy, foeName, forge, heal, heartMax, prizeName, lookAhead, mapAt, lvOf, melt, needOf, onField, optOf, seenTo, tierOf, vow } from './sim.js?v=7701f3ca';
+import { AIMS, FOES, ITEMS, MISTS, PACTS, REGIONS, RELICS, RULES, STOPS, T, UNITS, answer, bonuses, boost, borrow, buyItem, copy, foeName, forge, heal, heartMax, prizeName, lookAhead, mapAt, lvOf, melt, needOf, onField, optOf, seenTo, tierOf, vow } from './sim.js?v=103c0d9c';
 
 const starsOf = n => '★'.repeat(n);
 const bare = run => bonuses(run.units, { ...optOf(run), plus: run.vow ? [run.vow] : [] }); // 還沒算本波增員的盟約
@@ -211,8 +211,8 @@ export function makeStops(k) {
         close();
         k.ask();
       });
-      const who = tierOf(run, 1).filter(x => UNITS[x].pacts.includes(id)).map(x => UNITS[x].name);
-      b.append(relicIcon(id), el('div', 'n', PACTS[id].name), el('p', '', PACTS[id].text(PACTS[id].n[0])), el('small', '', who.length ? `先找${who.slice(0, 3).join('、')}` : '本場比較晚才遇得到'));
+      const who = run.pool.filter(x => UNITS[x].pacts.includes(id)).sort((a, b) => UNITS[a].tier - UNITS[b].tier).map(x => UNITS[x].name);
+      b.append(relicIcon(id), el('div', 'n', PACTS[id].name), el('p', '', PACTS[id].text(PACTS[id].n[0])), el('small', '', who.length ? `先找${who.slice(0, 3).join('、')}` : '招募池裡沒有這種夥伴'));
       return b;
     }));
     k.open(true, el('h1', '', '立約：選一種盟約'), el('p', '', '本場一直多算一種夥伴，所以場上只要 1 種就湊成'), row);

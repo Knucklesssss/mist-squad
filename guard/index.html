@@ -144,9 +144,18 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 #roll, #station { padding: 8px 6px; font-size: 17px; }
 #station { display: flex; gap: 7px; align-items: center; justify-content: center; background: #ffd34d; color: #3b2208; font-size: 16px; }
 #station img { width: 32px; height: 32px; }
-#opens { padding: 5px 4px 6px; border: 2px solid var(--c); border-radius: 12px; background: #1a1030; text-align: center; line-height: 1.3; }
-#opens b { display: block; font-size: 14.5px; color: var(--c); } #opens span { font-size: 12.5px; font-weight: 700; color: #cbbce6; }
-#opens.new { background: var(--c); box-shadow: 0 0 16px 4px var(--c); } #opens.new b, #opens.new span { color: #1a1030; }
+#opens { padding: 4px 3px 5px; border: 2px solid #7a5fc0; border-radius: 12px; background: #1a1030; text-align: center; line-height: 1.35; }
+#opens b { display: block; font-size: 13px; color: #cbbce6; } #opens > span { display: grid; grid-template-columns: auto auto; justify-content: space-between; font-size: 12px; font-weight: 800; white-space: nowrap; text-align: left; }
+#opens.new { border-color: var(--c); box-shadow: 0 0 16px 4px var(--c); } #opens.new b { color: var(--c); }
+/* 每一波的機率：一波一根柱子，最下面是普通 */
+#ui .chances .say { display: flex; justify-content: space-between; gap: 5px; margin: 0; font-size: 12px; font-weight: 800; line-height: 1.4; white-space: nowrap; }
+.chances .nil, #opens .nil { opacity: .5; }
+.bars { display: flex; gap: 2px; height: 66px; }
+#ui .bars button { flex: 1; min-width: 0; display: flex; flex-direction: column-reverse; gap: 1px; margin: 0; padding: 2px 4px 0; border-radius: 6px; background: none; }
+#ui .bars .on { background: #4b3a72; }
+.bars i { flex: 0 0 0; min-height: 2px; } .bars i:nth-child(1) { opacity: .4; }
+#ui .bars small { order: -1; margin: 0; font-size: 11px; line-height: 14px; color: #cbbce6; } #ui .bars .on small { color: #ffd34d; font-weight: 800; }
+#tip .chances { margin: 6px 0; padding: 6px 10px 4px; border-radius: 10px; background: #241a40; color: #fff; }
 #roll.free, .tocamp.free { background: linear-gradient(#ffe88a, #ffc23c); color: #7a1c10; box-shadow: 0 0 16px 4px #ffb52e; }
 .relic.core { box-shadow: inset 0 0 0 2px #ff9cf0; }
 .seat.shine { border-color: #ff9cf0; background: linear-gradient(135deg, #a03a7a, #8a6a1c 50%, #2f6a8a); }
@@ -365,7 +374,7 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 .pal em.can { margin: 1px 3px 0; border-radius: 6px; background: #9fe0ff; color: #12304a; }
 .info { align-self: start; min-height: 400px; }
 .info-top { display: flex; gap: 12px; align-items: center; }
-.info-top canvas { width: 150px; height: 130px; flex: none; border-radius: 12px; background: #37285a; image-rendering: pixelated; }
+.info-top canvas { width: 110px; height: 104px; flex: none; border-radius: 12px; background: #37285a; image-rendering: pixelated; }
 
 .info .lv { display: flex; gap: 9px; margin-top: 5px; }
 .info .lv b { flex: 0 0 44px; color: #ffd34d; }
@@ -375,10 +384,12 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 .mine .row { margin: 0 0 5px; } #sheet .mine .row { gap: 7px; } .mine .row button { flex: 1; padding: 7px 6px; font-size: 14px; }
 /* 本場招募池：一行十張、一共五行，全部看得到，不用捲 */
 #sheet .poolbox { display: grid; gap: 5px; align-content: start; padding: 9px 14px 10px; }
-.counts { display: flex; gap: 16px; align-items: baseline; }
+.pooltop { display: grid; grid-template-columns: 1fr 304px; gap: 5px 12px; align-items: end; }
+.pooltop .chances { grid-area: 1 / 2 / 3 / 3; }
+.counts { display: flex; flex-wrap: wrap; gap: 0 16px; align-items: baseline; }
 .counts b { flex: none; font-size: 18px; color: #ffd34d; }
 .counts b.low { color: #ffb3c0; }
-#sheet .counts p { flex: 1; font-size: 13.5px; color: #cbbce6; text-align: right; }
+#sheet .counts p { flex: 0 0 100%; font-size: 13.5px; color: #cbbce6; }
 #sheet .counts p.bad { color: #ffb3c0; font-weight: 700; }
 select { max-width: 100%; padding: 4px 6px; border: 2px solid #7a5fc0; border-radius: 9px; background: #37285a; color: #fff; font: 700 13.5px/1.3 system-ui, "PingFang TC", "Microsoft JhengHei", sans-serif; }
 select:focus-visible, input:focus-visible { outline: 3px solid #ffd34d; outline-offset: 1px; }
@@ -386,7 +397,7 @@ select:focus-visible, input:focus-visible { outline: 3px solid #ffd34d; outline-
 .sift select { flex: 1; min-width: 0; }
 .poolbox .tier { gap: 6px; }
 .poolbox .tier-name { flex: 0 0 78px; padding-top: 8px; }
-.poolbox .tier-name b { font-size: 17px; color: var(--c); } .poolbox .tier-name small { white-space: pre-line; }
+.poolbox .tier-name b { font-size: 17px; color: var(--c); } .poolbox .tier-name small { white-space: pre-line; font-size: 12.5px; }
 .poolbox .empty .tier-name small { font-weight: 700; color: #ffb3c0; }
 .poolbox .pals { gap: 4px; min-height: 89px; align-items: center; }
 .member { width: 62px; padding: 2px; border-width: 2px; border-radius: 10px; font-size: 12px; }
@@ -406,8 +417,10 @@ select:focus-visible, input:focus-visible { outline: 3px solid #ffd34d; outline-
 .pooled .info { max-height: 618px; overflow-y: auto; }
 .info-pic img { height: 96px; margin-bottom: 8px; }
 .gacha { grid-template-columns: 350px 1fr; }
-.draw { display: grid; justify-items: center; align-content: start; gap: 8px; text-align: center; min-height: 480px; }
-.stage { position: relative; overflow: hidden; display: grid; place-content: center; width: 318px; height: 198px; border-radius: 16px; background: radial-gradient(circle, #54407f, #241a40 72%); }
+.draw { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; height: 618px; }
+.about { flex: 1; min-height: 0; width: 100%; overflow-y: auto; display: grid; justify-items: center; align-content: start; gap: 7px; scrollbar-width: thin; scrollbar-color: #7a5fc0 transparent; }
+.stage, .draw .screen { flex: none; width: 318px; height: 196px; border-radius: 16px; }
+.stage { position: relative; overflow: hidden; display: grid; place-content: center; border-radius: 16px; background: radial-gradient(circle, #54407f, #241a40 72%); }
 .stage > * { position: relative; }
 .stage.high::before { content: ''; position: absolute; inset: -80px; background: repeating-conic-gradient(var(--c) 0 12deg, transparent 0 30deg); opacity: .55; animation: turn 16s linear infinite; } /* 史詩以上：後面有一圈光 */
 .stage.only::before { background: repeating-conic-gradient(#ff9a94 0 12deg, transparent 0 24deg, #ffd76a 0 36deg, transparent 0 48deg, #93e58c 0 60deg, transparent 0 72deg, #86c6ff 0 84deg, transparent 0 96deg, #d3a2ff 0 108deg, transparent 0 120deg); opacity: .8; }
@@ -608,6 +621,19 @@ button.have-it:disabled { box-shadow: none; cursor: default; }
 .tabs.small { margin: 8px 0 4px; } .tabs.small button { padding: 4px 16px; font-size: 14px; }
 .pactline { margin-top: 6px !important; font-size: 13.5px !important; } .pactline .tag { margin-right: 7px; font-size: 12px; } .pactline small { display: block; font-size: 12.5px; }
 .pactlist { text-align: left; }
+/* 夥伴示範：小視窗、星級、招式開關、一句結果 */
+.demo { display: grid; gap: 7px; width: 100%; }
+.screen { position: relative; padding: 0; border-radius: 13px; overflow: hidden; background: #241a40; line-height: 0; }
+#sheet .screen canvas { width: 100%; height: auto; margin: 0; border-radius: 0; background: none; image-rendering: auto; animation: none; }
+.screen.stopped::after { content: '\25B6'; position: absolute; inset: 0; margin: auto; width: 58px; height: 58px; border-radius: 50%; background: rgba(36, 26, 64, .86); color: #ffd34d; font-size: 26px; line-height: 58px; text-indent: 4px; }
+.picks { display: flex; gap: 4px; }
+.picks button { padding: 5px 8px; border-radius: 9px; background: #37285a; font-size: 13px; font-weight: 800; white-space: nowrap; }
+.picks button.on { background: #ffd34d; color: #3b2208; }
+.flip { display: flex; margin-left: auto; }
+.flip button:first-child { border-radius: 9px 0 0 9px; } .flip button:last-child { border-radius: 0 9px 9px 0; }
+#sheet .demo p { margin: 0; text-align: left; } #sheet .demo .tells { color: #ffd34d; font-weight: 800; }
+.book .demo small { text-align: left; font-size: 13px; line-height: 1.35; }
+.about .demo { display: contents; } .about .demo > * { width: 100%; } .about .demo small { order: 1; }
 #sheet .fine { font-size: 14px; color: #cbbce6; } #sheet .locked { color: #a99ac4; font-size: 14px; }
 .info .rare { margin: 0 0 5px; } .info-top .rare { margin: 0 6px 0 0; }
 .list { max-height: 625px; overflow-y: auto; }
@@ -639,7 +665,7 @@ button.have-it:disabled { box-shadow: none; cursor: default; }
         <div id="gold"></div>
         <button id="roll" class="big" type="button">換一批<small>1 金幣（R）</small></button>
         <button id="station" class="big" type="button" hidden></button>
-        <button id="opens" type="button" hidden><b></b><span></span></button>
+        <button id="opens" type="button"><b></b><span></span></button>
         <button id="gift" class="big go" type="button" hidden>領夥伴</button>
       </div>
       <div id="mid">
@@ -658,6 +684,6 @@ button.have-it:disabled { box-shadow: none; cursor: default; }
     <div id="toasts" role="status"></div>
   </div>
 </div>
-<script type="module" src="main.js?v=7701f3ca"></script>
+<script type="module" src="main.js?v=103c0d9c"></script>
 </body>
 </html>

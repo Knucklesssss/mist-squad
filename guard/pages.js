@@ -1,7 +1,7 @@
 // 主頁和暫停選單打開的頁面：本場招募池和圖鑑、招募、戰績、怎麼玩。只管畫面；規則在 camp.js，疊畫面和畫圖的工具由 main.js 給
-import { CUT, BOSSES, ELITES, FIVE, FOES, GIFTED, IDS, KIN, KINDS, MISTS, NEW, PACTS, RARITY, REGIONS, RELICS, T, UNITS, foeName, needOf, openText, rarityOf, tierName, typeOf, ultOf } from './sim.js?v=7701f3ca';
-import * as home from './camp.js?v=7701f3ca';
-import { setup } from './board.js?v=7701f3ca';
+import { CUT, BOSSES, ELITES, FIVE, FOES, GIFTED, IDS, KIN, KINDS, MISTS, NEW, PACTS, RARITY, REGIONS, RELICS, T, UNITS, foeName, needOf, oddsAt, rarityOf, tierName, typeOf, ultOf } from './sim.js?v=103c0d9c';
+import * as home from './camp.js?v=103c0d9c';
+import { setup } from './board.js?v=103c0d9c';
 
 
 export function makePages(k) {
@@ -27,7 +27,39 @@ export function makePages(k) {
   const playing = () => (ahead ? null : k.run); // 玩到一半看的是這一場的招募池，不能改
   const inDeck = id => (playing()?.pool ?? k.saved.deck).includes(id);
   const isCore = id => (playing()?.picks ?? k.saved.core).includes(id);
-  const opens = n => openText(n, playing()); // 第 n 種稀有度什麼時候開放
+  const due = id => { const no = T.coreAt[UNITS[id].tier - 1]; return no > 1 ? `最晚第 ${no} 波` : '第 1 波就來'; }; // 核心夥伴什麼時候一定來
+  const share = p => `${Math.round(p < 1 ? p * 10 : p) / (p < 1 ? 10 : 1)}%`;
+  // 第 no 波四種稀有度各幾 %，用那一種的顏色寫。ids 是招募池
+  const oddsLine = (ids, no) => oddsAt(ids, no).map((p, i) => {
+    const s = el('span', p ? '' : 'nil', `${tierName(i + 1)} ${share(p)}`);
+    s.style.color = RARITY[i].color;
+    return s;
+  });
+  // 每一波的機率：一波一根柱子，指著（手機點）哪一波，上面就寫那一波的數字
+  function chances(ids, no, act = () => {}) {
+    const box = el('div', 'chances'), say = el('p', 'say'), row = el('div', 'bars'), end = T.odds.length;
+    const tell = n => {
+      say.replaceChildren(el('b', '', `第 ${n} 波`), ...oddsLine(ids, n));
+      [...row.children].forEach((b, i) => b.classList.toggle('on', i === n - 1));
+      act(n);
+    };
+    row.append(...T.odds.map((_, i) => {
+      const b = button('', undefined, () => tell(i + 1));
+      b.append(...oddsAt(ids, i + 1).map((p, k) => {
+        const part = el('i');
+        part.style.background = RARITY[k].color;
+        part.style.flexGrow = p;
+        return p ? part : '';
+      }), el('small', '', `${i + 1}${i + 1 === end ? '+' : ''}`));
+      b.setAttribute('aria-label', `第 ${i + 1} 波：${oddsLine(ids, i + 1).map(s => s.textContent).join('、')}`);
+      b.addEventListener('pointerenter', () => tell(i + 1));
+      return b;
+    }));
+    tell(Math.min(no, end));
+    box.append(say, row);
+    return box;
+  }
+  let waveAt = 1; // 招募池頁的圖正在看第幾波
   const drop = (name, value, options, act) => { // 下拉選單：用瀏覽器原本的
     const s = el('select');
     s.append(...options);
@@ -62,14 +94,21 @@ export function makePages(k) {
     return d;
   }
 
+  function waiting(what, need, str, again) { // 看的時候才載的東西（k[what]）：先說一聲，載好了、人還在這一頁才重畫
+    const p = el('p', 'fine', str);
+    need().then(() => k[what] && p.isConnected && again());
+    return p;
+  }
+  const demoOf = (id, again) => k.demo?.show(id) ?? waiting('demo', k.needDemo, '正在準備示範……', again);
+
   // 本場招募池和圖鑑 ----------------------------------------------------------
+  let side = 'demo'; // 夥伴右邊看示範、技能還是檔案。下次打開還是看同一種
   const ROLES = { road: ['擋路的', u => u.spot === 'road'], wall: ['擋路的，擋 2 隻以上', u => u.spot === 'road' && u.block > 1], high: ['高台的', u => u.spot === 'high'], far: ['高台的，射程遠', u => u.spot === 'high' && u.range > 3] };
   function book(at = 'felis', tab = 'friends', back) {
     ahead = Boolean(back);
     const pick = { friends: at, foes: 'mossball', relics: 'crown', pacts: 'nemora' };
     const sift = { pact: '', role: '', rare: '' }; // 篩選：空的就是全部
     let said = '', typed = ''; // 加不進去的原因、正在取的預設名字
-    let side = 'skill'; // 夥伴右邊看技能還是檔案
     const have = id => home.hasFriend(k.saved, id);
     const met = id => k.saved.seen.includes(id) || k.saved.goods.includes(id);
     const TABS = { friends: '招募池', pacts: '盟約', relics: '寶物', foes: '怪物' };
@@ -126,9 +165,9 @@ export function makePages(k) {
       const box = el('section', 'dark poolbox');
       const counts = el('div', 'counts');
       const warn = said || (now ? '' : home.warns(c)[0]);
-      counts.append(el('b', deck.length < T.deck.least ? 'low' : '', `已選 ${deck.length}／${T.deck.max} 名`), el('b', '', `核心夥伴 ${core.length}／${T.deck.core} 名`), el('p', warn ? 'bad' : '', warn || (now ? '這一場的招募池，開始之後不能改。回營地可以改下一場的' : '點頭像看資料，點下面那條加入或移出')));
+      counts.append(el('b', deck.length < T.deck.least ? 'low' : '', `已選 ${deck.length}／${T.deck.max} 名`), el('b', '', `核心夥伴 ${core.length}／${T.deck.core} 名`), el('p', warn ? 'bad' : '', warn || (now ? '這一場的招募池，開始之後不能改。回營地可以改下一場的' : '點頭像看資料，點下面那條加入或移出。同一種帶越多越常來')));
       const filters = el('div', 'sift');
-      const one = (key, name, list) => drop(name, sift[key], [new Option(`${name}：全部`, ''), ...list.map(([v, t]) => new Option(t, v))], v => { sift[key] = v; show(); });
+      const one = (key, name, list) => drop(name, sift[key], [new Option(`全部${name.replace('戰鬥', '')}`, ''), ...list.map(([v, t]) => new Option(t, v))], v => { sift[key] = v; show(); });
       filters.append(
         one('pact', '盟約', Object.keys(PACTS).map(id => [id, PACTS[id].name])),
         one('role', '戰鬥定位', Object.entries(ROLES).map(([id, [name]]) => [id, name])), one('rare', '稀有度', [...new Set(IDS.map(id => rarityOf(id).name))].map(n => [n, n])),
@@ -136,11 +175,14 @@ export function makePages(k) {
       const clear = button('undo', '清除篩選', () => { Object.keys(sift).forEach(x => (sift[x] = '')); play('click'); show(); });
       clear.disabled = !Object.values(sift).some(Boolean);
       filters.append(clear);
-      box.append(counts, filters);
+      const top = el('div', 'pooltop');
+      top.append(counts, filters, chances(deck, now ? now.no : waveAt, n => { if (!now) waveAt = n; }));
+      box.append(top);
+      const [from, to] = [1, T.odds.length].map(no => oddsAt(deck, no).map(share));
       T.pool.forEach((_, i) => {
         const all = IDS.filter(id => UNITS[id].tier === i + 1), n = all.filter(inDeck).length, shown = all.filter(fits);
-        const when = !n ? (all.some(have) ? '沒有選\n不會出現' : '還沒\n招募到人') : i ? opens(i + 1).replace(/ (Boss 後)$|$/, (_, b) => `\n${b ?? ''}開放`) : opens(1); // 欄位窄，在 Boss 前面換行
-        const row = group(tierName(i + 1), `${n} 名\n${when}`, shown.length ? shown.map(chosen) : [el('p', 'fine', '沒有符合的夥伴')]);
+        const when = !n ? (all.some(have) ? '沒有選\n不會出現' : '還沒\n招募到人') : `第 1 波 ${from[i]}\n第 ${T.odds.length} 波 ${to[i]}`, most = T.most[i - 1];
+        const row = group(tierName(i + 1), `${n} 名${n > most ? `，算 ${most} 名` : ''}\n${when}`, shown.length ? shown.map(chosen) : [el('p', 'fine', '沒有符合的夥伴')]);
         row.classList.toggle('empty', !n);
         row.style.setProperty('--c', RARITY[i].color);
         box.append(row);
@@ -172,7 +214,7 @@ export function makePages(k) {
       const [on, core] = [inDeck(id), isCore(id)];
       if (!have(id) && !on) return d.append(el('p', 'state off', `還沒招募。招募一次有 ${pct(home.chanceOf(id))} 會來`)), d;
       d.append(el('p', `state${on ? '' : ' off'}`, on ? '已加入本場招募池' : '未加入本場招募池'));
-      if (playing()) return core && d.append(el('small', '', k.run.must.includes(id) ? `核心夥伴：${opens(UNITS[id].tier)}，保證出現一次` : '核心夥伴：已經出現過了')), d;
+      if (playing()) return core && d.append(el('small', '', k.run.must.includes(id) ? `核心夥伴：${due(id)}，保證出現一次` : '核心夥伴：已經出現過了')), d;
       const row = el('div', 'row');
       const a = button(on ? 'undo' : 'price', on ? '移出招募池' : '加入招募池', () => put(id));
       const full = !core && k.saved.core.length >= T.deck.core;
@@ -181,7 +223,7 @@ export function makePages(k) {
       a.dataset.id = 'put';
       b.dataset.id = 'star';
       row.append(a, b);
-      d.append(row, el('small', core ? 'got-it' : '', `核心夥伴：保證出現在一次招募選項中（${opens(UNITS[id].tier)}）`));
+      d.append(row, el('small', core ? 'got-it' : '', `核心夥伴：保證出現在一次招募選項中（${due(id)}）`));
       return d;
     }
     function friend(id) { // 右邊：這個夥伴的全部資料
@@ -190,19 +232,16 @@ export function makePages(k) {
       const top = el('div', 'info-top');
       const words = el('div');
       words.append(el('h2', '', u.name), k.rare(rarityOf(id)), whereOf(id), tagsOf(id), el('p', '', `${u.atk ? `攻 ${u.atk}　` : ''}血 ${u.hp}${u.atk ? `　每 ${u.every} 秒打` : ''}`));
-      const pic = k.drawFriend(id);
+      const pic = k.drawFriend(id, 110, 104);
       const [waves, lit, five, passed] = k.saved.pals[id] ?? [0, 0, 0, 0];
       if (five) pic.classList.add('rainbow'); // 卡面：閃耀過是金色、五星過是彩色
       else if (lit) pic.classList.add('golden');
       top.append(pic, words);
       const tabs = el('div', 'tabs small');
-      tabs.append(...[['skill', '技能'], ['tale', '檔案']].map(([x, name]) => button(side === x ? 'on' : '', name, () => { side = x; play('click'); show(); })));
+      tabs.append(...[['demo', '示範'], ['skill', '技能'], ['tale', '檔案']].map(([x, name]) => button(side === x ? 'on' : '', name, () => { side = x; play('click'); show(); })));
       box.append(top, mine(id), tabs);
-      if (side === 'tale' && !k.tales) {
-        k.needTales().then(() => k.tales && side === 'tale' && pick.friends === id && show());
-        box.append(el('p', 'fine', '正在翻檔案……'));
-        return box;
-      }
+      if (side === 'demo') return box.append(demoOf(id, show)), box;
+      if (side === 'tale' && !k.tales) return box.append(waiting('tales', k.needTales, '正在翻檔案……', show)), box;
       if (side === 'tale') {
         const t = k.tales[id];
         const from = !NEW.includes(id) ? (GIFTED.includes(id) ? '每個人都有' : '一開始就有') : have(id) ? '招募來的' : `招募一次有 ${pct(home.chanceOf(id))} 會來`;
@@ -346,18 +385,24 @@ export function makePages(k) {
         const stage = el('div', `stage${lucky ? ' fresh' : ''}${lucky && odds.high ? ' high' : ''}${lucky && only ? ' only' : ''}`);
         stage.style.setProperty('--c', only ? '#ffd76a' : odds.color); // 唯一的顏色是一整條彩虹，底色先用金色
         stage.append(k.drawFriend(id));
+        const live = eye && demoOf(id, show); // 點名單上的人：圖換成示範，開關和技能寫在下面
         const name = el('h2', '', UNITS[id].name);
         name.append(k.rare(rarityOf(id)));
-        left.append(stage, ...press, name, el('p', '', !eye && !got.fresh ? `已經有了，變成 ${got.shards} 個碎片` : `${eye ? '' : '新夥伴！'}${UNITS[id].text(1)}`));
-        if (lucky) left.append(el('small', '', inDeck(id) ? '已加入本場招募池，下一場就可能遇到他' : '還沒加入本場招募池，按下面的按鈕去加'));
+        const about = el('div', 'about'); // 字太多只捲這一塊：圖、招募、最下面的按鈕都不會動
+        about.append(name, live || el('p', '', got.fresh ? `新夥伴！${UNITS[id].text(1)}` : `已經有了，變成 ${got.shards} 個碎片`));
+        if (lucky) about.append(el('small', '', inDeck(id) ? '已加入本場招募池，下一場就可能遇到他' : '還沒加入本場招募池，按下面的按鈕去加'));
         const pacts = el('div', 'pactlist'); // 招募前就看得到：他有哪些盟約、要湊幾種、招募池裡有誰
         pacts.append(...UNITS[id].pacts.map(pactLine));
-        left.append(pacts);
+        about.append(pacts);
         const row = el('div', 'row');
-        if (!mine && c.shards >= odds.trade) row.append(button('price', `用 ${odds.trade} 個碎片換他`, () => act(x => home.trade(x, id) && { id, fresh: true, odds })));
-        else if (!mine) left.append(el('small', '', `${odds.trade} 個碎片可以直接換他，還差 ${odds.trade - c.shards} 個`));
+        if (!mine) {
+          const less = odds.trade - c.shards, b = button('price', less > 0 ? `${odds.trade} 碎片換他，差 ${less}` : `用 ${odds.trade} 個碎片換他`, () => act(x => home.trade(x, id) && { id, fresh: true, odds }));
+          b.disabled = less > 0;
+          row.append(b);
+        }
+        if (!eye) row.append(button('plainbtn', '看他怎麼打', () => { eye = id; play('click'); show(); }));
         row.append(button('plainbtn', mine && !inDeck(id) ? '去招募池加入' : '看完整資料', () => book(id)));
-        left.append(row);
+        left.append(live && k.demo ? k.demo.screen : stage, ...press, about, row);
       } else {
         const stage = el('div', 'stage');
         stage.append(relicIcon('ticket'));
@@ -380,7 +425,7 @@ export function makePages(k) {
         row.append(t, list);
         right.append(row);
       }
-      right.append(el('p', '', `點一個先看他的盟約。史詩以上要撐過第 ${T.bossAt[2]} 波的 Boss 才遇得到；其他的跟同稀有度的差不多強，只是多了別的打法。`));
+      right.append(el('p', '', '點一個看他怎麼打、有哪些盟約。放進招募池，下一場就可能遇到；史詩以上越後面越常來，其他的跟同稀有度的差不多強，只是多了別的打法。'));
       const two = el('div', 'book gacha');
       two.append(left, right);
       page(head('招募', '', purse('shard', c.shards, '碎片')), two);
@@ -449,7 +494,7 @@ export function makePages(k) {
         ['頭目出招', `頭目出招前會站著準備 ${T.cast.time} 秒，地上亮出打得到的範圍。停住或推開牠就能打斷，牠還會露出弱點。「控制」的夥伴會自己去打斷，每人 ${T.cast.rest} 秒一次；四星的大招也可以選「頭目出招」時再放`],
         ['衝鋒和護盾', `第 ${T.ram.since} 波起，有的快跑怪會衝過來撞人：用擋得住 2 隻以上的夥伴接，牠會自己撞暈。第 ${T.link.since} 波起，有的厚血怪會用護盾連著旁邊的怪：先停住、推開或打倒帶盾的`],
         ['看說明', '打架的時候，滑鼠移到（手機點一下）夥伴、怪和上面的頭目，就看得到他們身上有什麼、會做什麼'],
-        ['越來越稀有', `一開始只遇得到普通的夥伴。撐過第 ${T.bossAt.slice(0, 3).join('、')} 波的 Boss，營地會自動升級，依序開放稀有、罕見、史詩以上，剛開放那一波一定來一個。史詩以上要先在主頁招募`],
+        ['越來越稀有', '招募池裡的夥伴第 1 波就可能來。越稀有一開始越少，每一波多一點，機率寫在金幣下面。打贏 Boss，下一批一定有一張：第一隻給稀有、第二隻給罕見、之後都給史詩以上'],
         ['湊盟約', '每個夥伴有 1～3 種盟約，寫在牌的最上面。場上湊到 2 種不一樣的夥伴就有效果，地區的盟約湊到 4 種更強。左邊看得到湊到哪了'],
         ['選停靠站', '打完一波，選下一站：招募站買最多牌，鍛造站強化招式，盟約站讓一個盟約本波多算 1 種，補給站補心和偵查'],
         ['王關獎勵', `打贏 Boss：先從寶箱挑一件寶物，到下一站再花 ${T.pact.boost} 金幣強化一個湊成的盟約。兩個都持續到本場結束。寶箱會開到什麼，在營地的寶物頁自己決定`],
@@ -463,5 +508,5 @@ export function makePages(k) {
       page(head('怎麼玩', `撐過 ${T.waves} 波就通關，還可以繼續守。快速鍵：1～5 買牌，右鍵留牌，R 換一批，Esc 暫停`), box);
     });
   }
-  return { head, page, drop, presets, book, recruit, records, how };
+  return { head, page, drop, presets, book, recruit, records, how, oddsLine, chances };
 }

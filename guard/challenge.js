@@ -1,7 +1,7 @@
 // 挑戰板的畫面：今天（委託＋每日挑戰）、盟約試煉、約戰、營地試煉、個人試煉、頭目練習。規則在 board.js，工具由 main.js 給
-import { BOSSES, IDS, RULES, T, UNITS } from './sim.js?v=7701f3ca';
-import * as home from './camp.js?v=7701f3ca';
-import { QUEST, TRIAL, TRIALS, dailyRules, decode, encode, questsOf, reach, rosterOf, seedOf, setup, today, versus } from './board.js?v=7701f3ca';
+import { BOSSES, IDS, RULES, T, UNITS } from './sim.js?v=103c0d9c';
+import * as home from './camp.js?v=103c0d9c';
+import { QUEST, TRIAL, TRIALS, dailyRules, decode, encode, questsOf, reach, rosterOf, seedOf, setup, today, versus } from './board.js?v=103c0d9c';
 
 export function makeBoard(k) {
   const { el, button, face, relicIcon, play } = k;
@@ -150,7 +150,7 @@ export function makeBoard(k) {
         btn.disabled = !met;
         return card(face(id), met ? b.name : '還沒遇過', [met ? b.text : '在旅程裡遇到一次，就能來這裡練習', r ? el('small', 'got-it', `最好的一次：${r.sec} 秒，扣 ${r.lost} 顆心（打贏 ${r.n} 次）`) : el('small', '', '還沒有紀錄')], btn, Boolean(r));
       }));
-      box.append(el('h2', '', '頭目練習'), el('small', '', '直接站在 Boss 那一波前面，金幣先給你，夥伴也開放到那一波。打贏記下最好的一次，沒有霧晶，也不算戰績'), grid);
+      box.append(el('h2', '', '頭目練習'), el('small', '', '直接站在 Boss 那一波前面，金幣先給你，夥伴照那一波的機率來。打贏記下最好的一次，沒有霧晶，也不算戰績'), grid);
       return [box];
     }
     function draw() {

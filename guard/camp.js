@@ -1,12 +1,12 @@
 // 營地：一輪打完還會留著的東西（霧晶、天賦、買過的東西、招募來的夥伴、戰績）。不碰畫面，Node 也能跑。
 // 只多給選擇，不加攻擊和血：以後跟朋友一起玩，先玩的人才不會比較強
-import { BASE, BOSSES, ELITES, FIVES, FOES, HARD, IDS, KINDS, NEW, PACTS, RARITY, RELICS, T, UNITS, banWhy, rarityOf, renamed, tierName } from './sim.js?v=7701f3ca';
+import { BASE, BOSSES, ELITES, FIVES, FOES, HARD, IDS, KINDS, NEW, PACTS, RARITY, RELICS, T, UNITS, banWhy, rarityOf, renamed, tierName } from './sim.js?v=103c0d9c';
 export { BASE };
 
 export const TALENTS = {
   market: { name: '早市', text: '每一波第一次「換一批」不用錢' },
   friend: { name: '老朋友', text: '開局先送你一個夥伴，三選一' },
-  hike: { name: '搭便車', text: '新的稀有度剛開放那一波，店裡至少來 3 個（平常 1 個）' },
+  hike: { name: '搭便車', text: '打贏 Boss 的下一批，保證的高稀有度從 1 張變 3 張' },
   spare: { name: '備用帳篷', text: '每打贏一隻 Boss，補回 1 顆心' },
   pocket: { name: '大口袋', text: 'Boss 的寶箱從三選一變成四選一' },
   early: { name: '早熟的星', text: '第一隻 Boss 就掉星核（讓三星夥伴變閃耀）' },
@@ -100,14 +100,14 @@ const sizes = ids => T.pool.map((_, i) => ids.filter(id => UNITS[id].tier === i 
 export const lack = c => Math.max(0, T.deck.least - c.deck.length); // 還差幾名才能出發
 export function lackWhy(c) { // 招募池還缺什麼才能出發，不缺就是空字串
   const plain = T.deck.plain - sizes(c.deck)[0];
-  return lack(c) ? `還差 ${lack(c)} 名才能出發，最少 ${T.deck.least} 名` : plain > 0 ? `普通的還差 ${plain} 名，最少 ${T.deck.plain} 名：前三波只有他們` : '';
+  return lack(c) ? `還差 ${lack(c)} 名才能出發，最少 ${T.deck.least} 名` : plain > 0 ? `普通的還差 ${plain} 名，最少 ${T.deck.plain} 名：太少會一直來同一批` : '';
 }
 export const gaps = c => sizes(c.deck).flatMap((n, i) => (n ? [] : [i + 1])); // 哪幾種稀有度沒有選人
 export function warns(c) { // 出發前要知道的事。一個都還沒招募到的稀有度不算漏選
   const miss = gaps(c).filter(n => n > 1 && IDS.some(id => UNITS[id].tier === n && hasFriend(c, id)));
   return [
     lackWhy(c),
-    miss.length && `沒有選${miss.map(tierName).join('、')}：開放了也不會有新夥伴`,
+    miss.length && `沒有選${miss.map(tierName).join('、')}：這一場不會遇到`,
   ].filter(Boolean);
 }
 const balanced = c => line(fill(c.core, c.friends)); // 自動排的時候，核心夥伴一定留著
