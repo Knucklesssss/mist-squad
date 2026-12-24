@@ -2,11 +2,9 @@
 // 打架沒有隨機：同樣的隊伍、同樣的位置、同一波怪，結果一定一樣。
 export const T = {
   gold: 10, price: 3, offers: 5, bench: 8, waves: 10, hearts: 10, bossLeak: 5,
-  unlock: [1, 3, 5, 7, 9], // 營地第 1～5 級：到了第幾波，升級就免費
-  rush: 4, // 提早一波升級要幾金幣
   field: [3, 4, 5, 6, 7, 8], // 第 1～6 波最多能上場幾個，之後都是 8
   grow: [1, 2.2, 4.6], // 每顆星的攻擊和血
-  foeHp: 1.37, foeAtk: 1.16, // 每一波的怪比上一波強多少
+  foeHp: 1.39, foeAtk: 1.16, // 每一波的怪比上一波強多少
   more: 1.18, moreAtk: 1.075, // 第 10 波後（無限模式）：每一波的怪比上一波強多少
   base: 0.88, boss: 1.3, count: [6, 0.75], // 第一波幾隻、每一波多幾隻
   bossAt: [3, 6, 8, 10],
@@ -22,8 +20,8 @@ export const T = {
   forge: { gift: 2, skill: 3, copy: 2, melt: [1, 3, 9] }, // 鍛造站：一到就送幾個素材、強化招式、補一張各要幾個、熔掉 1～3 星拿幾個
   pact: { boost: 4, flag: 2 }, // 強化一個盟約（王關獎勵）、盟約增員（盟約站）各要幾金幣
   supply: { heal: 3, heals: 2, scout: 1, see: 3 }, // 補給站：補一顆心幾金幣、一次最多補幾顆、偵查幾金幣、看得到後面幾波
-  pool: [6, 5, 5, 4, 3], // 均衡推薦：營地 1～5 級各帶幾個。每日挑戰、約戰的名單也照這樣抽
-  deck: { max: 23, least: 15, core: 3 }, // 本場招募池最多、最少幾名（10 名以下會一直抽到同一批，太好升三星），核心夥伴最多幾名
+  pool: [11, 5, 4, 3], // 均衡推薦：普通、稀有、罕見、史詩以上各帶幾個。每日挑戰、約戰的名單也照這樣抽
+  deck: { max: 23, least: 15, plain: 3, core: 3 }, // 本場招募池最多、最少幾名（10 名以下會一直抽到同一批，太好升三星），普通的最少幾名（前三波只遇得到他們，只帶一兩名馬上就三星），核心夥伴最多幾名
   // 盟約試煉的條件：空襲增援多幾成怪、第幾秒來；菁英怪每一波多幾點護甲、出手後露出弱點幾秒、多痛幾成、飛的隔幾秒露一次；一波換幾批、寶箱多幾個選項；追擊在第幾波；
   // 紅色格子幾秒打一次、提早幾秒警告、扣幾成血、暈幾秒；一擁而上把時間縮成幾成；雙頭目各剩幾成血、第二隻幾成攻擊；人口 +1 之後，試煉 III 和第 10 波以後的怪多幾成
   hard: { raid: { since: 4, n: 0.2, from: 8 }, plate: { armor: 4, sec: 0.8, more: 0.5, every: 2.5 }, thin: { rolls: 1, more: 1 }, chase: { at: [4, 7, 9] }, omen: { every: 8, warn: 2, hurt: 0.45, stun: 1.5 }, rush: { from: 0.3, gap: 0.6 }, twin: { hp: 0.65, atk: 0.7 }, crowd: { more: 0.1 } },
@@ -135,58 +133,58 @@ export const UNITS = {
   lacerta: road('拉瑟妲', 'serusha', 1, 15, 95, 1.1, 1, '撿金幣', s => `在場上打完一波：多拿 ${s} 金幣`),
   sepia: high('賽琵亞', 'bythos', 1, 9, 50, 1.1, 2.3, '噴墨', s => `打中就淋濕 ${s}`),
   agna: high('艾格妮', 'shamayim', 1, 6, 50, 1.5, 2.3, '蓋棉被', s => `每 5 秒：幫範圍內血最少的夥伴蓋 ${s} 層棉被`),
-  liana: high('莉安娜', 'nemora', 2, 11, 50, 1.3, 2.3, '纏住', s => `打中的敵人走路慢一半，${1 + 0.5 * s} 秒`),
-  vulpina: road('芙碧娜', 'serusha', 2, 16, 110, 0.9, 1, '挖寶', s => `每買一個夥伴：自己永久 +${s} 攻 +${8 * s} 血（一波 ${T.fox} 次）`),
-  tetra: road('黛朵拉', 'bythos', 2, 7, 190, 1.5, 3, '噴水推開', s => `每 6 秒：把擋住的敵人推回 ${s} 格，打 ${20 * s}`),
-  tintinna: high('汀汀娜', 'shamayim', 2, 10, 50, 1.2, 1.5, '鈴聲加速', s => `旁邊的夥伴出手快 ${35 + 15 * s}%`),
-  nebula: high('妮布菈', 'shamayim', 2, 10, 60, 1.5, 2.3, '下雨', s => `每 4 秒：範圍內的敵人全部淋濕 ${s}`, true),
-  luciola: high('露希歐', 'nemora', 3, 14, 50, 0.9, 2.3, '越打越亮', s => `範圍內每倒下一隻敵人：攻擊 +${2 * s}（本波）`),
-  cyanea: high('希安娜', 'bythos', 3, 0, 60, 2, 2.3, '補血', s => `每 2 秒：幫範圍內血最少的夥伴補 ${28 * s} 血`),
-  lamna: road('拉姆娜', 'bythos', 3, 30, 190, 1.2, 1, '一口吃掉', s => `每 3 秒：咬血最少的怪，低於 ${25 + 10 * s}% 直接吃掉，補 ${50 * s} 血（菁英怪和 Boss 吃不掉）`),
-  saltatrix: road('莎塔翠', 'serusha', 3, 15, 170, 1, 2, '旋風斬', s => `一次打身邊全部敵人；每剩 1 金幣，攻擊 +${2 * s}`),
-  volta: high('沃爾塔', 'shamayim', 3, 17, 50, 1.4, 2.3, '連鎖閃電', s => `一次電 ${2 + s} 個敵人`, true),
-  kanaf: high('卡娜芙', 'shamayim', 4, 18, 80, 1.2, 2.3, '落雷', s => `每 5 秒：劈範圍內全部淋濕的敵人 ${70 * s}`, true),
-  sagitta: high('薩吉塔', 'nemora', 4, 30, 70, 1.15, 3.7, '射飛鳥', () => '射得最遠；打會飛的敵人兩倍痛'),
-  aster: high('雅絲黛', 'serusha', 4, 24, 70, 1.3, 2.3, '星光祝福', s => `開打前：旁邊的夥伴永久 +${2 * s} 攻 +${12 * s} 血`, true),
-  pelagos: high('佩菈歌', 'bythos', 4, 20, 80, 1.3, 2.3, '人魚歌聲', s => `範圍內的敵人一直慢 ${20 + 10 * s}%，每 2 秒淋濕 1`, true),
+  liana: high('莉安娜', 'nemora', 1, 11, 50, 1.3, 2.3, '纏住', s => `打中的敵人走路慢一半，${1 + 0.5 * s} 秒`),
+  vulpina: road('芙碧娜', 'serusha', 1, 16, 110, 0.9, 1, '挖寶', s => `每買一個夥伴：自己永久 +${s} 攻 +${8 * s} 血（一波 ${T.fox} 次）`),
+  tetra: road('黛朵拉', 'bythos', 1, 7, 190, 1.5, 3, '噴水推開', s => `每 6 秒：把擋住的敵人推回 ${s} 格，打 ${20 * s}`),
+  tintinna: high('汀汀娜', 'shamayim', 1, 10, 50, 1.2, 1.5, '鈴聲加速', s => `旁邊的夥伴出手快 ${35 + 15 * s}%`),
+  nebula: high('妮布菈', 'shamayim', 1, 10, 60, 1.5, 2.3, '下雨', s => `每 4 秒：範圍內的敵人全部淋濕 ${s}`, true),
+  luciola: high('露希歐', 'nemora', 2, 14, 50, 0.9, 2.3, '越打越亮', s => `範圍內每倒下一隻敵人：攻擊 +${2 * s}（本波）`),
+  cyanea: high('希安娜', 'bythos', 2, 0, 60, 2, 2.3, '補血', s => `每 2 秒：幫範圍內血最少的夥伴補 ${28 * s} 血`),
+  lamna: road('拉姆娜', 'bythos', 2, 30, 190, 1.2, 1, '一口吃掉', s => `每 3 秒：咬血最少的怪，低於 ${25 + 10 * s}% 直接吃掉，補 ${50 * s} 血（菁英怪和 Boss 吃不掉）`),
+  saltatrix: road('莎塔翠', 'serusha', 2, 15, 170, 1, 2, '旋風斬', s => `一次打身邊全部敵人；每剩 1 金幣，攻擊 +${2 * s}`),
+  volta: high('沃爾塔', 'shamayim', 2, 17, 50, 1.4, 2.3, '連鎖閃電', s => `一次電 ${2 + s} 個敵人`, true),
+  kanaf: high('卡娜芙', 'shamayim', 3, 18, 80, 1.2, 2.3, '落雷', s => `每 5 秒：劈範圍內全部淋濕的敵人 ${70 * s}`, true),
+  sagitta: high('薩吉塔', 'nemora', 3, 30, 70, 1.15, 3.7, '射飛鳥', () => '射得最遠；打會飛的敵人兩倍痛'),
+  aster: high('雅絲黛', 'serusha', 3, 24, 70, 1.3, 2.3, '星光祝福', s => `開打前：旁邊的夥伴永久 +${2 * s} 攻 +${12 * s} 血`, true),
+  pelagos: high('佩菈歌', 'bythos', 3, 20, 80, 1.3, 2.3, '人魚歌聲', s => `範圍內的敵人一直慢 ${20 + 10 * s}%，每 2 秒淋濕 1`, true),
   // 要招募才會來的
   picus: high('琵可', 'nemora', 1, 9, 50, 0.8, 2.3, '越敲越痛', s => `一直敲同一隻：每一下比上一下多 ${s} 傷害，最多多 ${RAMP * s}`),
   pagura: road('帕古菈', 'bythos', 1, 8, 140, 1.2, 2, '潑水', s => `被打時：潑水，打他的怪淋濕 ${s}`),
-  cochlea: road('可蕾雅', 'nemora', 2, 9, 165, 1.3, 2, '躲進屋子', s => `血剩一半時：躲 ${2 + s} 秒，不會痛，還補回 40% 血（一波一次）`),
-  vipera: high('薇佩拉', 'serusha', 2, 13, 50, 1.1, 2.3, '吐火', s => `打中就點燃 ${s} 層灼燒，沒湊到盟約也會點`),
-  grus: high('葛露絲', 'shamayim', 2, 11, 50, 1.2, 2.3, '快快快', s => `範圍內的夥伴：「每幾秒一次」的招式快 ${30 + 20 * s}%`),
-  melissa: high('梅莉莎', 'nemora', 3, 15, 60, 1.4, 2.3, '放蜜蜂', s => `每 4 秒多一隻蜜蜂，最多 ${2 + s} 隻：不管多遠，一直叮最前面的怪`),
-  fennec: high('芬妮克', 'serusha', 3, 19, 60, 1.4, 2.3, '炸開', s => `丟的火藥會炸開：旁邊的怪也受到 ${50 + 10 * s}% 傷害`),
-  ursa: road('烏爾莎', 'shamayim', 3, 18, 210, 1.3, 2, '敲鼓', s => `每 5 秒：自己和旁邊的夥伴，下一下打 ${1.5 + 0.5 * s} 倍痛`),
-  ovis: road('奧薇絲', 'shamayim', 4, 20, 270, 1.2, 3, '數羊', s => `每 6 秒：擋住的怪全部睡著 ${1 + 0.5 * s} 秒（Boss 一半）`),
-  chelonia: road('凱蘿妮', 'bythos', 4, 22, 380, 1.4, 3, '我來擋', s => `旁邊的夥伴少受 ${30 + 10 * s}% 傷害，其中一半換他來痛`),
+  cochlea: road('可蕾雅', 'nemora', 1, 9, 165, 1.3, 2, '躲進屋子', s => `血剩一半時：躲 ${2 + s} 秒，不會痛，還補回 40% 血（一波一次）`),
+  vipera: high('薇佩拉', 'serusha', 1, 13, 50, 1.1, 2.3, '吐火', s => `打中就點燃 ${s} 層灼燒，沒湊到盟約也會點`),
+  grus: high('葛露絲', 'shamayim', 1, 11, 50, 1.2, 2.3, '快快快', s => `範圍內的夥伴：「每幾秒一次」的招式快 ${30 + 20 * s}%`),
+  melissa: high('梅莉莎', 'nemora', 2, 15, 60, 1.4, 2.3, '放蜜蜂', s => `每 4 秒多一隻蜜蜂，最多 ${2 + s} 隻：不管多遠，一直叮最前面的怪`),
+  fennec: high('芬妮克', 'serusha', 2, 19, 60, 1.4, 2.3, '炸開', s => `丟的火藥會炸開：旁邊的怪也受到 ${50 + 10 * s}% 傷害`),
+  ursa: road('烏爾莎', 'shamayim', 2, 18, 210, 1.3, 2, '敲鼓', s => `每 5 秒：自己和旁邊的夥伴，下一下打 ${1.5 + 0.5 * s} 倍痛`),
+  ovis: road('奧薇絲', 'shamayim', 3, 20, 270, 1.2, 3, '數羊', s => `每 6 秒：擋住的怪全部睡著 ${1 + 0.5 * s} 秒（Boss 一半）`),
+  chelonia: road('凱蘿妮', 'bythos', 3, 22, 380, 1.4, 3, '我來擋', s => `旁邊的夥伴少受 ${30 + 10 * s}% 傷害，其中一半換他來痛`),
   // 塔塔羅：地獄來的，全部是人形。湊在一起疊「地獄烈焰」
   orthra: road('歐絲拉', 'tartaro', 1, 13, 100, 0.8, 1, '追火', s => `打著火的怪：多痛 ${30 + 20 * s}%`),
   lychnis: high('莉克妮', 'tartaro', 1, 8, 50, 1.2, 2.3, '點燈', s => `每 4 秒：範圍內最前面的怪，點燃 ${1 + s} 層`),
-  cerbera: road('瑟貝拉', 'tartaro', 2, 14, 190, 1.2, 2, '三頭咬', s => `一次咬 3 隻；每咬到一隻著火的，自己補 ${10 * s} 血`),
-  asphodel: high('雅芙黛', 'tartaro', 2, 13, 55, 1.3, 2.3, '冥花', s => `範圍內每倒下一隻怪：血最少的夥伴補 ${26 * s} 血`),
-  barona: road('巴蘿娜', 'tartaro', 3, 28, 200, 1.1, 1, '單挑', s => `身邊只有 1 隻怪的時候：打 ${(1.4 + 0.2 * s).toFixed(1)} 倍痛`),
-  cindra: high('辛黛拉', 'tartaro', 3, 15, 60, 1.3, 2.3, '借火', s => `旁邊的夥伴打中就點燃 ${s} 層`),
-  domina: high('多米娜', 'tartaro', 4, 24, 85, 1.3, 2.3, '地獄之火', s => `每 5 秒：範圍內著火的怪，每一層火再痛 ${12 * s}`, true),
-  charon: road('卡蓉', 'tartaro', 4, 20, 300, 1.3, 2, '送客', s => `每 ${10 - s} 秒：把擋住的怪裡最強的一隻，送回霧的入口（Boss 退 2 格）`),
-  scorpia: road('絲柯琵', 'serusha', 4, 26, 240, 1.1, 2, '尾針', s => `每 5 秒：刺身邊血最多的怪，少掉牠全部血的 ${6 * s}%（Boss 四分之一）`),
-  marea: high('瑪蕾亞', 'bythos', 4, 20, 75, 1.3, 2.3, '退潮', s => `每 8 秒：全場走路的怪退回 ${(0.3 + 0.2 * s).toFixed(1)} 格（Boss 一半）`, true),
-  // 營地五級，每個人都有
-  endana: high('恩黛娜', 'shamayim', 5, 26, 80, 1.2, 2.7, '召喚靈體', s => `每 10 秒：召靈體飛出去打怪 ${2 + 2 * s} 秒，先打會飛的，一下 ${50 + 15 * s}% 攻擊`, true),
-  turris: road('圖瑞絲', 'nemora', 5, 24, 420, 1.4, 3, '裂地輪斬', s => `一次打擋住的全部怪；每 6 秒重斬，斬到一隻補 ${2 + 2 * s}% 血（最多 3 隻）`),
-  signa: high('席格娜', 'serusha', 5, 16, 90, 1.3, 2.3, '急救節拍', s => `範圍內出手快 ${20 + 10 * s}%；每 5 秒：血最少的補 ${50 * s} 血，大家多痛 ${15 * s}%（5 秒）`),
-  dulcia: high('朵琪雅', 'nemora', 5, 22, 80, 1.3, 2.7, '變成糖果', s => `每 6 秒：最前面的怪變成糖果 ${2 + s} 秒。不咬人、走得慢、沒有硬殼，飛的會掉下來（Boss 一半）`, true),
-  moira: road('莫伊拉', 'tartaro', 5, 28, 300, 1.2, 2, '命運紅線', s => `每 6 秒：紅線綁住 ${2 + s} 隻怪 5 秒，不管在哪條路。一隻被打，其他的也痛 ${15 + 5 * s}%`),
-  aquila: high('阿奎菈', 'shamayim', 5, 24, 80, 1.2, 3.2, '集中火力', s => `每 6 秒：點名一隻怪（先挑 Boss），場上的夥伴不管多遠都補一下，${50 + 25 * s}% 攻擊`),
-  umbra: high('安布蕾', 'tartaro', 5, 22, 80, 1.3, 2.7, '影子戲', s => `範圍內倒下的怪變成影子兵，撲向最近的怪炸開，痛牠 ${30 + 10 * s}% 的血；被炸倒的也會變`, true),
-  sirocco: road('希洛可', 'serusha', 5, 36, 340, 1, 3, '飛毯急救', s => `每 ${7 - s} 秒：有怪沒人擋得住，就自己飛過去擋，落地的風把旁邊的怪吹退 2 格。會飛的也打得到、擋得住`),
-  ultima: road('烏蒂瑪', 'bythos', 5, 20, 440, 1.5, 3, '最後的鐘', s => `每 12 秒敲鐘，倒一隻怪就快 2 秒：全場的怪少掉 ${6 + 6 * s}% 的血（菁英怪一半、Boss 四分之一）`),
-  mimis: { ...road('蜜米絲', 'bythos', 5, 14, 160, 1.2, 1, '倒影', s => `開打時變成旁邊星星最多的夥伴：星星、招式、盟約都算他的，攻擊和血比他多 ${50 * s}%。路上、高台都能站`), both: true },
+  cerbera: road('瑟貝拉', 'tartaro', 1, 14, 190, 1.2, 2, '三頭咬', s => `一次咬 3 隻；每咬到一隻著火的，自己補 ${10 * s} 血`),
+  asphodel: high('雅芙黛', 'tartaro', 1, 13, 55, 1.3, 2.3, '冥花', s => `範圍內每倒下一隻怪：血最少的夥伴補 ${26 * s} 血`),
+  barona: road('巴蘿娜', 'tartaro', 2, 28, 200, 1.1, 1, '單挑', s => `身邊只有 1 隻怪的時候：打 ${(1.4 + 0.2 * s).toFixed(1)} 倍痛`),
+  cindra: high('辛黛拉', 'tartaro', 2, 15, 60, 1.3, 2.3, '借火', s => `旁邊的夥伴打中就點燃 ${s} 層`),
+  domina: high('多米娜', 'tartaro', 3, 24, 85, 1.3, 2.3, '地獄之火', s => `每 5 秒：範圍內著火的怪，每一層火再痛 ${12 * s}`, true),
+  charon: road('卡蓉', 'tartaro', 3, 20, 300, 1.3, 2, '送客', s => `每 ${10 - s} 秒：把擋住的怪裡最強的一隻，送回霧的入口（Boss 退 2 格）`),
+  scorpia: road('絲柯琵', 'serusha', 3, 26, 240, 1.1, 2, '尾針', s => `每 5 秒：刺身邊血最多的怪，少掉牠全部血的 ${6 * s}%（Boss 四分之一）`),
+  marea: high('瑪蕾亞', 'bythos', 3, 20, 75, 1.3, 2.3, '退潮', s => `每 8 秒：全場走路的怪退回 ${(0.3 + 0.2 * s).toFixed(1)} 格（Boss 一半）`, true),
+  // 史詩以上
+  endana: high('恩黛娜', 'shamayim', 4, 26, 80, 1.2, 2.7, '召喚靈體', s => `每 10 秒：召靈體飛出去打怪 ${2 + 2 * s} 秒，先打會飛的，一下 ${50 + 15 * s}% 攻擊`, true),
+  turris: road('圖瑞絲', 'nemora', 4, 24, 420, 1.4, 3, '裂地輪斬', s => `一次打擋住的全部怪；每 6 秒重斬，斬到一隻補 ${2 + 2 * s}% 血（最多 3 隻）`),
+  signa: high('席格娜', 'serusha', 4, 16, 90, 1.3, 2.3, '急救節拍', s => `範圍內出手快 ${20 + 10 * s}%；每 5 秒：血最少的補 ${50 * s} 血，大家多痛 ${15 * s}%（5 秒）`),
+  dulcia: high('朵琪雅', 'nemora', 4, 22, 80, 1.3, 2.7, '變成糖果', s => `每 6 秒：最前面的怪變成糖果 ${2 + s} 秒。不咬人、走得慢、沒有硬殼，飛的會掉下來（Boss 一半）`, true),
+  moira: road('莫伊拉', 'tartaro', 4, 28, 300, 1.2, 2, '命運紅線', s => `每 6 秒：紅線綁住 ${2 + s} 隻怪 5 秒，不管在哪條路。一隻被打，其他的也痛 ${15 + 5 * s}%`),
+  aquila: high('阿奎菈', 'shamayim', 4, 24, 80, 1.2, 3.2, '集中火力', s => `每 6 秒：點名一隻怪（先挑 Boss），場上的夥伴不管多遠都補一下，${50 + 25 * s}% 攻擊`),
+  umbra: high('安布蕾', 'tartaro', 4, 22, 80, 1.3, 2.7, '影子戲', s => `範圍內倒下的怪變成影子兵，撲向最近的怪炸開，痛牠 ${30 + 10 * s}% 的血；被炸倒的也會變`, true),
+  sirocco: road('希洛可', 'serusha', 4, 36, 340, 1, 3, '飛毯急救', s => `每 ${7 - s} 秒：有怪沒人擋得住，就自己飛過去擋，落地的風把旁邊的怪吹退 2 格。會飛的也打得到、擋得住`),
+  ultima: road('烏蒂瑪', 'bythos', 4, 20, 440, 1.5, 3, '最後的鐘', s => `每 12 秒敲鐘，倒一隻怪就快 2 秒：全場的怪少掉 ${6 + 6 * s}% 的血（菁英怪一半、Boss 四分之一）`),
+  mimis: { ...road('蜜米絲', 'bythos', 4, 14, 160, 1.2, 1, '倒影', s => `開打時變成旁邊星星最多的夥伴：星星、招式、盟約都算他的，攻擊和血比他多 ${50 * s}%。路上、高台都能站`), both: true },
 };
 export const IDS = Object.keys(UNITS);
-export const FIVES = IDS.filter(id => UNITS[id].tier === 5);
+export const FIVES = IDS.filter(id => UNITS[id].tier === 4); // 史詩以上
 export const GIFTED = ['orthra', 'barona']; // 每個人都送：地獄犬裔和男爵，一來就湊得到塔塔羅
-export const NEW = IDS.slice(IDS.indexOf('picus')).filter(id => !GIFTED.includes(id)); // 招募才會來，營地五級（史詩以上）的都在裡面
+export const NEW = IDS.slice(IDS.indexOf('picus')).filter(id => !GIFTED.includes(id)); // 招募才會來，史詩以上的都在裡面
 export const BASE = IDS.slice(0, IDS.indexOf('picus')); // 一開始就在名單裡的
 // 附加盟約是誰的。沒寫的只有核心盟約；最多兩個，加上核心一共不超過 3 個
 const WITH = {
@@ -357,7 +355,7 @@ export const RELICS = {
   atlas: { name: '旅行地圖', type: '探索', n: 1, rare: 4, cost: 12, text: () => '打完一波，四個停靠站全部都能選', saw: () => '四站都能停' },
   coupon: { name: '折價券', type: '經濟', n: 1, rare: 1, cost: 6, text: n => `每波買的第一個夥伴便宜 ${n} 金幣`, saw: () => '第一個夥伴便宜 1 金幣' },
   bag: { name: '二手袋', type: '經濟', n: 1, rare: 2, cost: 8, text: () => '每波第一次賣掉夥伴：送一次免費的「換一批」，停在哪一站都能用', saw: () => '賣一個、換一批' },
-  diary: { name: '交換日記', type: '經濟', n: 1, rare: 2, cost: 8, text: () => '每波第一次賣掉夥伴：店裡馬上多一張同一級的牌', saw: () => '賣一個、換一張' },
+  diary: { name: '交換日記', type: '經濟', n: 1, rare: 2, cost: 8, text: () => '每波第一次賣掉夥伴：店裡馬上多一張同稀有度的牌（史詩以上算同一種）', saw: () => '賣一個、換一張' },
   pass: { name: '旁聽證', type: '盟約', n: 2, rare: 6, cost: 16, text: n => `待機區最前面的 ${n} 個夥伴也算進盟約，不用上場`, saw: k => (k ? `待機區有 ${k} 個夥伴算進盟約` : '沒用到，待機區沒有人') },
   butterfly: { name: '捕蝶網', type: '戰術', n: 0.5, rare: 7, cost: 18, text: () => '會飛的怪飛過一半就掉下來，之後只能用走的，擋得住', saw: k => (k ? `網下來 ${k} 隻` : '沒用到，沒有怪飛過一半') },
   door: { name: '旋轉門', type: '戰術', n: 1, rare: 7, cost: 18, text: () => '每波第一隻走進營地的怪，轉一圈回到霧的入口，不扣心（Boss 不算）', saw: k => (k ? '轉回去 1 隻' : '沒用到，沒有怪走進營地') },
@@ -374,9 +372,10 @@ export const RARITY = [
   ['唯一', 'linear-gradient(90deg, #ff9a94, #ffd76a 25%, #93e58c 50%, #86c6ff 75%, #d3a2ff)'],
 ].map(([name, color, ink = '#1a1030']) => ({ name, color, ink }));
 // 寶物：rare 是第幾級，沒寫的是 1（普通），解鎖的價錢是 4 + 2 × 第幾級；type 是哪一類，沒寫的是「戰力」
-// 夥伴：營地 1～2 級普通、3 級稀有、4 級罕見；五級的各自定。跟營地幾級遇得到、機率都沒關係
+// 夥伴：tier 是 1 普通、2 稀有、3 罕見、4 史詩以上，每撐過一隻 Boss 多開放一種；史詩以上是哪一種寫在這裡
 const PALS = { endana: 4, turris: 5, signa: 6, dulcia: 4, moira: 5, aquila: 6, umbra: 7, sirocco: 8, ultima: 9, mimis: 10 };
-export const rarityOf = id => RARITY[(RELICS[id] ? RELICS[id].rare ?? 1 : PALS[id] ?? [1, 1, 2, 3][UNITS[id].tier - 1]) - 1];
+export const rarityOf = id => RARITY[(RELICS[id] ? RELICS[id].rare ?? 1 : PALS[id] ?? UNITS[id].tier) - 1];
+export const tierName = n => RARITY[n - 1].name + (n === T.pool.length ? '以上' : '');
 export const typeOf = id => RELICS[id].type ?? '戰力';
 
 // 補給站的道具：只有下一次開打有用，自己會發動
@@ -610,7 +609,7 @@ export const RULES = {
   small: { name: '六人行', n: 2, text: '最多上場 6 個' },
   frail: { name: '三顆心', n: 2, text: '只有 3 顆心' },
   thick: { name: '厚皮', n: 2, text: '怪的血多 15%', hp: 1.15 },
-  early: { name: '頭目趕路', n: 2, text: '前三隻 Boss 都提早一波來' },
+  early: { name: '頭目趕路', n: 2, text: '前三隻 Boss 都提早一波來，稀有的夥伴不會提早' },
   elites: { name: '菁英潮', n: 3, text: '第 4 波開始，每一波多一隻菁英怪' },
 };
 const twist = (rules, mist, k, one = 1) => [...rules.map(id => RULES[id]), MISTS[mist]].reduce((n, x) => (one ? n * (x?.[k] ?? 1) : n + (x?.[k] ?? 0)), one);
@@ -1598,7 +1597,7 @@ const freeSeat = run => {
 // talents、goods、out、pool、core：從營地帶進來的天賦、寶箱候選池（解鎖來的有哪些、一開始就有的拿掉哪些）、招募池、核心夥伴（camp.js）
 // rules：每日挑戰、約戰、營地試煉的條件；ban：封鎖哪一種怪；hard：盟約試煉的條件；crew：人口上限多幾個；mode：不是普通的一輪（{ kind, id, seed, last, from }，board.js 決定）
 export function createRun(rng = Math.random, { talents = [], goods = [], out = [], pool = BASE, core = [], rules = [], ban = null, hard = [], crew = 0, mode = null } = {}) {
-  const run = { rng, talents, goods, out, pool: [...pool], picks: core.filter(id => pool.includes(id)), must: [], rules, ban, hard: [...hard], crew, rolled: 0, hunted: false, bonded: [], reopened: false, mode, stop: 'recruit', stops: [], ore: 0, boosts: [], prize: false, flag: null, vow: null, vows: [], asks: [], aimed: false, mist: null, items: [], scout: 0, heals: 0, gratis: false, level: 1, upAt: -9, cores: 0, free: 0, buys: 0, traded: false, luck: 0, no: 0, hearts: T.hearts, gold: 0, units: [], offers: [], gifts: [], waves: makeWaves(rng, ban), phase: 'shop', foxed: 0, uid: 1, relics: [], treasure: null, track: [], stats: { stars: 0, rolls: 0, bought: 0, perfect: 0, leaks: 0, shines: 0, fused: 0, elites: 0, bosses: 0 }, dust: 0, key: 0 };
+  const run = { rng, talents, goods, out, pool: [...pool], picks: core.filter(id => pool.includes(id)), must: [], rules, ban, hard: [...hard], crew, rolled: 0, hunted: false, bonded: [], reopened: false, mode, stop: 'recruit', stops: [], ore: 0, boosts: [], prize: false, flag: null, vow: null, vows: [], asks: [], aimed: false, mist: null, items: [], scout: 0, heals: 0, gratis: false, cores: 0, free: 0, buys: 0, traded: false, luck: 0, no: 0, hearts: T.hearts, gold: 0, units: [], offers: [], gifts: [], waves: makeWaves(rng, ban), phase: 'shop', foxed: 0, uid: 1, relics: [], treasure: null, track: [], stats: { stars: 0, rolls: 0, bought: 0, perfect: 0, leaks: 0, shines: 0, fused: 0, elites: 0, bosses: 0 }, dust: 0, key: 0 };
   run.hearts = heartMax(run);
   run.must = [...run.picks, ...(knows(run, 'again') ? run.picks : [])]; // picks：核心夥伴；must：保證要出現、還沒出現的。重逢（天賦）：出現兩次
   harden(run);
@@ -1607,8 +1606,6 @@ export function createRun(rng = Math.random, { talents = [], goods = [], out = [
   if (mode?.from > 1) { // 頭目練習：直接站在那一波前面，錢一次給夠
     run.no = mode.from - 1;
     run.gold = 14 * mode.from;
-    run.level = Math.min(topOf(run), T.unlock.filter(n => n <= mode.from).length);
-    run.upAt = mode.from;
     run.cores = 1;
     more(run);
   }
@@ -1622,7 +1619,7 @@ export function createRun(rng = Math.random, { talents = [], goods = [], out = [
   if (knows(run, 'guest')) run.asks.push({ kind: 'guest', list: mix(IDS.filter(id => !run.pool.includes(id)), rng).slice(0, 3) });
   return run;
 }
-const homeOf = (run, region) => run.pool.filter(id => UNITS[id].region === region && UNITS[id].tier < 3);
+const homeOf = (run, region) => tierOf(run, 1).filter(id => UNITS[id].region === region);
 // 開局、換地圖時要玩家選的事，一件一件問。選了什麼回傳 true
 export function answer(run, id) {
   const ask = run.asks[0];
@@ -1653,6 +1650,11 @@ function crowds(run) {
   });
 }
 export const tierOf = (run, n) => run.pool.filter(id => UNITS[id].tier === n);
+// 稀有度：一開始只有普通，每撐過一隻 Boss 營地自動升級，多開放一種。看現在第幾波就知道，不用另外存。契約「頭目趕路」只讓 Boss 提早，開放的時間不變
+export const openAt = n => (n > 1 ? T.bossAt[n - 2] : 0); // 第 n 種要撐過第幾波，普通是 0
+export const openText = (n, run) => (n < 2 ? '一開始就有' : `第 ${openAt(n)} 波${run && !run.waves[openAt(n) - 1].boss ? '' : ' Boss '}後`);
+export const levelOf = run => T.pool.filter((_, i) => openAt(i + 1) < run.no).length; // 開放到第幾種
+export const opened = run => (run.no > 1 && openAt(levelOf(run)) === run.no - 1 ? levelOf(run) : 0); // 這一波剛開放第幾種，沒有就是 0
 const knows = (run, id) => Boolean(run.talents?.includes(id));
 // 指定亂數種子的一輪（每日挑戰、約戰），後面的怪不受玩家怎麼買影響
 const later = run => { const no = run.waves.length + 1; const rng = run.mode?.seed ? dice(run.mode.seed + no * 7919) : run.rng; run.waves.push(fence(moreWave(no, rng), run.ban, rng)); harden(run); };
@@ -1674,8 +1676,7 @@ export function goOn(run) {
   return true;
 }
 function stock(run) {
-  const pool = run.pool.filter(id => UNITS[id].tier <= run.level);
-  const blank = T.pool.slice(0, run.level).reduce((n, k, i) => n + (tierOf(run, i + 1).length ? 0 : k), 0); // 沒有選人的等級：該輪到那一級的牌就空著
+  const level = levelOf(run), pool = run.pool.filter(id => UNITS[id].tier <= level);
   const open = [];
   let room = (run.stop === 'recruit' ? T.offers : T.few) - run.offers.filter(o => o?.kept).length; // 留著的牌也佔位子
   const near = run.vow ? pool.filter(id => UNITS[id].pacts.includes(run.vow)) : []; // 立約：比較常遇到那個盟約的夥伴
@@ -1683,17 +1684,17 @@ function stock(run) {
     if (run.offers[i]?.kept) return run.offers[i];
     if (room-- <= 0) return null;
     open.unshift(i);
-    const id = near.length && run.rng() < 0.2 ? pickOne(near, run.rng) : pool[Math.floor(run.rng() * (pool.length + blank))];
+    const id = near.length && run.rng() < 0.2 ? pickOne(near, run.rng) : pickOne(pool, run.rng);
     return id ? { id, kept: false } : null;
   });
-  for (const i of open) { // 核心夥伴：到了他的等級，第一批一定有他。沒有位子就先欠著
-    const id = run.must.find(id => UNITS[id].tier <= run.level && !run.offers.some(x => x?.id === id));
+  for (const i of open) { // 核心夥伴：他的稀有度一開放，第一批一定有他。沒有位子就先欠著
+    const id = run.must.find(id => UNITS[id].tier <= level && !run.offers.some(x => x?.id === id));
     if (id) run.offers[i] = { id, kept: false };
   }
   shown(run, open.map(i => run.offers[i]?.id));
 }
-// 要指定換成誰的時候，換掉哪一張：第一張沒留著的。核心夥伴至少留一張
-const spare = run => run.offers.find((o, i) => o && !o.kept && (!run.picks.includes(o.id) || run.offers.some((x, k) => k !== i && x?.id === o.id)));
+// 要指定換成誰的時候，換掉哪一張：第一張沒留著的。核心夥伴至少留一張，skip 的不換
+const spare = (run, skip = []) => run.offers.find((o, i) => o && !o.kept && !skip.includes(o.id) && (!run.picks.includes(o.id) || run.offers.some((x, k) => k !== i && x?.id === o.id)));
 // 核心夥伴出現過、或已經在隊伍裡：保證就結束了（重逢要出現兩次，一批只算一次）
 function shown(run, ids) {
   for (const id of new Set(ids)) if (run.must.includes(id)) run.must = run.must.toSpliced(run.must.indexOf(id), 1);
@@ -1704,22 +1705,9 @@ export function peekRoll(run) {
   const copy = { ...run, rng: dice(run.rng.at()), offers: [...run.offers], stats: { ...run.stats }, free: 1 };
   return reroll(copy) ? copy.offers.filter(o => o && !o.kept).map(o => o.id) : null;
 }
-// 營地升級：開放下一批夥伴。越早升越貴，等到 T.unlock 那一波就免費；不升也可以，夥伴種類少，比較好湊三個一樣的。
-// 晚升的人不能一次免費補滿：升完一級，下一級至少隔兩波才免費
-export const levelDue = run => Math.max(T.unlock[run.level], run.upAt + 2); // 下一級在第幾波免費
-const topOf = run => Math.max(...run.pool.map(id => UNITS[id].tier)); // 最高升到幾級：還沒有五級的夥伴，就只到四級
-export const levelCost = run => (run.level >= topOf(run) ? null : Math.max(0, levelDue(run) - run.no) * T.rush * (knows(run, 'hike') ? 0.5 : 1));
-export function levelUp(run) {
-  const cost = levelCost(run);
-  if (cost === null || run.gold < cost) return false;
-  run.gold -= cost;
-  run.level++;
-  run.upAt = Math.max(run.no, T.unlock[run.level - 1]);
-  stock(run); // 馬上換一批，至少有一張新開放的
-  const fresh = tierOf(run, run.level);
-  const open = run.offers.filter(o => o && !o.kept);
-  if (spare(run) && fresh.length && !open.some(o => fresh.includes(o.id))) shown(run, [spare(run).id = pickOne(fresh, run.rng)]);
-  return true;
+function welcome(run) { // 剛開放的稀有度：第一批至少來一張，搭便車（天賦）三張
+  const fresh = tierOf(run, opened(run));
+  for (let n = (knows(run, 'hike') ? 3 : 1) - run.offers.filter(o => o && !o.kept && fresh.includes(o.id)).length; n > 0 && fresh.length && spare(run, fresh); n--) shown(run, [(spare(run, fresh).id = pickOne(fresh, run.rng))]);
 }
 // 閃耀：一個三星夥伴＋一顆星核。做不成回傳原因
 export function shine(run, uid) {
@@ -1767,8 +1755,8 @@ export function fuse(run, uid) {
   run.gifts.push(present(run));
   return '';
 }
-function present(run) { // 升星送的三選一：高一階的夥伴。那一階沒有人就往下找
-  let n = Math.min(topOf(run), run.level + 1);
+function present(run) { // 升星送的三選一：比現在開放的再高一種。那一種沒有人就往下找
+  let n = Math.min(T.pool.length, levelOf(run) + 1);
   while (n > 1 && !tierOf(run, n).length) n--;
   return mix(tierOf(run, n).length ? tierOf(run, n) : run.pool, run.rng).slice(0, 3);
 }
@@ -1797,6 +1785,7 @@ export function nextWave(run, stop = 'recruit') {
   run.free = run.stop !== 'recruit' ? 0 : knows(run, 'bulk') ? 2 : knows(run, 'market') ? 1 : 0;
   run.wave = run.waves[run.no - 1];
   stock(run);
+  welcome(run);
   run.phase = 'shop';
 }
 // 換地圖：站得住的留在原地，站不住的搬到最近的空格
@@ -2133,14 +2122,11 @@ const HABIT = {
   tartaro: { road: [[2, 2], [4, 1], [4, 4], [1, 2], [3, 1], [3, 4], [5, 1], [4, 3]], high: [[3, 2], [4, 2], [3, 3], [5, 2], [2, 3], [5, 4], [6, 2], [3, 0], [4, 0], [1, 1], [5, 0]] },
   shamayim: { road: [[1, 2], [1, 1], [1, 3], [2, 0], [2, 4], [3, 0], [3, 4], [5, 0]], high: [[2, 2], [2, 1], [2, 3], [3, 2], [3, 1], [3, 3], [4, 2], [4, 1], [4, 3], [5, 1], [5, 3]] },
 };
-// pace：營地怎麼升。free 等免費、rush 剩一波就先花錢、late 前五波不升、之後趕上、數字是升到第幾級就停
-export function shopTurn(run, { focus, wild = 0, rng = run.rng, roads = 0.5, pace = 'free' } = {}) {
+export function shopTurn(run, { focus, wild = 0, rng = run.rng, roads = 0.5 } = {}) {
   const have = id => run.units.filter(u => u.id === id && u.star === 1).length;
   const worth = u => UNITS[u.id].tier * 4 + u.star * u.star * 9 + (UNITS[u.id].region === focus ? 6 : 0) + (u.dAtk ?? 0) * 0.5 + (u.shine ? 60 : 0);
   while (run.asks.length) answer(run, run.asks[0].list[0]);
   for (let guard = 0; guard < 60; guard++) {
-    const up = levelCost(run);
-    if (up !== null && run.level < (pace === 'late' ? (run.no < 6 ? 1 : 9) : Number(pace) || 9) && (up === 0 || (pace === 'rush' && up <= T.rush && run.gold >= up + T.price * 2 && run.no > 1))) levelUp(run);
     const star = run.cores ? run.units.filter(u => u.star === 3 && !u.shine).sort((a, b) => worth(b) - worth(a))[0] : null;
     if (star) shine(run, star.uid);
     const lamp = run.cores >= T.five.cost ? onField(run).filter(u => u.shine && !u.five)[0] : null;

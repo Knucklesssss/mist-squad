@@ -1,5 +1,5 @@
 // 停靠站的畫面：打完選下一站、王關獎勵、鍛造／盟約／補給站裡做的事、開局立約。只管畫面，規則在 sim.js，工具由 main.js 給
-import { AIMS, FOES, ITEMS, MISTS, PACTS, REGIONS, RELICS, RULES, STOPS, T, UNITS, answer, bonuses, boost, borrow, buyItem, copy, foeName, forge, heal, heartMax, prizeName, lookAhead, mapAt, lvOf, melt, needOf, onField, optOf, seenTo, vow } from './sim.js?v=32c21c6f';
+import { AIMS, FOES, ITEMS, MISTS, PACTS, REGIONS, RELICS, RULES, STOPS, T, UNITS, answer, bonuses, boost, borrow, buyItem, copy, foeName, forge, heal, heartMax, prizeName, lookAhead, mapAt, lvOf, melt, needOf, onField, optOf, seenTo, tierOf, vow } from './sim.js?v=efacd5ac';
 
 const starsOf = n => '★'.repeat(n);
 const bare = run => bonuses(run.units, { ...optOf(run), plus: run.vow ? [run.vow] : [] }); // 還沒算本波增員的盟約
@@ -211,7 +211,7 @@ export function makeStops(k) {
         close();
         k.ask();
       });
-      const who = run.pool.filter(x => UNITS[x].pacts.includes(id) && UNITS[x].tier < 3).map(x => UNITS[x].name);
+      const who = tierOf(run, 1).filter(x => UNITS[x].pacts.includes(id)).map(x => UNITS[x].name);
       b.append(relicIcon(id), el('div', 'n', PACTS[id].name), el('p', '', PACTS[id].text(PACTS[id].n[0])), el('small', '', who.length ? `先找${who.slice(0, 3).join('、')}` : '本場比較晚才遇得到'));
       return b;
     }));
@@ -222,7 +222,7 @@ export function makeStops(k) {
     const run = k.run;
     const { kind, list, uid } = run.asks[0];
     const u = run.units.find(o => o.uid === uid);
-    const far = (r, n) => run.pool.filter(x => UNITS[x].region === r && UNITS[x].tier <= n).map(x => UNITS[x].name);
+    const from = r => tierOf(run, 1).filter(x => UNITS[x].region === r).map(x => UNITS[x].name).join('、');
     const [title, sub] = {
       troop: ['點兵：先選一個地區', '下一步從那個地區三選一，送你一個夥伴'], pack: ['行囊：帶什麼上路？', '二選一'], guest: ['客座：請誰來？', '本場的商店也會賣他，還沒招募到的也行'],
       aim: [`指點：${u ? UNITS[u.id].name : '他'}的大招怎麼練？`, '選了就不能改，一直到本場結束'], mist: [`${mapAt(run.no).name}起霧了，挑一種霧象`, '每一種都有壞處和好處，管到離開這張地圖為止'],
@@ -242,7 +242,7 @@ export function makeStops(k) {
       return b;
     };
     row.append(...list.map(id => ({
-      troop: () => loot(id, REGIONS[id].name, PACTS[id].text(PACTS[id].n[0]), `前兩級有：${far(id, 2).join('、')}`)(id),
+      troop: () => loot(id, REGIONS[id].name, PACTS[id].text(PACTS[id].n[0]), `會來的有：${from(id)}`)(id),
       pack: () => (id === 'gold' ? loot('piggy', `${T.pack} 金幣`, '第一波就能多買一個夥伴', '現在就花得到')(id) : loot('pack', '一件隨機寶物', '從你的寶箱候選池裡抽一件，本場生效', '打開才知道是什麼')(id)),
       guest: () => k.card(id, () => pick(id)),
       aim: () => loot('aim', AIMS[id].name, AIMS[id].text, '')(id),

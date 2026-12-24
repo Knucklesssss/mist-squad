@@ -1,24 +1,24 @@
 // 守路試玩版的畫面、操作和聲音。規則在 sim.js，主頁的其他頁面在 pages.js，停靠站在 stops.js。圖和共用程式借用 ../squad/js/，刪掉 squad 之前要先搬過來。存檔有三份：營地（camp.js）、打到一半的一輪（save.js）、設定；不碰正式版的存檔。
-import { AIMS, BOSSES, COLS, DT, actAs, foresee, guest, pactsOf, roams, ELITES, FIVE, FOES, KINDS, LASTING, MAPS, MISTS, ITEMS, NEW, PACTS, REGIONS, RELICS, ROWS, RULES, HARD, SHAPES, SOAKS, STOPS, T, TIMED, UNITS, WHEN, betterPlan, banName, blockOf, bonuses, buy, canFight, canReopen, canRoll, canTake, cellAt, createFight, createRun, cutOf, fieldMax, finish, foeName, foeNow, fuse, goOn, isPath, isTwin, keep, levelCost, levelDue, levelUp, lvOf, mapAt, move, needOf, nextWave, onBench, onField, optOf, plan, palHere, peekRoll, posOf, powerOf, prepare, priceOf, prizeName, rangeOf, reach, regret, reopen, rollsLeft, statOf, relicText, reroll, rise, rollCost, seenTo, sell, shine, spotAt, step, takeGift, takeRelic, tierOf, topUnit, twinOf, ultOf, mistDue, lastOf, canStand, rarityOf, typeOf, xy } from './sim.js?v=32c21c6f';
-import { relicIcon } from './relics.js?v=32c21c6f';
-import * as home from './camp.js?v=32c21c6f';
-import { dice, pack, unpack } from './save.js?v=32c21c6f';
-import { modeName, payOf, reach as passedOf, record } from './board.js?v=32c21c6f';
-import { makePages } from './pages.js?v=32c21c6f';
-import { makeCamp } from './camppage.js?v=32c21c6f';
-import { makeBoard } from './challenge.js?v=32c21c6f';
-import { makePrep } from './prep.js?v=32c21c6f';
-import { makeStops } from './stops.js?v=32c21c6f';
-import { makeUlts } from './ults.js?v=32c21c6f';
+import { AIMS, BOSSES, COLS, DT, actAs, foresee, guest, pactsOf, roams, ELITES, FIVE, FOES, KINDS, LASTING, MAPS, MISTS, ITEMS, NEW, PACTS, REGIONS, RELICS, ROWS, RULES, HARD, SHAPES, SOAKS, STOPS, T, TIMED, UNITS, WHEN, betterPlan, banName, blockOf, bonuses, buy, canFight, canReopen, canRoll, canTake, cellAt, createFight, createRun, cutOf, fieldMax, finish, foeName, foeNow, fuse, goOn, isPath, isTwin, keep, levelOf, lvOf, mapAt, move, needOf, nextWave, onBench, onField, openAt, openText, opened, optOf, plan, palHere, peekRoll, posOf, powerOf, prepare, priceOf, prizeName, rangeOf, reach, regret, reopen, rollsLeft, statOf, relicText, reroll, rise, rollCost, seenTo, sell, shine, spotAt, step, takeGift, takeRelic, tierName, tierOf, topUnit, twinOf, ultOf, mistDue, lastOf, canStand, RARITY, rarityOf, typeOf, xy } from './sim.js?v=efacd5ac';
+import { relicIcon } from './relics.js?v=efacd5ac';
+import * as home from './camp.js?v=efacd5ac';
+import { dice, pack, unpack } from './save.js?v=efacd5ac';
+import { modeName, payOf, reach as passedOf, record } from './board.js?v=efacd5ac';
+import { makePages } from './pages.js?v=efacd5ac';
+import { makeCamp } from './camppage.js?v=efacd5ac';
+import { makeBoard } from './challenge.js?v=efacd5ac';
+import { makePrep } from './prep.js?v=efacd5ac';
+import { makeStops } from './stops.js?v=efacd5ac';
+import { makeUlts } from './ults.js?v=efacd5ac';
 
-import { peek, sleep, song, sound, turn, unlock } from './sound.js?v=32c21c6f';
+import { peek, sleep, song, sound, turn, unlock } from './sound.js?v=efacd5ac';
 import { CHAR_IDS, isBoss } from '../squad/js/art/index.js';
 import { drawHero, warm } from '../squad/js/render/figure.js';
 import { button, el, put } from '../squad/js/ui/dom.js';
-import { blit, burst, fog, number, smoke, terrain } from './look.js?v=32c21c6f';
-import { blaze, fireLine, flame } from './fire.js?v=32c21c6f';
-import { SQUASH, bee, drawMob, mobBox, shadow, soul, warmMobs, wrap } from './mobs.js?v=32c21c6f';
-import './pals.js?v=32c21c6f';
+import { blit, burst, fog, number, smoke, terrain } from './look.js?v=efacd5ac';
+import { blaze, fireLine, flame } from './fire.js?v=efacd5ac';
+import { SQUASH, bee, drawMob, mobBox, shadow, soul, warmMobs, wrap } from './mobs.js?v=efacd5ac';
+import './pals.js?v=efacd5ac';
 
 const $ = id => document.getElementById(id);
 const canvas = $('canvas');
@@ -68,7 +68,7 @@ const pactsNow = () => (fight ? fight.perks : bonuses(run.units, optOf(run))); /
 const trick = () => map.trick?.name;
 let tales = null; // 夥伴檔案的字：要看的時候才載
 let talesOn = null;
-const needTales = () => (talesOn ??= import('./tales.js?v=32c21c6f').then(m => { tales = m.TALES; }, () => { setTimeout(() => (talesOn = null), 1e4); })); // 沒抓到就先不說話，過一會再試
+const needTales = () => (talesOn ??= import('./tales.js?v=efacd5ac').then(m => { tales = m.TALES; }, () => { setTimeout(() => (talesOn = null), 1e4); })); // 沒抓到就先不說話，過一會再試
 
 // 營地存檔 --------------------------------------------------------------
 
@@ -1471,13 +1471,12 @@ function render() {
     row.title = `會來：${soon.map(defName).join('、')}`;
     $('roll').append(row);
   }
-  const price = levelCost(run), stop = noFive();
-  $('level').hidden = price === null && !stop;
-  $('level').disabled = !stop && run.gold < price;
-  $('level').classList.toggle('free', price === 0);
-  $('level').classList.toggle('capped', stop);
-  put($('level').firstChild, stop ? `營地 ${run.level} 級` : `營地升 ${run.level + 1} 級`);
-  put($('level').lastChild, stop ? '5 級要先招募' : price ? `${price} 金幣（E）` : '免費（E）');
+  const fresh1 = newly(run), then = nextOpen(); // 剛開放哪一種、下一種是哪一種
+  $('opens').hidden = !fresh1 && !then;
+  $('opens').classList.toggle('new', fresh1 > 0);
+  $('opens').style.setProperty('--c', RARITY[(fresh1 || then || 1) - 1].color);
+  put($('opens').firstChild, fresh1 ? `${tierName(fresh1)}開放了` : then ? `下一種：${tierName(then)}` : '');
+  put($('opens').lastChild, fresh1 ? '開始遇得到' : !then ? '' : tierOf(run, then).length ? openText(then, run) : '招募池裡沒有');
   $('gift').hidden = !run.gifts.length && !run.prize;
   put($('gift'), run.gifts.length ? '領夥伴' : prizeName(run));
   const [n, max] = [onField(run).length, fieldMax(run.no, run.rules, run.crew)];
@@ -1765,18 +1764,22 @@ function tipRelic(id) {
   top.append(el('strong', '', RELICS[id].name), rare(rarityOf(id), `・${typeOf(id)}`));
   tip([top, el('p', '', relicText(id)), el('small', '', fight ? `本波：${RELICS[id].saw(fight.relics[id] ?? 0)}` : '本場生效')]);
 }
-const noFive = () => levelCost(run) === null && run.level < T.pool.length; // 還沒招募到五級的夥伴：營地只到四級
-function tipLevel() { // 營地升級：會開放誰、什麼時候免費
-  if (noFive()) return tip([el('strong', '', `營地 ${run.level} 級`), el('p', '', '第 5 級是史詩以上的夥伴。先在主頁的「招募」請到一個，下一場就升得上去')]);
-  const [cost, next] = [levelCost(run), run.level + 1];
-  learned.level = next;
+const newly = r => (tierOf(r, opened(r)).length ? opened(r) : 0); // 這一波剛開放哪一種。招募池裡沒有人就不算
+const nextOpen = () => { // 下一種會開放的稀有度；都開放了、或這一場打不到那麼遠，就是 0
+  const n = levelOf(run) + 1;
+  return n <= T.pool.length && openAt(n) < lastOf(run) ? n : 0;
+};
+function tipOpens() { // 剛開放、或下一種要開放的稀有度：有誰、什麼時候
+  const fresh1 = newly(run), n = fresh1 || nextOpen(), list = tierOf(run, n);
   const who = el('div', 'who');
-  who.append(...tierOf(run, next).map(id => {
+  who.append(...list.map(id => {
     const d = el('div', 'on');
     d.append(face(id), el('span', '', UNITS[id].name));
     return d;
   }));
-  tip([el('strong', '', `營地升到 ${next} 級`), el('p', '', '開放這些夥伴，升星送的也更好'), who, el('small', '', cost ? `現在要 ${cost} 金幣，每過一波便宜 ${cost / (levelDue(run) - run.no)}，第 ${levelDue(run)} 波就免費` : '現在免費'), el('small', '', '先不升也可以：賣的種類少，比較好湊三個一樣的')]);
+  const more = T.pool.map((_, i) => i + 1).filter(i => i > n && openAt(i) < lastOf(run)).map(i => el('small', '', `${openText(i, run)}：${tierName(i)}${tierOf(run, i).length ? '' : '（招募池裡沒有）'}`));
+  tip([el('strong', '', fresh1 ? `${tierName(n)}的夥伴開放了` : `${openText(n, run)}：${tierName(n)}`), el('p', '', '撐過一隻 Boss，營地就自動升級，多開放一種。剛開放那一波一定來一個，升星送的也更好'),
+    list.length ? who : el('p', '', n === T.pool.length ? '這一場的招募池裡沒有。先在主頁的「招募」請一個來' : '這一場的招募池裡沒有'), ...more]);
 }
 function tipCore() {
   tip([el('strong', '', `星核 ×${run.cores}`), el('p', '', `1 顆：三星變閃耀（四星），攻擊和血 +${T.shine.n * 100}%，多一個大招`), el('p', '', `${T.five.cost} 顆：閃耀變五星，再 +${T.five.n * 100}%，換一種用法`), el('small', '', '點夥伴就會看到按鈕')]);
@@ -1813,7 +1816,7 @@ function showTip(target) {
   if (wave) return tipWave(Number(wave));
   if (item) return tip([el('strong', '', ITEMS[item].name), el('p', '', ITEMS[item].text), el('small', '', '本波自己會用掉')]);
   if (target?.closest?.('[data-ore]')) return tip([el('strong', '', `素材 ×${run.ore}`), el('p', '', '在鍛造站用：強化招式、補一張缺的牌')]);
-  if (target?.closest?.('#level')) return tipLevel();
+  if (target?.closest?.('#opens')) return tipOpens();
   if (target?.closest?.('[data-core]')) return tipCore();
   if (target?.closest?.('[data-ban]')) return tip([el('strong', '', `本場封鎖：${banName(run.ban)}`), el('p', '', `一般波次不會出現${banName(run.ban)}。Boss 與固定遭遇不受影響。`)]);
   if (target?.closest?.('[data-hard]')) return tip([el('strong', '', '盟約試煉的條件'), ...run.hard.flatMap(id => {
@@ -1851,7 +1854,7 @@ function hint() {
   if (now < warned) return;
   const [n, max] = [onField(run).length, fieldMax(run.no, run.rules, run.crew)];
   const risky = onField(run).filter(u => run.wave.zone?.includes(u.cell)).length;
-  const say = busy || fight ? '' : run.units.length && !palHere(run) ? `這是${defName(run.mode.id)}的試煉：他要在場上才能開打` : fresh ? '換地圖了：夥伴先站到最近的格子，記得調整' : !run.units.length ? '點下面的牌買夥伴，會先放到待機區' : !n ? '把待機區的夥伴拖到地圖上：路上擋怪，高台遠攻' : risky ? `${risky} 個夥伴站在紅色格子上：Boss 每 ${T.hard.omen.every} 秒打那裡一次，換個位置比較安全` : run.units.some(canShine) ? '點一下三星的夥伴，可以讓他變閃耀' : run.cores >= T.five.cost && run.units.some(u => u.shine && !u.five) ? '星核夠了：點一下閃耀的夥伴，可以變五星' : n < max && onBench(run).length ? `還能再上場 ${max - n} 個` : levelCost(run) === 0 && learned.level !== run.level + 1 ? '營地可以免費升級了：開放新的夥伴' : run.no < 3 && !learned.foe ? '滑鼠指到右邊的怪，看牠有什麼本事' : run.no < 4 && !learned.look ? '滑鼠指到夥伴，會亮出他打得到的地方' : '';
+  const say = busy || fight ? '' : run.units.length && !palHere(run) ? `這是${defName(run.mode.id)}的試煉：他要在場上才能開打` : fresh ? '換地圖了：夥伴先站到最近的格子，記得調整' : !run.units.length ? '點下面的牌買夥伴，會先放到待機區' : !n ? '把待機區的夥伴拖到地圖上：路上擋怪，高台遠攻' : risky ? `${risky} 個夥伴站在紅色格子上：Boss 每 ${T.hard.omen.every} 秒打那裡一次，換個位置比較安全` : run.units.some(canShine) ? '點一下三星的夥伴，可以讓他變閃耀' : run.cores >= T.five.cost && run.units.some(u => u.shine && !u.five) ? '星核夠了：點一下閃耀的夥伴，可以變五星' : n < max && onBench(run).length ? `還能再上場 ${max - n} 個` : run.no < 3 && !learned.foe ? '滑鼠指到右邊的怪，看牠有什麼本事' : run.no < 4 && !learned.look ? '滑鼠指到夥伴，會亮出他打得到的地方' : '';
   $('hint').hidden = !say;
   $('hint').className = '';
   put($('hint'), say);
@@ -1910,18 +1913,6 @@ const ask = () => { // 開局、升星、換地圖之後，還有東西要選的
   else if (run.asks.length) stops.askNext();
   else if (landed) landed-- > 1 ? stops.prize(true) : stops.visit(true);
 };
-function doLevel() {
-  if (!canShop()) return;
-  if (noFive()) return warn('第 5 級要先在主頁招募到史詩以上的夥伴');
-  if (!run.units.length && levelCost(run) && run.gold - levelCost(run) < priceOf(run)) return warn(`先留 ${priceOf(run)} 金幣買一個夥伴`);
-  if (!levelUp(run)) return;
-  const n = tierOf(run, run.level).length;
-  play('levelUp', { big: 1 });
-  flare('255, 236, 170', 0.3, 400);
-  say(`營地 ${run.level} 級`, `開放 ${n} 個新夥伴`, '#ffe27a', 1800);
-  tip(null);
-  render();
-}
 function doShine(uid, how = shine) {
   const id = unitOf(uid)?.id;
   const why = how(run, uid);
@@ -2012,7 +2003,7 @@ ui.addEventListener('pointerdown', e => {
   if (o) drag = { offer: Number(o.dataset.offer), id: run.offers[o.dataset.offer].id };
   else if (own) drag = { uid: Number(own.dataset.uid), id: unitOf(Number(own.dataset.uid)).id };
   else {
-    if (e.target.closest('[data-foe], [data-relic], [data-core], [data-perk], [data-mist], [data-rule], [data-hard], [data-ban], [data-wave], [data-item], [data-ore], #trick')) return showTip(e.target); // 手機沒有滑鼠，點一下看說明
+    if (e.target.closest('[data-foe], [data-relic], [data-core], [data-perk], [data-mist], [data-rule], [data-hard], [data-ban], [data-wave], [data-item], [data-ore], #trick, #opens')) return showTip(e.target); // 手機沒有滑鼠，點一下看說明
     const spot = e.target.closest('[data-cell], [data-seat]');
     if (selected && spot) doMove(selected, spot.dataset.cell ? { cell: Number(spot.dataset.cell) } : { seat: Number(spot.dataset.seat) });
     else if (selected && !e.target.closest('#tip, button')) {
@@ -2098,7 +2089,6 @@ function roll() {
 }
 $('roll').addEventListener('click', roll);
 $('gift').addEventListener('click', () => (run.gifts.length ? gift() : canShop() && stops.prize(true)));
-$('level').addEventListener('click', doLevel);
 $('fight').addEventListener('click', startFight);
 addEventListener('keydown', e => {
   if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
@@ -2113,7 +2103,6 @@ addEventListener('keydown', e => {
     return;
   }
   if (e.code === 'KeyR') roll();
-  else if (e.code === 'KeyE') doLevel();
   else if (n >= 0 && canShop()) doBuy(n);
 });
 
@@ -2372,8 +2361,10 @@ function endFight() {
     d.append(...(icon ? [relicIcon(icon)] : []), document.createTextNode(str));
     return d;
   };
+  const up = newly({ ...run, no: no + 1 }), grown = up ? got('hike', `營地升級：開始遇得到${tierName(up)}的夥伴`) : ''; // 打贏這隻 Boss 開放的稀有度
+  if (up) grown.style.color = RARITY[up - 1].color;
   const pay = T.gold + run.rules.reduce((n, id) => n + (RULES[id].gold ?? 0), 0) + (run.mist && !mistDue(no + 1) ? MISTS[run.mist].gold ?? 0 : 0);
-  money.append(got('', `下一波 +${pay} 金幣${earn ? `，另外多賺 ${earn}${elites ? '（打贏菁英怪）' : ''}` : ''}`), got('dust', `霧晶 +${dust}`), ...(core ? [got('core', run.units.some(canShine) ? '星核 +1：三星的夥伴可以變閃耀了' : '星核 +1：有三星的夥伴就能變閃耀', 'core')] : []), ...(drum ? [got('drum', `慶功鼓：${PACTS[drum].name}強化了，本場生效`)] : []), ...(wave.boss && has('copier') ? [got('copier', '影印機：下一波開始前，挑兩次場上的夥伴，多拿一個')] : []));
+  money.append(got('', `下一波 +${pay} 金幣${earn ? `，另外多賺 ${earn}${elites ? '（打贏菁英怪）' : ''}` : ''}`), got('dust', `霧晶 +${dust}`), grown, ...(core ? [got('core', run.units.some(canShine) ? '星核 +1：三星的夥伴可以變閃耀了' : '星核 +1：有三星的夥伴就能變閃耀', 'core')] : []), ...(drum ? [got('drum', `慶功鼓：${PACTS[drum].name}強化了，本場生效`)] : []), ...(wave.boss && has('copier') ? [got('copier', '影印機：下一波開始前，挑兩次場上的夥伴，多拿一個')] : []));
   if (earn) play('pay');
   if (!f.leaks) {
     play('levelUp', { big: 1 });
@@ -2481,13 +2472,13 @@ function treasure() {
 }
 // 這一輪的紀錄：戰績頁和結算都用這一份
 const entry = () => ({
-  key: run.key, at: Date.now(), no: run.no, won: run.phase === 'won' || run.no > T.waves, mode: modeName(run.mode).slice(0, 20), min: Math.floor((now - run.began) / 60000), level: run.level,
+  key: run.key, at: Date.now(), no: run.no, won: run.phase === 'won' || run.no > T.waves, mode: modeName(run.mode).slice(0, 20), min: Math.floor((now - run.began) / 60000),
   team: onField(run).map(u => ({ id: u.id, star: u.star, shine: Boolean(u.shine), five: Boolean(u.five) })), perks: Object.entries(pactsNow()).filter(([, p]) => p.level).map(([id]) => id), relics: [...run.relics],
 });
 function growth() { // 這一輪主要的成長：升星、閃耀、永久加成最多的人
   const names = run.units.filter(u => u.shine).map(u => `${u.five ? '五星' : '閃耀'}${UNITS[u.id].name}`);
   const top = run.units.filter(u => u.dAtk || u.dHp).sort((a, b) => b.dAtk * 4 + b.dHp - a.dAtk * 4 - a.dHp)[0];
-  return [run.stats.stars && `升星 ${run.stats.stars} 次`, ...names, top && `${UNITS[top.id].name}永久 +${top.dAtk} 攻 +${top.dHp} 血`, `營地 ${run.level} 級`].filter(Boolean);
+  return [run.stats.stars && `升星 ${run.stats.stars} 次`, ...names, top && `${UNITS[top.id].name}永久 +${top.dAtk} 攻 +${top.dHp} 血`].filter(Boolean);
 }
 function finale(f, news = []) {
   banner = null;
@@ -2578,6 +2569,12 @@ function start(how) { // how：挑戰板給的條件（board.js 的 setup）；�
   ask();
 }
 function depart(how) { // 開始新的一場。打到一半的那一場會清掉，先問一次
+  const why = !['daily', 'duel'].includes(how?.mode?.kind) && home.lackWhy(saved); // 每日挑戰和約戰用排好的名單，不看自己的
+  if (why) return lay(() => {
+    const row = el('div', 'row');
+    row.append(button('go', '去調整', () => (unlay(), pages.book())), button('plainbtn', '回去', unlay));
+    open(false, el('h1', '', '招募池還不能出發'), el('p', '', why), row);
+  });
   const old = run?.phase === 'won' ? null : kept(); // 通關畫面按的「再來一場」：玩家知道這一場結束了
   if (!old) return start(how);
   sure('要開始新的一場嗎？', [`打到第 ${old.run.no} 波的那一場會清掉，不能再接著玩。`], '清掉，出發', () => start(how));
@@ -2653,7 +2650,7 @@ function bars() { // 主頁上不放商店那些東西；玩的時候右上角�
   $('menu').hidden = !run || under.length > 0 || run.phase === 'lost';
 }
 const stops = makeStops({ el, button, face, relicIcon, relicText, card, play, say, ask: () => ask(), open, sheet, next, settle, render, get run() { return run; } });
-const kit = { el, button, face, relicIcon, tagsOf, pactTag, rare, whereOf, kindTag, relicText, play, open, lay, unlay, change, cheer, sheet, drawFriend: picture, tentOn, fireOn, flagOn, go: depart, sure, bars, needTales, get tales() { return tales; }, get saved() { return saved; }, get level() { return run ? run.level : 1; }, get run() { return run; } };
+const kit = { el, button, face, relicIcon, tagsOf, pactTag, rare, whereOf, kindTag, relicText, play, open, lay, unlay, change, cheer, sheet, drawFriend: picture, tentOn, fireOn, flagOn, go: depart, sure, bars, needTales, get tales() { return tales; }, get saved() { return saved; }, get run() { return run; } };
 const pages = makePages(kit);
 const prep = makePrep(kit);
 const campPage = makeCamp(Object.assign(kit, { pages, prep }));
@@ -2740,7 +2737,7 @@ function title() { // 主頁
   };
   tile('board', '挑戰板', boardPage.brief(), () => boardPage.show(), false, true);
   tile('ticket', '招募', saved.pulls ? `新夥伴 ${saved.friends.length}／${NEW.length}` : '第一次免費', () => pages.recruit(), saved.friends.length < NEW.length && saved.dust >= home.pullCost(saved));
-  tile('book', '招募池和圖鑑', home.lack(saved) ? `還差 ${home.lack(saved)} 名才能出發` : `招募池 ${saved.deck.length}／${T.deck.max} 名`, () => pages.book());
+  tile('book', '招募池和圖鑑', home.lackWhy(saved).split('，')[0] || `招募池 ${saved.deck.length}／${T.deck.max} 名`, () => pages.book());
   tile('market', '營地', '天賦、寶物、外觀', () => openCamp(), home.canSpend(saved));
   tile('medal', '戰績和成就', saved.total.best ? `最遠第 ${saved.total.best} 波` : '還沒有紀錄', () => pages.records());
   tile('sign', '怎麼玩', '九格看懂', () => pages.how());
