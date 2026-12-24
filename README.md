@@ -4,11 +4,13 @@
 
 ![叢林、沙漠、海底、天空四個地區，各站著一位 Q 版角色](preview.jpg)
 
-日系二次元風、Q 版角色的放置點擊小遊戲。點怪物、升級、招募夥伴組隊，從叢林一路打到天空；打到第 50 關可以回據點，換永久加成再出發。
+日系像素風、Q 版角色的佈陣守路遊戲。買夥伴、升星、擺在路上和高台，擋住沿路走來的怪物；撐過 10 波就通關，還能一直守下去。
+
+最早的 [放置版](https://knucklesssss.github.io/mist-squad/idle.html) 和 [排陣版](https://knucklesssss.github.io/mist-squad/squad/) 也還能玩。
 
 純網頁，不用安裝、不用建置，手機和電腦的瀏覽器都能玩（支援 iOS 16 以上的 Safari）。
 
-## 玩法
+## 放置版的玩法
 
 - **點擊**：點怪物攻擊，連點會累積「暴走」，滿了傷害大增
 - **霧晶**：打怪掉落，用來升級點擊和角色；每 25 級傷害 ×2
@@ -27,7 +29,7 @@
 node tools/serve.js
 ```
 
-然後打開 http://localhost:8080 。網址加上 `?debug=1` 可以在 console 用 `game.state` 改數值測試。
+然後打開 http://localhost:8080 （守路版）或 http://localhost:8080/idle.html （放置版）。放置版的網址加上 `?debug=1` 可以在 console 用 `game.state` 改數值測試。
 
 看圖頁：http://localhost:8080/tools/art.html?set=chars 一次看全部角色，`set` 也可以是 `monsters`、`items`、`scenes`、`portraits`；`?id=felis&h=400` 放大看一張。
 
@@ -52,7 +54,8 @@ node tools/simulate.js --check
 
 ## 檔案
 
-- `index.html`、`css/`、`js/`：遊戲本體（ES modules，直接給瀏覽器讀）
+- `index.html`：轉到守路版。`guard/`：守路版。`squad/`：排陣版，守路版也借用它的圖和共用程式
+- `idle.html`、`css/`、`js/`：放置版（ES modules，直接給瀏覽器讀）
 - `js/formulas.js`：所有可以調整的數值都在這裡的 `K`
 - `js/art/`：Q 版角色、怪物、小圖、背景，每隻一個檔案（SVG）
 - `js/sound/`：即時合成的音樂和音效，沒有音檔；五首曲子的譜在 `songs.js`

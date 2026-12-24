@@ -84,6 +84,6 @@ test('第一次載入（不含立繪）1 MB 以下', () => {
     const file = new URL(path, import.meta.url);
     return statSync(file).isDirectory() ? readdirSync(file).reduce((n, name) => n + size(`${path}/${name}`), 0) : statSync(file).size;
   };
-  const total = ['../index.html', '../css', '../js'].reduce((n, path) => n + size(path), 0);
+  const total = ['../idle.html', '../css', '../js'].reduce((n, path) => n + size(path), 0);
   assert.ok(total > 100_000 && total < 1024 * 1024, `${total} 位元組`);
 });
