@@ -4,11 +4,11 @@ import { flare, shoe } from '../squad/js/art/body.js';
 import { WHO } from '../squad/js/art/heroes.js';
 import { CHAR_IDS } from '../squad/js/art/index.js';
 import { puffs } from '../squad/js/art/shade.js';
-import * as nemora from './nemora.js?v=2db1b631';
-import * as serusha from './serusha.js?v=2db1b631';
-import * as bythos from './bythos.js?v=2db1b631';
-import * as shamayim from './shamayim.js?v=2db1b631';
-import * as tartaro from './tartaro.js?v=2db1b631';
+import * as nemora from './nemora.js?v=eff1b26a';
+import * as serusha from './serusha.js?v=eff1b26a';
+import * as bythos from './bythos.js?v=eff1b26a';
+import * as shamayim from './shamayim.js?v=eff1b26a';
+import * as tartaro from './tartaro.js?v=eff1b26a';
 
 const G = { f: '#ffd561', d: '#d99a3c', l: '#fff5bc', line: '#7a4a24' };
 

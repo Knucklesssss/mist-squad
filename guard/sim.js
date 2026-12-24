@@ -4,7 +4,7 @@ export const T = {
   gold: 10, price: 3, offers: 5, bench: 8, waves: 10, hearts: 10, bossLeak: 5,
   field: [3, 4, 5, 6, 7, 8], // 第 1～6 波最多能上場幾個，之後都是 8
   grow: [1, 2.2, 4.6], // 每顆星的攻擊和血
-  foeHp: 1.45, foeAtk: 1.16, // 每一波的怪比上一波強多少
+  foeHp: 1.47, foeAtk: 1.16, // 每一波的怪比上一波強多少
   more: 1.18, moreAtk: 1.075, // 第 10 波後（無限模式）：每一波的怪比上一波強多少
   base: 0.88, boss: 1.3, count: [6, 0.75], // 第一波幾隻、每一波多幾隻
   bossAt: [3, 6, 8, 10],
@@ -28,7 +28,7 @@ export const T = {
   coreAt: [1, 2, 4, 6], // 核心夥伴：普通、稀有、罕見、史詩以上最晚第幾波一定來
   // 盟約試煉的條件：空襲增援多幾成怪、第幾秒來；菁英怪每一波多幾點護甲、出手後露出弱點幾秒、多痛幾成、飛的隔幾秒露一次；一波換幾批、寶箱多幾個選項；追擊在第幾波；
   // 紅色格子幾秒打一次、提早幾秒警告、扣幾成血、暈幾秒；一擁而上把時間縮成幾成；雙頭目各剩幾成血、第二隻幾成攻擊；人口 +1 之後，試煉 III 和第 10 波以後的怪多幾成
-  hard: { raid: { since: 4, n: 0.2, from: 8 }, plate: { armor: 4, sec: 0.8, more: 0.5, every: 2.5 }, thin: { rolls: 1, more: 1 }, chase: { at: [4, 7, 9] }, omen: { every: 8, warn: 2, hurt: 0.45, stun: 1.5 }, rush: { from: 0.3, gap: 0.6 }, twin: { hp: 0.65, atk: 0.7 }, crowd: { more: 0.1 }, tough: [0, 0.08, 0.12] }, // tough：盟約試煉三階的怪多幾成血
+  hard: { raid: { since: 4, n: 0.2, from: 8 }, plate: { armor: 4, sec: 0.8, more: 0.5, every: 2.5 }, thin: { rolls: 1, more: 1 }, chase: { at: [4, 7, 9] }, omen: { every: 8, warn: 2, hurt: 0.45, stun: 1.5 }, rush: { from: 0.3, gap: 0.6 }, twin: { hp: 0.65, atk: 0.7 }, crowd: { more: 0.1 }, tough: [0.05, 0.13, 0.17] }, // tough：盟約試煉三階的怪多幾成血
   // 頭目出招：先站著準備幾秒，畫面標出會打到誰；準備到第幾秒，控制的夥伴才動手打斷（先讓人看清楚），一個人幾秒打斷一次；打斷之後露出弱點幾秒、多痛幾成
   cast: { time: 2, look: 0.9, rest: 10, sec: 4, more: 0.5 },
   // 一般怪的招牌動作，都從第幾波開始。快跑怪衝鋒：每幾隻有一隻會、隔幾格開始、蹲幾秒、一秒衝幾格、撞人是幾倍攻擊、撞到擋得住 2 隻以上的夥伴，自己暈幾秒
@@ -39,7 +39,7 @@ export const T = {
   perm: {
     cost: [5, 8, 12, 16, 20], gate: [5, 10],
     atk: { max: 5, n: 0.01 }, hp: { max: 5, n: 0.02 }, gold: { max: 3, n: 1 }, drill: { max: 2, n: 1 },
-    charge: { max: 5, n: 0.01 }, pact: { max: 5, n: 0.01 }, last: { max: 3, n: 0.01 }, shine: { max: 2, n: 10 },
+    charge: { max: 5, n: 0.01 }, pact: { max: 5, n: 0.01 }, last: { max: 3, n: 0.05 }, shine: { max: 2, n: 10 },
     heal: { max: 4, n: 0.02 }, guard: { max: 5, n: 0.01 }, calm: { max: 5, n: 0.02 }, aid: { max: 2, n: 0.1, at: 0.3 },
   },
   // 大型專精：先制多幾成攻擊；盟約選的那一個多幾成、其他核心盟約少幾成；緊急後送在血剩幾成的時候給幾成血的護盾、撐幾秒。heal 是全隊受到的治療
@@ -177,10 +177,10 @@ const biteAt = s => (25 + 10 * s) / 100; // 拉姆娜：血低於幾成就吃得
 const road = (name, region, tier, atk, hp, every, block, shout, text) => ({ name, region, tier, spot: 'road', atk, hp, every, block, range: 1.1, shout, text });
 const high = (name, region, tier, atk, hp, every, range, shout, text, magic = false) => ({ name, region, tier, spot: 'high', atk, hp, every, block: 0, range, shout, text, magic });
 export const UNITS = {
-  mycena: road('米瑟娜', 'nemora', 1, 8, 130, 1.2, 2, '長出小苗', s => `倒下時：留下一朵 ${70 * s} 血的小苗繼續擋路`),
-  felis: road('菲莉絲', 'nemora', 1, 12, 90, 0.7, 1, '連抓', s => `每第 3 下：身邊的敵人全部抓 ${16 * s}`),
-  opuntia: road('歐潘蒂', 'serusha', 1, 7, 150, 1.3, 2, '反刺', s => `被打時：反刺 ${10 * s}`),
-  lacerta: road('拉瑟妲', 'serusha', 1, 15, 95, 1.1, 1, '撿金幣', s => `在場上打完一波：多拿 ${s} 金幣`),
+  mycena: road('米瑟娜', 'nemora', 1, 10, 130, 1.2, 2, '長出小苗', s => `每 5 秒：旁邊的空路種一朵小苗幫忙擋，有她一半的血，最多 ${s} 朵。自己倒下也會留一朵`),
+  felis: road('菲莉絲', 'nemora', 1, 12, 90, 0.7, 1, '連抓', s => `會飛的也抓得到。每第 3 下：身邊的敵人全部抓 ${1 + 0.5 * s} 倍痛`),
+  opuntia: road('歐潘蒂', 'serusha', 1, 8, 170, 1.3, 2, '反刺', s => `被打時：擋住的敵人全部被刺，痛她最多血量的 ${6 + 3 * s}%`),
+  lacerta: road('拉瑟妲', 'serusha', 1, 17, 115, 1.1, 1, '撿金幣', s => `在場上打完一波：多拿 ${1 + s} 金幣`),
   sepia: high('賽琵亞', 'bythos', 1, 9, 50, 1.1, 2.3, '噴墨', s => `打中就淋濕 ${s}`),
   agna: high('艾格妮', 'shamayim', 1, 6, 50, 1.5, 2.3, '蓋棉被', s => `每 5 秒：幫範圍內血最少的夥伴蓋 ${s} 層棉被`),
   liana: high('莉安娜', 'nemora', 1, 11, 50, 1.3, 2.3, '纏住', s => `打中的敵人走路慢一半，${1 + 0.5 * s} 秒`),
@@ -189,14 +189,14 @@ export const UNITS = {
   tintinna: high('汀汀娜', 'shamayim', 1, 10, 50, 1.2, 1.5, '鈴聲加速', s => `旁邊的夥伴出手快 ${35 + 15 * s}%`),
   nebula: high('妮布菈', 'shamayim', 1, 10, 60, 1.5, 2.3, '下雨', s => `每 4 秒：範圍內的敵人全部淋濕 ${s}`, true),
   luciola: high('露希歐', 'nemora', 2, 14, 50, 0.9, 2.3, '越打越亮', s => `範圍內每倒下一隻敵人：攻擊 +${2 * s}（本波）`),
-  cyanea: high('希安娜', 'bythos', 2, 0, 60, 2, 2.3, '補血', s => `每 2 秒：幫範圍內血最少的夥伴補 ${28 * s} 血`),
+  cyanea: high('希安娜', 'bythos', 2, 0, 60, 2, 2.3, '補血', s => `每 2 秒：幫範圍內血最少的 2 個夥伴各補 ${36 * s} 血`),
   lamna: road('拉姆娜', 'bythos', 2, 30, 190, 1.2, 1, '一口吃掉', s => `每 3 秒：咬血最少的怪，低於 ${25 + 10 * s}% 直接吃掉，補 ${50 * s} 血（菁英怪和 Boss 吃不掉）`),
   saltatrix: road('莎塔翠', 'serusha', 2, 15, 170, 1, 2, '旋風斬', s => `一次打身邊全部敵人；每剩 1 金幣，攻擊 +${2 * s}`),
   volta: high('沃爾塔', 'shamayim', 2, 17, 50, 1.4, 2.3, '連鎖閃電', s => `一次電 ${2 + s} 個敵人`, true),
   kanaf: high('卡娜芙', 'shamayim', 3, 18, 80, 1.2, 2.3, '落雷', s => `每 5 秒：劈範圍內全部淋濕的敵人 ${70 * s}`, true),
   sagitta: high('薩吉塔', 'nemora', 3, 30, 70, 1.15, 3.7, '射飛鳥', () => '射得最遠；打會飛的敵人兩倍痛'),
   aster: high('雅絲黛', 'serusha', 3, 24, 70, 1.3, 2.3, '星光祝福', s => `開打前：旁邊的夥伴永久 +${2 * s} 攻 +${12 * s} 血`, true),
-  pelagos: high('佩菈歌', 'bythos', 3, 20, 80, 1.3, 2.3, '人魚歌聲', s => `範圍內的敵人一直慢 ${20 + 10 * s}%，每 2 秒淋濕 1`, true),
+  pelagos: high('佩菈歌', 'bythos', 3, 20, 80, 1.3, 2.3, '人魚歌聲', s => `範圍內的敵人一直慢 ${15 + 10 * s}%，每 3 秒淋濕 1`, true),
   // 要招募才會來的
   picus: high('琵可', 'nemora', 1, 9, 50, 0.8, 2.3, '越敲越痛', s => `一直敲同一隻：每一下比上一下多 ${s} 傷害，最多多 ${RAMP * s}`),
   pagura: road('帕古菈', 'bythos', 1, 8, 140, 1.2, 2, '潑水', s => `被打時：潑水，打他的怪淋濕 ${s}`),
@@ -206,30 +206,30 @@ export const UNITS = {
   melissa: high('梅莉莎', 'nemora', 2, 15, 60, 1.4, 2.3, '放蜜蜂', s => `每 4 秒多一隻蜜蜂，最多 ${2 + s} 隻：不管多遠，一直叮最前面的怪`),
   fennec: high('芬妮克', 'serusha', 2, 19, 60, 1.4, 2.3, '炸開', s => `丟的火藥會炸開：旁邊的怪也受到 ${50 + 10 * s}% 傷害`),
   ursa: road('烏爾莎', 'shamayim', 2, 18, 210, 1.3, 2, '敲鼓', s => `每 5 秒：自己和旁邊的夥伴，下一下打 ${1.5 + 0.5 * s} 倍痛`),
-  ovis: road('奧薇絲', 'shamayim', 3, 20, 270, 1.2, 3, '數羊', s => `每 6 秒：擋住的怪全部睡著 ${1 + 0.5 * s} 秒（Boss 一半）`),
+  ovis: road('奧薇絲', 'shamayim', 3, 20, 270, 1.2, 3, '數羊', s => `每 5 秒：身邊走路的怪全部睡著 ${1.5 + 0.5 * s} 秒（Boss 一半），擋不下的也會停。睡著的怪多痛 ${20 + 10 * s}%`),
   chelonia: road('凱蘿妮', 'bythos', 3, 22, 380, 1.4, 3, '我來擋', s => `旁邊的夥伴少受 ${30 + 10 * s}% 傷害，其中一半換他來痛`),
   // 塔塔羅：地獄來的，全部是人形。湊在一起疊「地獄烈焰」
-  orthra: road('歐絲拉', 'tartaro', 1, 13, 100, 0.8, 1, '追火', s => `打著火的怪：多痛 ${30 + 20 * s}%`),
+  orthra: road('歐絲拉', 'tartaro', 1, 15, 140, 0.8, 1, '追火', s => `打中沒著火的怪，點燃 1 層；打著火的怪，多痛 ${40 + 30 * s}%。打倒著火的，旁邊的怪點燃 ${s} 層`),
   lychnis: high('莉克妮', 'tartaro', 1, 8, 50, 1.2, 2.3, '點燈', s => `每 4 秒：範圍內最前面的怪，點燃 ${1 + s} 層`),
-  cerbera: road('瑟貝拉', 'tartaro', 1, 14, 190, 1.2, 2, '三頭咬', s => `一次咬 3 隻；每咬到一隻著火的，自己補 ${10 * s} 血`),
+  cerbera: road('瑟貝拉', 'tartaro', 1, 14, 190, 1.2, 2, '三頭咬', s => `一次咬 3 隻，第一隻點燃 1 層；每咬到一隻著火的，自己補 ${3 + 2 * s}% 血`),
   asphodel: high('雅芙黛', 'tartaro', 1, 13, 55, 1.3, 2.3, '冥花', s => `範圍內每倒下一隻怪：血最少的夥伴補 ${26 * s} 血`),
-  barona: road('巴蘿娜', 'tartaro', 2, 28, 200, 1.1, 1, '單挑', s => `身邊只有 1 隻怪的時候：打 ${(1.4 + 0.2 * s).toFixed(1)} 倍痛`),
-  cindra: high('辛黛拉', 'tartaro', 2, 15, 60, 1.3, 2.3, '借火', s => `旁邊的夥伴打中就點燃 ${s} 層`),
+  barona: road('巴蘿娜', 'tartaro', 2, 30, 230, 1.1, 1, '單挑', s => `每打倒一隻：身邊的怪嚇退 ${s} 格，自己補 ${6 + 4 * s}% 血。身邊剩 1 隻時，打 ${(1.6 + 0.2 * s).toFixed(1)} 倍痛，自己少痛一半`),
+  cindra: high('辛黛拉', 'tartaro', 2, 15, 60, 1.3, 2.3, '借火', s => `旁邊的夥伴打中就點燃 ${s} 層，打著火的怪再多痛 ${10 + 10 * s}%`),
   domina: high('多米娜', 'tartaro', 3, 24, 85, 1.3, 2.3, '地獄之火', s => `每 5 秒：範圍內著火的怪，每一層火再痛 ${12 * s}`, true),
-  charon: road('卡蓉', 'tartaro', 3, 20, 300, 1.3, 2, '送客', s => `每 ${10 - s} 秒：把擋住的怪裡最強的一隻，送回霧的入口（Boss 退 2 格）`),
-  scorpia: road('絲柯琵', 'serusha', 3, 26, 240, 1.1, 2, '尾針', s => `每 5 秒：刺身邊血最多的怪，少掉牠全部血的 ${6 * s}%（Boss 四分之一）`),
+  charon: road('卡蓉', 'tartaro', 3, 24, 320, 1.3, 2, '送客', s => `每 ${8 - s} 秒：擋住的怪裡最強的送回入口，收牠 ${10 + 5 * s}% 的血當船資（Boss 退 2 格，收四分之一）`),
+  scorpia: road('絲柯琵', 'serusha', 3, 30, 260, 1.1, 2, '尾針', s => `每 5 秒：刺身邊血最多的怪，少掉牠全部血的 ${8 * s}%（Boss 四分之一）`),
   marea: high('瑪蕾亞', 'bythos', 3, 20, 75, 1.3, 2.3, '退潮', s => `每 8 秒：全場走路的怪退回 ${(0.3 + 0.2 * s).toFixed(1)} 格（Boss 一半）`, true),
   // 史詩以上
   endana: high('恩黛娜', 'shamayim', 4, 26, 80, 1.2, 2.7, '召喚靈體', s => `每 10 秒：召靈體飛出去打怪 ${2 + 2 * s} 秒，先打會飛的，一下 ${50 + 15 * s}% 攻擊`, true),
-  turris: road('圖瑞絲', 'nemora', 4, 24, 420, 1.4, 3, '裂地輪斬', s => `一次打擋住的全部怪；每 6 秒重斬，斬到一隻補 ${2 + 2 * s}% 血（最多 3 隻）`),
+  turris: road('圖瑞絲', 'nemora', 4, 32, 440, 1.4, 3, '裂地輪斬', s => `一次打擋住的全部怪。每 5 秒重斬身邊全部：${1 + s} 倍痛、暈 1.5 秒（Boss 不暈），每隻補 ${2 + 2 * s}% 血（最多 3 隻）`),
   signa: high('席格娜', 'serusha', 4, 16, 90, 1.3, 2.3, '急救節拍', s => `範圍內出手快 ${20 + 10 * s}%；每 5 秒：血最少的補 ${50 * s} 血，大家多痛 ${15 * s}%（5 秒）`),
   dulcia: high('朵琪雅', 'nemora', 4, 22, 80, 1.3, 2.7, '變成糖果', s => `每 6 秒：最前面的怪變成糖果 ${2 + s} 秒。不咬人、走得慢、沒有硬殼，飛的會掉下來（Boss 一半）`, true),
   moira: road('莫伊拉', 'tartaro', 4, 28, 300, 1.2, 2, '命運紅線', s => `每 6 秒：紅線綁住 ${2 + s} 隻怪 5 秒，不管在哪條路。一隻被打，其他的也痛 ${15 + 5 * s}%`),
   aquila: high('阿奎菈', 'shamayim', 4, 24, 80, 1.2, 3.2, '集中火力', s => `每 6 秒：點名一隻怪（先挑 Boss），場上的夥伴不管多遠都補一下，${50 + 25 * s}% 攻擊`),
-  umbra: high('安布蕾', 'tartaro', 4, 22, 80, 1.3, 2.7, '影子戲', s => `範圍內倒下的怪變成影子兵，撲向最近的怪炸開，痛牠 ${30 + 10 * s}% 的血；被炸倒的也會變`, true),
+  umbra: high('安布蕾', 'tartaro', 4, 22, 80, 1.3, 2.7, '影子戲', s => `範圍內倒下的怪變成影子兵，撲向最近的怪炸開，痛牠 ${20 + 10 * s}% 的血；被炸倒的也會變`, true),
   sirocco: road('希洛可', 'serusha', 4, 36, 340, 1, 3, '飛毯急救', s => `每 ${7 - s} 秒：有怪沒人擋得住，就自己飛過去擋，落地的風把旁邊的怪吹退 2 格。會飛的也打得到、擋得住`),
-  resona: high('蕾索娜', 'tartaro', 4, 22, 80, 1.3, 2.7, '共鳴印', s => `打中的怪點燃 1 層。每 4 秒：挑身上火和水最多的怪，整份傳給牠旁邊的 ${1 + s} 隻，牠自己的還在`, true),
-  ultima: road('烏蒂瑪', 'bythos', 4, 20, 440, 1.5, 3, '最後的鐘', s => `每 12 秒敲鐘，倒一隻怪就快 2 秒：全場的怪少掉 ${6 + 6 * s}% 的血（菁英怪一半、Boss 四分之一）`),
+  resona: high('蕾索娜', 'tartaro', 4, 22, 80, 1.3, 2.7, '共鳴印', s => `打中的怪點燃 1 層。每 4 秒：挑身上火和水最多的怪，整份傳給牠旁邊的 ${1 + s} 隻，傳過去的每一層痛 ${20 + 10 * s}% 攻擊`, true),
+  ultima: road('烏蒂瑪', 'bythos', 4, 20, 440, 1.5, 3, '最後的鐘', s => `每 12 秒敲鐘，倒一隻怪就快 2 秒：全場的怪少掉 ${5 + 5 * s}% 的血（菁英怪一半、Boss 四分之一）`),
   mimis: { ...road('蜜米絲', 'bythos', 4, 14, 160, 1.2, 1, '倒影', s => `開打時變成旁邊星星最多的夥伴：星星、招式、盟約都算他的，攻擊和血比他多 ${50 * s}%。路上、高台都能站`), both: true },
 };
 export const IDS = Object.keys(UNITS);
@@ -361,7 +361,7 @@ export const KINDS = {
   plain: { name: '普通', full: '普通怪', text: '沒有特別的本事' },
   fast: { name: '快', full: '快跑怪', text: `跑得很快。第 ${T.ram.since} 波開始，有的會蹲一下再衝過來：撞到擋得住 2 隻以上的夥伴，自己會撞暈；撞到其他夥伴很痛。拖慢、停住牠就衝不出來` },
   hard: { name: '硬', full: '硬殼怪', text: '每一下都少痛一截；魔法和大招比較有用' },
-  fly: { name: '飛', full: '飛行怪', text: '擋不住，只有高台上的夥伴打得到' },
+  fly: { name: '飛', full: '飛行怪', text: '擋不住，主要靠高台上的夥伴打' },
   thick: { name: '厚', full: '厚血怪', text: `血很多，走得慢。第 ${T.link.since} 波開始，有的會用護盾連著旁邊的怪，被連著的少痛 ${T.link.n * 100}%。停住、推開、打倒帶盾的就會斷；灼燒和大招不怕護盾` },
   sore: { name: '痛', full: '重擊怪', text: '打人很痛，擋路的夥伴要有人幫忙' },
 };
@@ -496,7 +496,7 @@ export const STOPS = {
 };
 const snackOf = gold => Math.min(8, Math.floor(gold / 3)) * RELICS.snack.n;
 export const relicText = id => RELICS[id].text(RELICS[id].n);
-export const TIMED = ['lychnis', 'domina', 'charon', 'scorpia', 'marea', 'agna', 'tetra', 'nebula', 'kanaf', 'cyanea', 'pelagos', 'melissa', 'ursa', 'ovis', 'lamna', 'endana', 'turris', 'signa', 'dulcia', 'moira', 'aquila', 'resona', 'sirocco', 'ultima']; // 有「每幾秒一次」招式的夥伴
+export const TIMED = ['mycena', 'lychnis', 'domina', 'charon', 'scorpia', 'marea', 'agna', 'tetra', 'nebula', 'kanaf', 'cyanea', 'pelagos', 'melissa', 'ursa', 'ovis', 'lamna', 'endana', 'turris', 'signa', 'dulcia', 'moira', 'aquila', 'resona', 'sirocco', 'ultima']; // 有「每幾秒一次」招式的夥伴
 export const SOAKS = ['sepia', 'nebula', 'pelagos', 'pagura']; // 會淋濕怪的夥伴
 // spot 是現在站在哪：五星「四處為家」的夥伴可以站在另一種地方
 export const rangeOf = (id, relics, spot = UNITS[id].spot, mist) => (spot === 'high' ? (UNITS[id].spot === 'high' ? UNITS[id].range : 2.3) + (relics.includes('rod') ? RELICS.rod.n : 0) - (mist === 'dense' ? 0.5 : 0) : UNITS[id].range);
@@ -874,6 +874,12 @@ export function hurtFoe(f, o, n, by, how, magic) {
   const kept = Boolean(o.link) && !o.link.out && !halted(o.link) && how !== 'burn' && how !== 'ult'; // 被護盾連著
   if (kept) more -= T.link.n;
   if (by.hype > 0 && how !== 'burn') more += by.hypeK; // 席格娜
+  if (o.nap && o.doze) more += o.doze; // 奧薇絲
+  if (by.lend && o.burn && how !== 'burn') { // 辛黛拉
+    const k = 0.1 + 0.1 * by.lend.lv;
+    more += k;
+    by.lend.did.extra += Math.min(o.hp, n * k);
+  }
   if (f.perks.air.n && o.fly) {
     more += f.perks.air.n;
     f.aid.air += Math.min(o.hp, n * f.perks.air.n);
@@ -903,7 +909,7 @@ export function hurtFoe(f, o, n, by, how, magic) {
     if (f.perks.serusha.n && by.d.pacts.includes('serusha')) light(f, o, f.perks.serusha.n, by);
     if (f.perks.burn.n && by.d.pacts.includes('burn')) f.aid.burn += light(f, o, 1, by);
     if (f.perks.hold.n && by.d.pacts.includes('hold')) drag(o, 0.3, 1.5);
-    if (by.lend) light(f, o, by.lend, by); // 辛黛拉借的火
+    if (by.lend) light(f, o, by.lend.lv, by); // 辛黛拉借的火
     if (by.id === 'resona') light(f, o, 1, by);
     if (f.on.kindle > 0 && by.atk) light(f, o, 1, by);
   }
@@ -1014,8 +1020,14 @@ function killed(f, o, by) {
     }
   } else if (u.id === 'umbra' && !u.down && near(u.x, u.y, o.x, o.y, u.d.range)) {
     cast(f, u);
-    f.shades.push({ by: u, x: o.x, y: o.y, n: Math.round(o.max * (0.3 + 0.1 * u.lv)), to: null, t: f.t });
+    f.shades.push({ by: u, x: o.x, y: o.y, n: Math.round(o.max * (0.2 + 0.1 * u.lv)), to: null, t: f.t });
   } else if (u.id === 'ultima') u.skill -= 2;
+  if (by.id === 'barona' && !by.down) { // 打倒一隻，旁邊的都嚇退
+    const list = f.foes.filter(x => x !== o && close(by, x));
+    if (list.length) cast(f, by);
+    for (const x of list) shove(f, x, by.lv, by);
+    mendBy(f, by, by.max * (0.06 + 0.04 * by.lv), by);
+  } else if (by.id === 'orthra' && o.burn) for (const x of f.foes) if (x !== o && !x.out && near(x.x, x.y, o.x, o.y, 1.5)) light(f, x, by.lv, by); // 火跳到旁邊
   const around = f.has('leakcloud') || f.has('popcorn') || f.has('matchbox') ? f.foes.filter(x => !x.out && x !== o && near(x.x, x.y, o.x, o.y, 1.5)) : [];
   if (f.has('leakcloud') && o.wet && around.length) {
     say(f, { t: 'spill', uid: o.uid });
@@ -1057,7 +1069,7 @@ function hurtFriend(f, u, n, by, shared = false) {
   } else {
     const wall = u.d.spot === 'road' ? f.perks.guard.n : 0;
     if (wall) f.aid.guard += n * wall;
-    const less = Math.min(0.9, wall + (f.on.shell > 0 ? 0.5 : 0) + (u.gate > 0 ? 0.5 : 0) + f.boon.guard);
+    const less = Math.min(0.9, wall + (f.on.shell > 0 ? 0.5 : 0) + (u.gate > 0 ? 0.5 : 0) + (duel(f, u) ? 0.5 : 0) + f.boon.guard);
     const real = whole(f, u, 'sore', n * (1 + f.fog - less));
     const soak = Math.min(u.ward ?? 0, real); // 緊急後送的護盾先扣
     if (soak) u.ward -= soak;
@@ -1074,7 +1086,7 @@ function hurtFriend(f, u, n, by, shared = false) {
   if (f.on.thorn > 0 && u.d.spot === 'road' && by.hp > 0 && by.held === u) hurtFoe(f, by, Math.max(10 * f.thornBy.lv, f.thornBy.atk * 0.8), f.thornBy, 'thorn', true);
   if (u.id === 'opuntia' && by.hp > 0 && by.held === u) {
     cast(f, u);
-    hurtFoe(f, by, 10 * u.lv, u, 'thorn', true);
+    for (const o of f.foes.filter(o => !o.out && o.held === u)) hurtFoe(f, o, u.max * (0.06 + 0.03 * u.lv), u, 'thorn', true);
   }
   if (u.id === 'pagura' && by.hp > 0 && by.wet < f.wetMax) {
     cast(f, u);
@@ -1109,9 +1121,11 @@ function hurtFriend(f, u, n, by, shared = false) {
   }
   if (u.id === 'mycena') {
     cast(f, u);
-    sprout(f, u.cell, 70 * u.lv, 5 * u.lv, u.did);
+    bud(f, u, u.cell);
   }
 }
+const bud = (f, u, cell) => sprout(f, cell, u.max / 2, Math.round(u.atk / 2), u.did); // 米瑟娜種的
+const duel = (f, u) => u.id === 'barona' && f.foes.filter(o => !o.out && near(u.x, u.y, o.x, o.y, 1.5)).length === 1; // 巴蘿娜：身邊只有一隻
 function shove(f, o, n, by, boss = 0.5) { // 推回去幾格（Boss 半格）
   letGo(o);
   o.pushed = true;
@@ -1151,10 +1165,12 @@ function spirit(f, u, life, second = false) {
   if (old) old.life = life;
   else f.bees.push({ by: u, x: u.x, y: u.y, to: null, wait: 0, spirit: true, second, life, extra: true });
 }
-function cleave(f, u) { // 圖瑞絲：斬到一隻補一點，最多補 3 隻的份
-  const list = f.foes.filter(o => !o.out && o.held === u);
+const close = (u, o) => !o.out && (o.held === u || (!o.fly && near(u.x, u.y, o.x, o.y, 1.8))); // 擋住的，還有身邊走路的
+function cleave(f, u) { // 圖瑞絲：斬到一隻補一點，最多補 3 隻的份。回傳斬到誰：擋住的，還有身邊走路的
+  const list = f.foes.filter(o => close(u, o));
   mendBy(f, u, u.max * (0.02 + 0.02 * u.lv) * Math.min(3, list.length), u);
   if (u.way?.crack) for (const o of list) o.armor = o.shell = 0;
+  return list;
 }
 const hooked = (f, u) => (u.way?.hook ? f.foes.filter(o => !o.out && !o.held && !o.fly && !o.boss && near(u.x, u.y, o.x, o.y, 2.5)).slice(0, Math.min(u.way.hook, roomOf(u) - u.held)) : []); // 圖瑞絲的五星：拖得過來的怪
 // 旁邊有人幫忙，出手快多少（算最快的那一個）
@@ -1173,7 +1189,7 @@ const weakest = list => list.reduce((m, u) => (!m || u.hp / u.max < m.hp / m.max
 function act(f, u) {
   const d = u.d;
   const s = u.lv;
-  const sees = o => !o.out && (f.on.eagle > 0 || ((d.spot === 'high' || !o.fly || u.id === 'sirocco') && near(u.x, u.y, o.x, o.y, d.range))); // 鷹眼：多遠都打得到
+  const sees = o => !o.out && (f.on.eagle > 0 || ((d.spot === 'high' || !o.fly || u.id === 'sirocco' || u.id === 'felis') && near(u.x, u.y, o.x, o.y, d.range))); // 鷹眼：多遠都打得到
   let foes = f.foes.filter(sees);
   const mates = r => f.friends.filter(o => !o.down && near(u.x, u.y, o.x, o.y, r));
   // 每隔幾秒的招式
@@ -1220,16 +1236,23 @@ function act(f, u) {
       cast(f, u);
       rest(5);
       for (const o of foes) if (o.wet > 0) hurtFoe(f, o, 70 * s, u, 'bolt', true);
-    } else if (u.id === 'cyanea') {
-      const m = weakest(mates(d.range).filter(o => o.hp < o.max));
-      if (m) {
+    } else if (u.id === 'mycena' && f.friends.filter(o => o.mom === u && !o.down).length < s) {
+      const cell = freeRoad(f, c => (xy(c)[0] - u.x) ** 2 + (xy(c)[1] - u.y) ** 2)[0];
+      if (cell !== undefined) {
         cast(f, u);
-        mendBy(f, m, 28 * s, u);
+        rest(5);
+        bud(f, u, cell).mom = u;
+      }
+    } else if (u.id === 'cyanea') {
+      const list = mates(d.range).filter(o => o.hp < o.max).sort((a, b) => a.hp / a.max - b.hp / b.max).slice(0, 2);
+      if (list.length) {
+        cast(f, u);
+        for (const m of list) mendBy(f, m, 36 * s, u);
         rest(2);
       }
     } else if (u.id === 'pelagos' && foes.length) {
       cast(f, u);
-      rest(2);
+      rest(3);
       for (const o of foes) wet(f, o, 1, u);
     } else if (u.id === 'lychnis' && foes.some(o => o.burn < f.hot)) {
       cast(f, u);
@@ -1241,13 +1264,15 @@ function act(f, u) {
       for (const o of foes) if (o.burn) hurtFoe(f, o, 12 * s * o.burn, u, 'hell', true);
     } else if (u.id === 'charon' && u.held > 0) {
       cast(f, u);
-      rest(Math.max(4, 10 - s));
-      shove(f, biggest(1)(f, u, f.foes.filter(o => o.held === u))[0], 99, u, 2);
+      rest(Math.max(4, 8 - s));
+      const o = biggest(1)(f, u, f.foes.filter(o => o.held === u))[0];
+      hurtFoe(f, o, o.max * (0.1 + 0.05 * s) * (o.boss ? 0.25 : 1), u, 'claw', true);
+      if (o.hp > 0) shove(f, o, 99, u, 2);
     } else if (u.id === 'scorpia' && foes.length) {
       cast(f, u);
       rest(5);
       const o = biggest(1)(f, u, foes)[0];
-      hurtFoe(f, o, o.max * 0.06 * s * (o.boss ? 0.25 : 1), u, 'claw', true);
+      hurtFoe(f, o, o.max * 0.08 * s * (o.boss ? 0.25 : 1), u, 'claw', true);
     } else if (u.id === 'marea' && f.foes.some(o => !o.out && !o.fly)) {
       cast(f, u);
       rest(8);
@@ -1257,15 +1282,17 @@ function act(f, u) {
       cast(f, u);
       rest(10);
       spirit(f, u, 2 + 2 * s);
-    } else if (u.id === 'turris' && (u.held > 0 || hooked(f, u).length)) {
+    } else if (u.id === 'turris' && (foes.length || hooked(f, u).length)) {
       cast(f, u);
-      rest(6);
+      rest(5);
       for (const o of hooked(f, u)) {
         whirl(f, o, u);
         say(f, { t: 'push', uid: o.uid, by: u.uid });
       }
-      cleave(f, u);
-      for (const o of f.foes.filter(o => o.held === u)) hurtFoe(f, o, u.atk * 1.5, u, 'claw', true);
+      for (const o of cleave(f, u)) {
+        if (!o.boss) stop(o, 1.5);
+        hurtFoe(f, o, u.atk * (1 + s), u, 'claw', true);
+      }
     } else if (u.id === 'signa' && foes.length) {
       cast(f, u);
       rest(5);
@@ -1306,10 +1333,12 @@ function act(f, u) {
         cast(f, u);
         rest(4);
         say(f, { t: 'echo', uid: o.uid, by: u.uid, to: list.map(x => x.uid), burn: o.burn, wet: o.wet });
+        const n = u.atk * (0.2 + 0.1 * s) * (o.burn + o.wet);
         for (const x of list) {
           if (o.burn) light(f, x, o.burn, u.atk > o.burnBy.atk ? u : o.burnBy);
           if (o.wet) wet(f, x, o.wet, u);
           if (u.way?.clash && x.burn && x.wet) stop(x, 1);
+          hurtFoe(f, x, n, u, 'echo', true);
         }
       }
     } else if (u.id === 'sirocco' && d.spot === 'road') {
@@ -1333,7 +1362,7 @@ function act(f, u) {
     } else if (u.id === 'ultima' && f.foes.some(o => !o.out)) {
       cast(f, u);
       rest(12);
-      for (const o of f.foes) if (!o.out) hurtFoe(f, o, o.max * (0.06 + 0.06 * s) * (o.boss ? 0.25 : o.elite ? 0.5 : 1), u, 'bell', true);
+      for (const o of f.foes) if (!o.out) hurtFoe(f, o, o.max * (0.05 + 0.05 * s) * (o.boss ? 0.25 : o.elite ? 0.5 : 1), u, 'bell', true);
       if (u.way?.toll) handOver(f, u, u.way.toll);
     } else if (u.id === 'melissa' && f.bees.filter(b => b.by === u && !b.extra).length < 2 + s && f.foes.some(o => !o.out)) {
       cast(f, u);
@@ -1346,11 +1375,11 @@ function act(f, u) {
         Object.assign(m, { pump: 1.5 + 0.5 * s, pumpBy: u });
         say(f, { t: 'pump', uid: m.uid, by: u.uid, n: m.pump });
       }
-    } else if (u.id === 'ovis' && u.held > 0) {
+    } else if (u.id === 'ovis' && f.foes.some(o => close(u, o))) {
       cast(f, u);
-      rest(6);
-      for (const o of f.foes.filter(o => o.held === u)) {
-        Object.assign(o, { dizzy: Math.max(o.dizzy, (1 + 0.5 * s) * (o.boss ? 0.5 : 1)), nap: true });
+      rest(5);
+      for (const o of f.foes.filter(o => close(u, o))) {
+        Object.assign(o, { dizzy: Math.max(o.dizzy, (1.5 + 0.5 * s) * (o.boss ? 0.5 : 1)), nap: true, doze: 0.2 + 0.1 * s });
         say(f, { t: 'nap', uid: o.uid });
       }
     } else if (u.id === 'lamna') { // 充好了就一直等：有吃得掉的就吃，只剩菁英怪和 Boss 就咬一大口
@@ -1386,12 +1415,12 @@ function act(f, u) {
     }
   }
   for (const o of f.bosses) if (o.cast > 0 && halted(o)) cutOff(f, o, u); // 招式和大招停住、推開牠也算他打斷的
-  if (u.id === 'pelagos') for (const o of foes) if (!o.boss || s > 1) Object.assign(o, { slowK: Math.max(o.slowT > 0 ? o.slowK : 0, 0.2 + 0.1 * s), slowT: Math.max(o.slowT, 0.15) });
+  if (u.id === 'pelagos') for (const o of foes) if (!o.boss || s > 1) Object.assign(o, { slowK: Math.max(o.slowT > 0 ? o.slowK : 0, 0.15 + 0.1 * s), slowT: Math.max(o.slowT, 0.15) });
   // 普通攻擊
   let haste = tempo(f, u);
   if (u.twin) haste += f.has('sleepbag');
   if (f.on.encore > 0) haste += 0.6;
-  u.lend = Math.max(0, ...f.friends.filter(m => m.id === 'cindra' && m !== u && !m.down && near(u.x, u.y, m.x, m.y, 1.5)).map(m => m.lv));
+  u.lend = f.friends.filter(m => m.id === 'cindra' && m !== u && !m.down && near(u.x, u.y, m.x, m.y, 1.5)).sort((a, b) => b.lv - a.lv)[0]; // 借火給他的辛黛拉
   u.haste = haste;
   u.wait -= DT * haste;
   if (u.shine || u.id === 'lamna') foes = foes.filter(sees); // 大招可能打倒或推走了
@@ -1420,11 +1449,11 @@ function act(f, u) {
   }
   if (u.id === 'orthra' && target.burn) {
     u.did.casts++;
-    atk *= 1.3 + 0.2 * s;
+    atk *= 1.4 + 0.3 * s;
   }
-  if (u.id === 'barona' && f.foes.filter(o => !o.out && near(u.x, u.y, o.x, o.y, 1.5)).length === 1) {
+  if (duel(f, u)) {
     u.did.casts++;
-    atk *= 1.4 + 0.2 * s;
+    atk *= 1.6 + 0.2 * s;
   }
   say(f, { t: 'swing', uid: u.uid, to: target.uid });
   const how = d.fist ? 'melee' : u.id === 'sagitta' ? 'arrow' : d.magic ? 'magic' : 'shot';
@@ -1439,7 +1468,7 @@ function act(f, u) {
   } else if (u.id === 'cerbera') {
     u.did.casts++;
     for (const o of [target, ...foes.filter(o => o !== target)].slice(0, 3)) {
-      if (o.burn) mendBy(f, u, 10 * s, u);
+      if (o.burn) mendBy(f, u, u.max * (0.03 + 0.02 * s), u);
       hurtFoe(f, o, atk, u, 'melee');
     }
   } else if (u.id === 'sagitta') {
@@ -1448,7 +1477,7 @@ function act(f, u) {
   } else hurtFoe(f, target, atk, u, how, d.magic);
   if (u.id === 'felis' && u.swings % 3 === 0) {
     cast(f, u);
-    for (const o of foes) hurtFoe(f, o, 16 * s, u, 'claw');
+    for (const o of foes) hurtFoe(f, o, atk * (1 + 0.5 * s), u, 'claw');
   } else if (u.id === 'sepia') {
     u.did.casts++;
     wet(f, target, s, u);
@@ -1459,6 +1488,8 @@ function act(f, u) {
   } else if (u.id === 'vipera' && target.hp > 0) {
     u.did.casts++;
     light(f, target, s, u);
+  } else if (['orthra', 'cerbera'].includes(u.id) && target.hp > 0 && !target.burn) {
+    light(f, target, 1, u);
   } else if (u.id === 'liana' && target.hp > 0) {
     cast(f, u);
     drag(target, 0.5, 1 + 0.5 * s);
@@ -1735,7 +1766,7 @@ export function step(f) {
     o.pushed = false;
     if (o.dizzy > 0) { // 撞到路障：不走、不咬、不放招
       o.dizzy -= ease;
-      if (o.dizzy <= 0) o.nap = o.bubble = false;
+      if (o.dizzy <= 0) o.nap = o.bubble = o.doze = false;
       continue;
     }
     if (o.scare > 0) { // 嚇到了：放開夥伴，往回跑
@@ -2380,7 +2411,7 @@ export function finish(run, f) {
   const saved = run.relics.includes('piggy') ? 2 + Math.min(3, Math.floor(run.gold / RELICS.piggy.n)) : 0;
   const elites = (f.foes ?? []).filter(o => o.elite && o.out && !o.leaked).length;
   const crowns = run.mist === 'crown' ? elites * 3 : 0;
-  const earn = crowns + onField(run).map(u => actAs(u, onField(run))).filter(m => m.id === 'lacerta').reduce((n, m) => n + lvOf(m), 0) + saved + elites * T.elite.gold + (f.coins ?? 0);
+  const earn = crowns + onField(run).map(u => actAs(u, onField(run))).filter(m => m.id === 'lacerta').reduce((n, m) => n + 1 + lvOf(m), 0) + saved + elites * T.elite.gold + (f.coins ?? 0);
   if (saved) f.relics.piggy = saved;
   run.gold += earn;
   run.hearts = Math.max(0, run.hearts - f.hearts);

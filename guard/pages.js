@@ -1,7 +1,7 @@
 // 主頁和暫停選單打開的頁面：本場招募池和圖鑑、招募、戰績、怎麼玩。只管畫面；規則在 camp.js，疊畫面和畫圖的工具由 main.js 給
-import { CUT, BOSSES, ELITES, FIVE, FOES, GIFTED, IDS, KIN, KINDS, NEW, PACTS, RARITY, REGIONS, RELICS, T, UNITS, foeName, needOf, oddsAt, rarityOf, tierName, typeOf, ultOf } from './sim.js?v=2db1b631';
-import * as home from './camp.js?v=2db1b631';
-import { setup } from './board.js?v=2db1b631';
+import { CUT, BOSSES, ELITES, FIVE, FOES, GIFTED, IDS, KIN, KINDS, NEW, PACTS, RARITY, REGIONS, RELICS, T, UNITS, foeName, needOf, oddsAt, rarityOf, tierName, typeOf, ultOf } from './sim.js?v=eff1b26a';
+import * as home from './camp.js?v=eff1b26a';
+import { setup } from './board.js?v=eff1b26a';
 
 
 export function makePages(k) {
@@ -508,7 +508,8 @@ export function makePages(k) {
       for (const [name, t] of [
         ['買夥伴', `每一波 ${T.gold} 金幣，一個 ${T.price} 金幣，先放待機區。三個一樣的合成高一星，再送你一個。史詩以上的上場打仗就會升星：守住 ${T.train[0]} 波升二星，再 ${T.train[1]} 波升三星。不要的賣掉拿回 1 金幣。想留的牌按右鍵，換一批也不會不見`],
         ['每場走不同的路', `四段路各有兩張地圖，每場各抽一張。最上面那排滑鼠移過去（手機點一下），看得到地圖和怪。撐過第 ${T.waves} 波還能繼續守：每三波換一張地圖，從兩種霧象挑一種`],
-        ['出擊準備', '出發前先看招募池和核心夥伴，還能封鎖一種怪。盟約試煉有三階，條件自己挑：敵人會有新的打法，選得越多，霧晶越多'],
+        ['隊長等級', `守住一波 ${home.LEVEL.wave} 點經驗、打贏 Boss ${home.LEVEL.boss} 點、通關 ${home.LEVEL.win} 點，挑戰也算。升級送 ${home.LEVEL.dust} 霧晶，前 ${home.OPENS.trial.lv} 級一樣一樣開放新的東西。等級不會讓夥伴變強，也不會擋住夥伴`],
+        ['出擊準備', '出發前看招募池、封鎖一種怪。盟約試煉有三階，條件自己挑，越難霧晶越多', 'prep'],
         ['擺位置，看他們守', `先看得到怪從哪條路來。擋路的放路上，遠攻的放高台，打架是自動的。漏掉一隻扣 1 顆心，菁英怪扣 ${T.elite.leak} 顆，Boss 扣 ${T.bossLeak} 顆`],
         ['頭目出招', `頭目出招前會站著準備 ${T.cast.time} 秒，地上亮出打得到的範圍。停住或推開牠就能打斷，牠還會露出弱點。「控制」的夥伴會自己去打斷，每人 ${T.cast.rest} 秒一次；四星的大招也可以選「頭目出招」時再放。被打斷過一次，牠會有防備（頭上有記號）：下一次打不斷，要靠擋和補血`],
         ['衝鋒和護盾', `第 ${T.ram.since} 波起，有的快跑怪會衝過來撞人：用擋得住 2 隻以上的夥伴接，牠會自己撞暈。第 ${T.link.since} 波起，有的厚血怪會用護盾連著旁邊的怪：先停住、推開或打倒帶盾的`],
@@ -518,9 +519,8 @@ export function makePages(k) {
         ['選停靠站', '打完一波，選下一站：招募站買最多牌，鍛造站強化招式，盟約站讓一個盟約本波多算 1 種，補給站補心和偵查'],
         ['王關獎勵', `打贏 Boss：先從寶箱挑一件寶物，到下一站再花 ${T.pact.boost} 金幣強化一個湊成的盟約。兩個都持續到本場結束。寶箱會開到什麼，在營地的寶物頁自己決定`],
         ['四星和五星', `每隻 Boss 給 1 顆星核。三星的用 1 顆，或兩個一樣的三星合在一起，變閃耀：多一個大招，點他可以選什麼時候放。史詩以上再用 ${T.five.cost} 顆星核變五星，從自己的三種效果選一種`],
-        ['永久天賦', '在營地用霧晶升級，每一場都有效，隨時能全部退回來。通過盟約試煉會送大型專精，一場帶一個。每日挑戰和約戰不算'],
-
-      ]) {
+        ['永久天賦', '在營地用霧晶升級，每一場都有效，隨時能全部退回來。通過盟約試煉會送大型專精，一場帶一個。每日挑戰和約戰不算', 'camp'],
+      ].filter(([, , id]) => !id || home.isOpen(k.saved, id))) { // 還沒開放的先不講
         const d = el('div', 'dark');
         d.append(el('b', '', name), document.createTextNode(t));
         box.append(d);

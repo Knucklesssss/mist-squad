@@ -1,6 +1,6 @@
 // 夥伴示範：點一個夥伴，小視窗自動播一段他擅長的仗，把招式關掉就看得出差在哪。
 // 前半是關卡和結果，沒有碰畫面，測試直接跑；後半是小視窗。第一次點夥伴的時候才載，不算進第一次載入
-import { T, UNITS, cellAt, createFight, foeNow, step, ultOf } from './sim.js?v=2db1b631';
+import { T, UNITS, cellAt, createFight, foeNow, step, ultOf } from './sim.js?v=eff1b26a';
 
 const g = (id, n, from, gap, route = 0) => ({ id, n, from, gap, route });
 const FOES = {
@@ -11,12 +11,12 @@ const FOES = {
 // 每個夥伴兩行：平常的招式、四星的大招。[哪些怪, 站在第幾格（只有擋路的要寫）, 隊友, 怪多強]
 // 強度是量出來的：招式開著剛好守得住、關掉就守不住。1～3 星的隊友和怪跟著一起變強，所以大多同一個數字就好
 const WHO = {
-  mycena: [['bite3', 5, ['picus'], 0.95], ['both', 4, [], 0.5]],
-  felis: [['both', 4, ['picus'], 0.62], ['both', 4, [], 0.62]],
+  mycena: [['late', 5, ['tetra'], [0.95, 1.2, 1.2]], ['both', 4, [], 0.5]],
+  felis: [['both', 4, ['picus'], 0.62], ['both', 5, ['tetra'], 2.3]],
   opuntia: [['few', 5, [], [0.62, 0.62, 0.77]], ['two', 5, ['tetra'], 1.5]],
   lacerta: [['few', 5, [], 0.5], ['bite', 5, ['opuntia'], 1.2]],
-  sepia: [['both', 0, ['kanaf'], 0.5], ['few', 0, ['turris'], 3.6]],
-  agna: [['giant', 0, ['felis'], 2.3], ['bite', 0, ['turris'], 2.9]],
+  sepia: [['both', 0, ['kanaf'], 0.5], ['few', 0, ['felis'], 2.3]],
+  agna: [['giant', 0, ['felis'], 2.3], ['bite', 0, ['turris'], 5.6]],
   liana: [['swarm', 0, ['fennec'], [0.77, 0.95, 0.95]], ['onlyfly', 0, [], 0.62]],
   vulpina: [['bite3', 5, [], 1.2], ['both', 5, ['picus'], 0.62]],
   tetra: [['bite3', 5, [], 0.62], ['crowd', 5, ['picus'], 0.77]],
@@ -30,35 +30,35 @@ const WHO = {
   kanaf: [['both', 0, ['nebula'], 0.95], ['both', 0, [], 0.5]],
   sagitta: [['onlyfly', 0, [], 2.3], ['crowd', 0, [], 2.3]],
   aster: [['both', 0, ['saltatrix'], 1.85], ['both', 0, ['opuntia'], 1.5]],
-  pelagos: [['fast', 0, [], 0.77], ['fast', 0, ['picus'], 1.85]],
+  pelagos: [['both', 0, ['picus'], 0.77], ['fast', 0, ['picus'], 1.85]],
   picus: [['giant', 0, [], 0.95], ['hard', 0, ['mycena'], 1.2]],
   pagura: [['few', 4, ['kanaf'], 1.5], ['crowd', 4, ['kanaf'], 1.5]],
-  cochlea: [['bite', 4, ['volta'], 0.95], ['bite3', 4, ['felis'], 1.85]],
+  cochlea: [['bite', 4, ['volta'], 0.95], ['bite3', 4, ['opuntia'], 1.85]],
   vipera: [['few', 0, [], 0.5], ['few', 0, [], 0.95]],
   grus: [['bite', 0, ['lamna', 'melissa'], 3.6], ['few', 0, ['lamna'], 2.3]],
   melissa: [['fly', 0, [], 0.62], ['both', 0, [], 1.85]],
   fennec: [['both', 0, [], 0.5], ['crowd', 0, ['picus'], 1.85]],
-  ursa: [['fast', 4, ['felis'], 2.9], ['fast', 5, ['opuntia', 'picus'], 2.9]],
-  ovis: [['few', 4, ['picus'], 1.85], ['bite', 5, ['opuntia'], 1.5]],
+  ursa: [['swarm', 4, ['volta'], [0.77, 0.95, 1.5]], ['fast', 5, ['opuntia', 'picus'], 2.9]],
+  ovis: [['crowd', 5, ['tetra'], 1.2], ['bite', 5, ['opuntia'], 1.5]],
   chelonia: [['late', 4, ['felis'], [1.5, 1.85, 1.5]], ['bite', 5, ['opuntia'], 1.5]],
-  orthra: [['few', 4, ['vipera'], 1.5], ['both', 5, ['vipera'], 1.2]],
-  lychnis: [['few', 0, ['cerbera'], 1.5], ['both', 0, ['orthra'], 0.77]],
+  orthra: [['few', 4, ['vipera'], 1.5], ['swarm', 4, ['volta'], 2.9]],
+  lychnis: [['late', 0, ['pagura'], 0.62], ['swarm', 0, ['nebula'], 0.5]],
   cerbera: [['bite', 4, [], 0.77], ['bite', 5, [], 1.2]],
-  asphodel: [['bite', 0, ['saltatrix'], 1.2], ['bite', 0, ['turris'], 1.85]],
-  barona: [['giant', 5, [], 2.9], ['bite', 5, ['opuntia'], 1.85]],
+  asphodel: [['bite', 0, ['saltatrix'], 1.2], ['bite', 0, ['felis'], 1.5]],
+  barona: [['swarm', 4, ['picus'], 0.77], ['bite', 5, ['opuntia'], 1.85]],
   cindra: [['few', 0, ['cerbera'], 1.85], ['fast', 0, ['volta'], 1.85]],
-  domina: [['crowd', 0, ['opuntia', 'vipera'], 1.5], ['both', 0, [], 0.62]],
+  domina: [['fast', 0, ['opuntia', 'vipera'], 3.6], ['both', 0, [], 0.62]],
   charon: [['bite3', 5, [], 1.2], ['fast', 5, ['sagitta'], 2.9]],
   scorpia: [['giant', 5, [], 2.9], ['thick', 5, [], 2.3]],
   marea: [['swarm', 0, ['fennec'], [0.95, 1.2, 1.2]], ['fast', 0, [], 0.95]],
   endana: [['both', 0, [], 0.5], ['both', 0, [], 2.3]],
-  turris: [['bite', 4, [], 0.95], ['crowd', 5, [], 3.6]],
+  turris: [['bite', 4, [], 0.95], ['bite', 4, ['tetra'], 5.6]],
   signa: [['both', 0, ['felis'], 1.2], ['fly', 0, ['opuntia'], 1.2]],
-  dulcia: [['giant', 0, ['lamna'], [4.5, 5.6, 5.6]], ['onlyfly', 0, ['felis'], 1.5]],
+  dulcia: [['giant', 0, ['lamna'], [4.5, 5.6, 5.6]], ['onlyfly', 0, ['opuntia'], 3.6]],
   moira: [['bite', 5, ['opuntia'], 1.2], ['both', 5, [], 0.95]],
-  resona: [['crowd', 0, ['nebula'], 0.77], ['both', 0, ['nebula'], 1.85]],
-  aquila: [['crowd', 0, ['opuntia', 'picus'], 1.5], ['onlyfly', 0, ['felis'], 3.6]],
-  umbra: [['crowd', 0, [], [0.5, 0.5, 0.95]], ['crowd', 0, ['opuntia'], 2.3]],
+  resona: [['crowd', 0, ['nebula'], 0.77], ['swarm', 0, ['nebula'], 1.85]],
+  aquila: [['crowd', 0, ['vipera'], 0.95], ['onlyfly', 0, ['felis'], 3.6]],
+  umbra: [['swarm', 0, ['pagura'], 0.5], ['crowd', 0, ['opuntia'], 2.3]],
   sirocco: [['fly', 5, [], 0.5], ['both', 4, [], 1.85]],
   ultima: [['bite', 5, [], [0.77, 0.77, 0.95]], ['crowd', 4, [], 2.3]],
   mimis: [['few', 5, ['felis'], 2.3], ['bite', 5, ['felis'], 3.6]],
@@ -106,7 +106,7 @@ export function resultOf(id, star) { // 招式開著、關掉，各打一次會�
 }
 export function lineOf(id, star) { // 一句話寫差在哪：先看漏幾隻，再看有沒有人倒、剩多少血、多久打完
   const [a, b] = resultOf(id, star), pct = n => `${Math.round(n * 100)}%`;
-  if (id === 'lacerta' && star < 4) return `打完這一波多拿 ${star} 金幣，打起來沒有差別`;
+  if (id === 'lacerta' && star < 4) return `打完這一波多拿 ${1 + star} 金幣，打起來沒有差別`;
   const [on, off] = star > 3 ? ['大招開著', '關掉'] : { vulpina: [`買過 ${DIGS} 個夥伴後`, '還沒買'], aster: [`祝福過 ${WAVES} 波`, '沒有祝福'] }[id] ?? ['招式開著', '關掉'];
   if (b.leaks > a.leaks) return `${on}漏 ${a.leaks} 隻，${off}漏 ${b.leaks} 隻`;
   if (b.down > a.down) return `${on}${a.down ? `倒下 ${a.down} 個` : '沒人倒下'}，${off}倒下 ${b.down} 個`;

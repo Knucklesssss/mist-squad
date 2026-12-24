@@ -1,12 +1,12 @@
 // 挑戰板的畫面：今天（委託＋每日挑戰）、盟約試煉、約戰、營地試煉、個人試煉、頭目練習。規則在 board.js，工具由 main.js 給
-import { BOSSES, IDS, RULES, T, UNITS } from './sim.js?v=2db1b631';
-import * as home from './camp.js?v=2db1b631';
-import { QUEST, TRIAL, TRIALS, dailyRules, decode, encode, questsOf, reach, rosterOf, seedOf, setup, today, versus } from './board.js?v=2db1b631';
+import { BOSSES, IDS, RULES, T, UNITS } from './sim.js?v=eff1b26a';
+import * as home from './camp.js?v=eff1b26a';
+import { QUEST, TRIAL, TRIALS, dailyRules, decode, encode, questsOf, reach, rosterOf, seedOf, setup, today, versus } from './board.js?v=eff1b26a';
 
 export function makeBoard(k) {
   const { el, button, face, relicIcon, play } = k;
   const day = () => (k.saved.day.d === today() ? k.saved.day : { d: today(), n: [0, 0, 0], best: 0 });
-  const brief = () => { const d = day(); return `今天的委託 ${questsOf(d.d).filter((q, i) => d.n[i] >= q.need).length}／3・盟約試煉、每日挑戰、約戰`; };
+  const brief = () => { const d = day(); return `今天的委託 ${questsOf(d.d).filter((q, i) => d.n[i] >= q.need).length}／3・${home.isOpen(k.saved, 'pact') ? '盟約試煉、' : ''}每日挑戰、約戰`; };
   const own = () => home.loadout(k.saved);
   const ruleTags = rules => { const d = el('div', 'rules'); d.append(...rules.map(id => el('span', 'fact', `${RULES[id].name}：${RULES[id].text}`))); return d; };
 
@@ -52,7 +52,9 @@ export function makeBoard(k) {
 
   function show(tab = 'today') {
     let rules = [], pal = Object.keys(k.saved.pals).find(id => !k.saved.pals[id][3]) ?? 'felis', typed = '', said = '';
-    const TABS = { today: ['今天', now], pact: ['盟約試煉', pact], duel: ['約戰', duel], trial: ['營地試煉', trials], pal: ['個人試煉', pals], boss: ['頭目練習', bosses] };
+    const ALL = { today: ['今天', now], pact: ['盟約試煉', pact, 'pact'], duel: ['約戰', duel], trial: ['營地試煉', trials, 'trial'], pal: ['個人試煉', pals, 'trial'], boss: ['頭目練習', bosses, 'trial'] };
+    const TABS = Object.fromEntries(Object.entries(ALL).filter(([, t]) => !t[2] || home.isOpen(k.saved, t[2]))); // 隊長等級還沒到的先不出現
+    const next = ['pact', 'trial'].filter(id => !home.isOpen(k.saved, id)).map(id => home.OPENS[id])[0];
     const card = (icon, name, nodes, foot, done) => {
       const d = el('div', `task${done ? ' done' : ''}`);
       const words = el('div');
@@ -166,7 +168,7 @@ export function makeBoard(k) {
       const parts = TABS[tab][1]();
       const two = el('div', parts.length > 1 ? 'book half' : 'book one');
       two.append(...parts);
-      k.pages.page(k.pages.head('挑戰板', '', tabs), two);
+      k.pages.page(k.pages.head('挑戰板', next ? `隊長 ${next.lv} 級開放${next.name}` : '', tabs), two);
       if (key) k.sheet.querySelector(`[data-key="${key}"]`)?.focus({ preventScroll: true });
     }
     k.lay(draw);

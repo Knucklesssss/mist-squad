@@ -1,6 +1,6 @@
 // 營地：一輪打完還會留著的東西（霧晶、天賦、買過的東西、招募來的夥伴、戰績）。不碰畫面，Node 也能跑。
 // 會變強的只有永久天賦（PERM），而且不多；每日挑戰和約戰不算進去（board.js 的 setup），跟朋友比才公平
-import { BASE, BOSSES, ELITES, FIVE, FIVES, FOES, HARD, IDS, KINDS, NEW, PACTS, RARITY, REGIONS, RELICS, T, UNITS, banWhy, rarityOf, renamed, tierName } from './sim.js?v=2db1b631';
+import { BASE, BOSSES, ELITES, FIVE, FIVES, FOES, HARD, IDS, KINDS, NEW, PACTS, RARITY, REGIONS, RELICS, T, UNITS, banWhy, rarityOf, renamed, tierName } from './sim.js?v=eff1b26a';
 export { BASE };
 
 export const TALENTS = {
@@ -234,6 +234,30 @@ function prepOf(p, c) { // 上次選的。看不懂的、還沒解鎖的、互�
   const ban = typeof p?.ban === 'string' && !banWhy(p.ban, hard) && metFoe(c, p.ban) ? p.ban : null;
   return { ban, tier, hard };
 }
+// 隊長等級：照打過的仗算，不另外記經驗。只拿來一樣一樣打開系統：不鎖夥伴、不加數值。
+// at：升到 2～6 級一共要幾點經驗，之後每 more 點一級；升一級給 dust 霧晶
+export const LEVEL = { wave: 1, boss: 2, win: 5, at: [6, 16, 30, 48, 70], more: 30, dust: 5 };
+export const OPENS = {
+  camp: { lv: 2, name: '營地', text: '用霧晶升天賦、解鎖寶物、換外觀' },
+  prep: { lv: 3, name: '出擊準備', text: '出發前看招募池、封鎖一種怪' },
+  board: { lv: 4, name: '挑戰板', text: '每日委託、每日挑戰、跟朋友約戰' },
+  pact: { lv: 5, name: '盟約試煉', text: '條件自己挑，越難霧晶越多' },
+  trial: { lv: 6, name: '營地試煉、個人試煉、頭目練習', text: '都在挑戰板' },
+};
+export const xpOf = c => c.total.waves * LEVEL.wave + c.total.bosses * LEVEL.boss + c.total.wins * LEVEL.win;
+const xpAt = lv => (lv < 2 ? 0 : LEVEL.at[lv - 2] ?? LEVEL.at.at(-1) + (lv - 1 - LEVEL.at.length) * LEVEL.more);
+export function rankOf(c) { // 幾級、這一級有幾點、還要幾點
+  let lv = 1;
+  while (lv < 99 && xpOf(c) >= xpAt(lv + 1)) lv++;
+  return { lv, now: xpOf(c) - xpAt(lv), need: xpAt(lv + 1) - xpAt(lv) };
+}
+export const isOpen = (c, id) => c.vet || rankOf(c).lv >= OPENS[id].lv; // vet：有等級之前就玩過的人，什麼都不關
+export function rankUp(c) { // 升級了：給霧晶，回傳新開了什麼。c.lv 是說過的那一級
+  const { lv } = rankOf(c), from = c.lv, dust = (lv - from) * LEVEL.dust;
+  if (lv <= from) return null;
+  Object.assign(c, { lv, dust: c.dust + dust });
+  return { lv, dust, opens: c.vet ? [] : Object.values(OPENS).filter(o => o.lv > from && o.lv <= lv) };
+}
 const TOTAL = ['runs', 'wins', 'best', 'waves', 'bosses', 'elites', 'perfect', 'shines', 'fused', 'same', 'fives', 'quests', 'deal'];
 export const BOND = 10; // 一起守住幾波，就能看到他的故事
 const KEEP = 8; // 戰績留最近幾輪
@@ -296,10 +320,14 @@ export function parse(text) {
   for (const id of Object.keys(perm)) if (!perm[id]) delete perm[id];
   const spec = v => { const c = { tests, big: null, bond: null }; equip(c, typeof v?.big === 'string' ? v.big : null, v?.bond); return { big: c.big, bond: c.bond }; };
 
+  const total = Object.fromEntries(TOTAL.map(k => [k, count(obj(s.total)[k], 999999)]));
+  const vet = s.lv === undefined ? Object.keys(s).length > 0 : s.vet === true;
+
   return {
+    vet, lv: s.lv === undefined ? rankOf({ total }).lv : Math.max(1, count(s.lv, 99)),
     perm, ...spec(s), ways: table(s.ways, FIVES, v => (FIVE_WAYS.includes(v) ? v : null)), // ways：每個人五星選過哪一種
     friends, deck, core: stars(s.core, deck), shards: count(s.shards, 999), pulls: count(s.pulls, 9999), pity: count(s.pity, PULL.sure - 1),
-    total: Object.fromEntries(TOTAL.map(k => [k, count(obj(s.total)[k], 999999)])),
+    total,
     medals: list(s.medals, id => own(MEDALS, id)), seen, tests, prep: prepOf(s.prep, { tests, seen }), // tests：盟約試煉 I～III 最遠守住幾波
     log: (Array.isArray(s.log) ? s.log : []).filter(e => e && typeof e === 'object').slice(0, KEEP).map(e => ({
       key: count(e.key, 1e15), at: count(e.at, 1e15), no: count(e.no, 9999), won: e.won === true, min: count(e.min, 99999), mode: typeof e.mode === 'string' ? e.mode.slice(0, 20) : '',

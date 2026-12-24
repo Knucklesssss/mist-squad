@@ -1,7 +1,7 @@
 // 出擊準備：出發前的最後一頁。招募池預設、核心夥伴、封鎖一種怪、盟約試煉、獎勵和所有生效的規則。只管畫面，規則在 sim.js、camp.js、board.js，工具由 main.js 給
-import { BOSSES, FOES, HARD, KINDS, PACTS, PAIR, SHAPES, T, UNITS, banName, banWhy, fieldMax, hardWhy } from './sim.js?v=2db1b631';
-import * as home from './camp.js?v=2db1b631';
-import { payOf, setup } from './board.js?v=2db1b631';
+import { BOSSES, FOES, HARD, KINDS, PACTS, PAIR, SHAPES, T, UNITS, banName, banWhy, fieldMax, hardWhy } from './sim.js?v=eff1b26a';
+import * as home from './camp.js?v=eff1b26a';
+import { payOf, setup } from './board.js?v=eff1b26a';
 
 export function makePrep(k) {
   const { el, button, face, relicIcon, play } = k;
@@ -123,9 +123,10 @@ export function makePrep(k) {
       }));
       const left = el('div', 'stack'), right = el('section', 'dark stack');
       left.append(pool(), core(), cap(), bans());
-      const top = el('div', 'counts');
+      const top = el('div', 'counts'), vowed = home.isOpen(c, 'pact'); // 隊長等級還沒到，不出現試煉
       top.append(tabs, el('p', tier && n < TIERS[tier - 1].need ? 'bad' : '', tier ? `選了 ${n} 點，最少 ${TIERS[tier - 1].need} 點。越多，通關給越多` : ''));
-      right.append(top, ...(tier ? [hards(tier), bosses()] : [el('p', '', `撐過 ${T.waves} 波就通關，還能一直守下去。想要更難、更多霧晶，選一階盟約試煉：敵人會有新的打法，條件自己挑`), tiers(pickTier)]));
+      if (!vowed) top.replaceChildren(el('h2', '', '這一場'));
+      right.append(top, ...(!vowed ? [el('p', '', `撐過 ${T.waves} 波就通關，還能一直守下去。隊長 ${home.OPENS.pact.lv} 級開放盟約試煉：敵人會有新的打法，霧晶更多`), bosses()] : tier ? [hards(tier), bosses()] : [el('p', '', `撐過 ${T.waves} 波就通關，還能一直守下去。想要更難、更多霧晶，選一階盟約試煉：敵人會有新的打法，條件自己挑`), tiers(pickTier)]));
       const two = el('div', 'book prep');
       two.append(left, right, foot());
       k.pages.page(k.pages.head('出擊準備', ''), two);
