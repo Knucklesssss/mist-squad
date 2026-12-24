@@ -1,7 +1,7 @@
 // 出擊準備：出發前的最後一頁。招募池預設、核心夥伴、封鎖一種怪、盟約試煉、獎勵和所有生效的規則。只管畫面，規則在 sim.js、camp.js、board.js，工具由 main.js 給
-import { BOSSES, FOES, HARD, KINDS, PAIR, SHAPES, T, UNITS, banName, banWhy, fieldMax, hardWhy } from './sim.js?v=98eb7a96';
-import * as home from './camp.js?v=98eb7a96';
-import { payOf, setup } from './board.js?v=98eb7a96';
+import { BOSSES, FOES, HARD, KINDS, PAIR, SHAPES, T, UNITS, banName, banWhy, fieldMax, hardWhy } from './sim.js?v=32c21c6f';
+import * as home from './camp.js?v=32c21c6f';
+import { payOf, setup } from './board.js?v=32c21c6f';
 
 export function makePrep(k) {
   const { el, button, face, relicIcon, play } = k;

@@ -1,24 +1,24 @@
 // 守路試玩版的畫面、操作和聲音。規則在 sim.js，主頁的其他頁面在 pages.js，停靠站在 stops.js。圖和共用程式借用 ../squad/js/，刪掉 squad 之前要先搬過來。存檔有三份：營地（camp.js）、打到一半的一輪（save.js）、設定；不碰正式版的存檔。
-import { AIMS, BOSSES, COLS, DT, actAs, foresee, guest, pactsOf, roams, ELITES, FIVE, FOES, KINDS, LASTING, MAPS, MISTS, ITEMS, NEW, PACTS, REGIONS, RELICS, ROWS, RULES, HARD, SHAPES, SOAKS, STOPS, T, TIMED, UNITS, WHEN, betterPlan, banName, blockOf, bonuses, buy, canFight, canReopen, canRoll, canTake, cellAt, createFight, createRun, cutOf, fieldMax, finish, foeName, foeNow, fuse, goOn, isPath, isTwin, keep, levelCost, levelDue, levelUp, lvOf, mapAt, move, needOf, nextWave, onBench, onField, optOf, plan, palHere, peekRoll, posOf, powerOf, prepare, priceOf, prizeName, rangeOf, reach, regret, reopen, rollsLeft, statOf, relicText, reroll, rise, rollCost, seenTo, sell, shine, spotAt, step, takeGift, takeRelic, tierOf, topUnit, twinOf, ultOf, mistDue, lastOf, canStand, rarityOf, typeOf, xy } from './sim.js?v=98eb7a96';
-import { relicIcon } from './relics.js?v=98eb7a96';
-import * as home from './camp.js?v=98eb7a96';
-import { dice, pack, unpack } from './save.js?v=98eb7a96';
-import { modeName, payOf, reach as passedOf, record } from './board.js?v=98eb7a96';
-import { makePages } from './pages.js?v=98eb7a96';
-import { makeCamp } from './camppage.js?v=98eb7a96';
-import { makeBoard } from './challenge.js?v=98eb7a96';
-import { makePrep } from './prep.js?v=98eb7a96';
-import { makeStops } from './stops.js?v=98eb7a96';
-import { makeUlts } from './ults.js?v=98eb7a96';
+import { AIMS, BOSSES, COLS, DT, actAs, foresee, guest, pactsOf, roams, ELITES, FIVE, FOES, KINDS, LASTING, MAPS, MISTS, ITEMS, NEW, PACTS, REGIONS, RELICS, ROWS, RULES, HARD, SHAPES, SOAKS, STOPS, T, TIMED, UNITS, WHEN, betterPlan, banName, blockOf, bonuses, buy, canFight, canReopen, canRoll, canTake, cellAt, createFight, createRun, cutOf, fieldMax, finish, foeName, foeNow, fuse, goOn, isPath, isTwin, keep, levelCost, levelDue, levelUp, lvOf, mapAt, move, needOf, nextWave, onBench, onField, optOf, plan, palHere, peekRoll, posOf, powerOf, prepare, priceOf, prizeName, rangeOf, reach, regret, reopen, rollsLeft, statOf, relicText, reroll, rise, rollCost, seenTo, sell, shine, spotAt, step, takeGift, takeRelic, tierOf, topUnit, twinOf, ultOf, mistDue, lastOf, canStand, rarityOf, typeOf, xy } from './sim.js?v=32c21c6f';
+import { relicIcon } from './relics.js?v=32c21c6f';
+import * as home from './camp.js?v=32c21c6f';
+import { dice, pack, unpack } from './save.js?v=32c21c6f';
+import { modeName, payOf, reach as passedOf, record } from './board.js?v=32c21c6f';
+import { makePages } from './pages.js?v=32c21c6f';
+import { makeCamp } from './camppage.js?v=32c21c6f';
+import { makeBoard } from './challenge.js?v=32c21c6f';
+import { makePrep } from './prep.js?v=32c21c6f';
+import { makeStops } from './stops.js?v=32c21c6f';
+import { makeUlts } from './ults.js?v=32c21c6f';
 
-import { peek, sleep, song, sound, turn, unlock } from './sound.js?v=98eb7a96';
+import { peek, sleep, song, sound, turn, unlock } from './sound.js?v=32c21c6f';
 import { CHAR_IDS, isBoss } from '../squad/js/art/index.js';
 import { drawHero, warm } from '../squad/js/render/figure.js';
 import { button, el, put } from '../squad/js/ui/dom.js';
-import { blit, burst, fog, number, smoke, terrain } from './look.js?v=98eb7a96';
-import { blaze, fireLine, flame } from './fire.js?v=98eb7a96';
-import { SQUASH, bee, drawMob, mobBox, shadow, soul, warmMobs, wrap } from './mobs.js?v=98eb7a96';
-import './pals.js?v=98eb7a96';
+import { blit, burst, fog, number, smoke, terrain } from './look.js?v=32c21c6f';
+import { blaze, fireLine, flame } from './fire.js?v=32c21c6f';
+import { SQUASH, bee, drawMob, mobBox, shadow, soul, warmMobs, wrap } from './mobs.js?v=32c21c6f';
+import './pals.js?v=32c21c6f';
 
 const $ = id => document.getElementById(id);
 const canvas = $('canvas');
@@ -68,7 +68,7 @@ const pactsNow = () => (fight ? fight.perks : bonuses(run.units, optOf(run))); /
 const trick = () => map.trick?.name;
 let tales = null; // 夥伴檔案的字：要看的時候才載
 let talesOn = null;
-const needTales = () => (talesOn ??= import('./tales.js?v=98eb7a96').then(m => { tales = m.TALES; }, () => { setTimeout(() => (talesOn = null), 1e4); })); // 沒抓到就先不說話，過一會再試
+const needTales = () => (talesOn ??= import('./tales.js?v=32c21c6f').then(m => { tales = m.TALES; }, () => { setTimeout(() => (talesOn = null), 1e4); })); // 沒抓到就先不說話，過一會再試
 
 // 營地存檔 --------------------------------------------------------------
 
@@ -1380,7 +1380,7 @@ const rare = (r, more = '') => { // 稀有度的牌子：名字和顏色都從 s
 };
 const whereOf = id => {
   const u = UNITS[id];
-  if (u.both) return el('span', 'where both', '路上、高台都能站');
+  if (u.both) return el('span', 'where both', '路上高台都行');
   return el('span', `where ${u.spot}`, u.spot === 'road' ? `路上・擋 ${u.block} 隻` : `高台・${farOf(u)}`);
 };
 function card(id, onClick) {
@@ -1528,7 +1528,7 @@ function marked(id, poor, onClick) {
   const c = card(id, onClick);
   const [have, twos] = [1, 2].map(n => run.units.filter(u => u.id === id && u.star === n).length);
   const stars = have < 2 ? 0 : twos < 2 ? 2 : 3; // 拿了會升到幾星（兩個 ★★ 在等，就一路升到 ★★★）
-  if (run.picks.includes(id)) c.querySelector('.n').prepend(Object.assign(el('i', 'coremark', '★'), { title: '核心夥伴' }));
+  if (run.picks.includes(id)) c.append(Object.assign(el('i', 'star', '★'), { title: '核心夥伴' }));
   if (have) {
     c.classList.add(stars ? 'up' : 'same');
     c.append(el('span', 'flag', stars ? `升 ${'★'.repeat(stars)}` : '有 1 個'));
