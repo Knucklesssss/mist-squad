@@ -11,7 +11,8 @@ export const T = {
   fox: 3, maxWet: 6, fogFrom: 55, fogEnd: 100, // 打到第幾秒：霧變濃（怪越打越痛）、濃到夥伴每秒都會痛（誰也打不贏誰的時候也一定會結束）
   maxBurn: 6, burn: 0.05, // 灼燒最多幾層；每一層每秒燒掉點火的人幾成攻擊
   // 閃耀：能力多幾成；大招能量滿格多少、開場有多少、每秒多少、出手一下多少、被打一下多少、滿了最多等幾秒、兩個大招隔幾秒；打多遠、纏多久、大招威力、用血量算的時候算幾成
-  shine: { n: 0.4, full: 100, start: 60, sec: 8, swing: 3, hurt: 4, wait: 8, gap: 0.8, range: 2.5, root: 1.5, hit: 0.6, hp: 0.12 }, coreFrom: 6, // 第幾波的 Boss 開始掉星核
+  shine: { n: 0.4, full: 100, start: 60, sec: 8, swing: 3, hurt: 4, wait: 8, gap: 0.8, range: 2.5, root: 1.5, hit: 0.6, hp: 0.12 },
+  train: [2, 4], // 史詩以上抽不到三張一樣的，上場打仗就會升星：上場幾波變二星、再幾波變三星
   blaze: 15, // 地獄烈焰最多疊幾層
   lava: { hurt: 0.04, boss: 0.01, speed: 1.4 }, // 岩漿：每秒燒掉幾成血、燙得跑多快
   pack: 4, // 行囊（天賦）選金幣，拿幾個
@@ -27,7 +28,7 @@ export const T = {
   coreAt: [1, 2, 4, 6], // 核心夥伴：普通、稀有、罕見、史詩以上最晚第幾波一定來
   // 盟約試煉的條件：空襲增援多幾成怪、第幾秒來；菁英怪每一波多幾點護甲、出手後露出弱點幾秒、多痛幾成、飛的隔幾秒露一次；一波換幾批、寶箱多幾個選項；追擊在第幾波；
   // 紅色格子幾秒打一次、提早幾秒警告、扣幾成血、暈幾秒；一擁而上把時間縮成幾成；雙頭目各剩幾成血、第二隻幾成攻擊；人口 +1 之後，試煉 III 和第 10 波以後的怪多幾成
-  hard: { raid: { since: 4, n: 0.2, from: 8 }, plate: { armor: 4, sec: 0.8, more: 0.5, every: 2.5 }, thin: { rolls: 1, more: 1 }, chase: { at: [4, 7, 9] }, omen: { every: 8, warn: 2, hurt: 0.45, stun: 1.5 }, rush: { from: 0.3, gap: 0.6 }, twin: { hp: 0.65, atk: 0.7 }, crowd: { more: 0.1 } },
+  hard: { raid: { since: 4, n: 0.2, from: 8 }, plate: { armor: 4, sec: 0.8, more: 0.5, every: 2.5 }, thin: { rolls: 1, more: 1 }, chase: { at: [4, 7, 9] }, omen: { every: 8, warn: 2, hurt: 0.45, stun: 1.5 }, rush: { from: 0.3, gap: 0.6 }, twin: { hp: 0.65, atk: 0.7 }, crowd: { more: 0.1 }, tough: [0, 0.08, 0.12] }, // tough：盟約試煉三階的怪多幾成血
   // 頭目出招：先站著準備幾秒，畫面標出會打到誰；準備到第幾秒，控制的夥伴才動手打斷（先讓人看清楚），一個人幾秒打斷一次；打斷之後露出弱點幾秒、多痛幾成
   cast: { time: 2, look: 0.9, rest: 10, sec: 4, more: 0.5 },
   // 一般怪的招牌動作，都從第幾波開始。快跑怪衝鋒：每幾隻有一隻會、隔幾格開始、蹲幾秒、一秒衝幾格、撞人是幾倍攻擊、撞到擋得住 2 隻以上的夥伴，自己暈幾秒
@@ -594,7 +595,7 @@ function harden(run) { // 把條件寫進每一波，一波只寫一次：開打
     if (on('chase') && (K.chase.at.includes(no) || (past > 0 && past % 3 === 1))) w.groups.push({ id: lead.id, route: lead.route, n: 1, from: lead.from + 4, gap: 1, elite: pickOne(Object.keys(ELITES), run.rng), hunt: true });
     const birds = ofKind('fly').filter(id => !barred(id, run.ban));
     if (on('raid') && no >= K.raid.since && birds.length) w.groups.push({ id: pickOne(birds, run.rng), route: other(map, main.route), n: Math.max(2, Math.round(amount(Math.min(i, T.waves - 1)) * K.raid.n)), from: K.raid.from, gap: 0.9 });
-    if (on('twin') && w.boss && no > T.coreFrom) {
+    if (on('twin') && w.boss && no > T.bossAt[1]) {
       main.twin = w.boss;
       w.groups.push({ id: PAIR[w.boss], route: other(map, main.route), n: 1, from: main.from + 2, gap: 1, twin: w.boss });
     }
@@ -731,15 +732,15 @@ export const RULES = {
 };
 const twist = (rules, mist, k, one = 1) => [...rules.map(id => RULES[id]), MISTS[mist]].reduce((n, x) => (one ? n * (x?.[k] ?? 1) : n + (x?.[k] ?? 0)), one);
 // 這一輪的怪和平常差多少：說明小卡和打架用同一份
-export const foeNow = (id, no, { rules = [], mist = null } = {}) => {
+export const foeNow = (id, no, { rules = [], mist = null, tough = 0 } = {}) => {
   const f = foeStats(id, no);
-  return { ...f, hp: Math.round(f.hp * twist(rules, mist, 'hp')), speed: f.speed * twist(rules, mist, 'speed'), armor: f.armor + (BOSSES[id] ? 0 : twist(rules, mist, 'armor', 0)) };
+  return { ...f, hp: Math.round(f.hp * twist(rules, mist, 'hp') * (1 + tough)), speed: f.speed * twist(rules, mist, 'speed'), armor: f.armor + (BOSSES[id] ? 0 : twist(rules, mist, 'armor', 0)) };
 };
 
 // 打一波 ------------------------------------------------------------------
 const letGo = o => { if (o.held) o.held.held -= o.size; o.held = null; }; // 放開擋著牠的夥伴。Boss 佔 2 個位子
 // 畫面每一格呼叫 step；發生的事放進 f.events，畫面拿去放特效（log = false 就不記，量難度用）
-export function createFight(units, wave, no, { gold = 0, relics = [], boosts = [], plus = [], items = [], rules = [], hard = [], crew = 0, mist = null, lost = 0, boon = NONE, log = true } = {}) {
+export function createFight(units, wave, no, { gold = 0, relics = [], boosts = [], plus = [], items = [], rules = [], hard = [], crew = 0, mist = null, lost = 0, boon = NONE, tough = 0, log = true } = {}) {
   const field = units.filter(u => u.cell != null);
   const perks = bonuses(units, { boosts, plus, relics, boon });
   const has = id => (relics.includes(id) ? RELICS[id].n : 0);
@@ -751,7 +752,7 @@ export function createFight(units, wave, no, { gold = 0, relics = [], boosts = [
   const f = {
     t: 0, no, map, perks, boon, fine: Object.values(boon).some(Boolean), log, events: [], bosses: [], casts: 0, cuts: 0, shields: false, leaks: 0, hearts: 0, left: 0, ended: false, fog: 0, burned: 0, revive: perks.nemora.n, foes: [], bees: [], shades: [], uid: 1000, has, relics: used, cut: cutOf(wave, no), broken: false, surge: T.surge.every, rush: 0, plated: hard.includes('plate'), marks, omen: marks[0]?.every, warned: false, vent: T.vent.every, hiss: false,
     aid: Object.fromEntries([...Object.keys(SIDES), 'tartaro'].filter(id => perks[id].level).map(id => [id, 0])), // 附加盟約和地獄烈焰這一波幫了多少忙
-    now: id => foeNow(id, no, { rules, mist }), mist, wetMax: mist === 'arid' ? 2 : T.maxWet, charge: mist === 'hush' ? 0.7 : 1, turn: mist === 'hush' ? 0.4 : 0, bitter: rules.includes('bitter') ? 0.5 : 1, whistle: has('whistle'), glass: has('hourglass'), door: has('door'), pull: 8, late: 1,
+    now: id => foeNow(id, no, { rules, mist, tough }), mist, wetMax: mist === 'arid' ? 2 : T.maxWet, charge: mist === 'hush' ? 0.7 : 1, turn: mist === 'hush' ? 0.4 : 0, bitter: rules.includes('bitter') ? 0.5 : 1, whistle: has('whistle'), glass: has('hourglass'), door: has('door'), pull: 8, late: 1,
     hot: T.maxBurn + perks.burn.n + (mist === 'arid' ? 4 : 0), blaze: 0, on: { awake: 0, glow: 0, thorn: 0, shell: 0, encore: 0, kindle: 0, eagle: 0 }, last: null, fallen: [], hush: 0, coins: 0, seed: 0, items, net: items.includes('net') ? ITEMS.net.n : 0, rocket: items.includes('rocket'), camp: { uid: 0, id: 'camp', atk: 0, d: { pacts: [] }, did: { dmg: 0, extra: 0 } },
     friends: field.map(u => {
       const p = powerOf(u, field, no, { gold, relics, mist, lost, crew, map, boon });
@@ -1882,7 +1883,7 @@ const freeSeat = run => {
 // perm、big、bond、ways：永久天賦各幾級、大型專精、盟約專精選的核心盟約、每個人五星選過哪一種。都是出發的時候抄一份，營地裡改了下一場才算
 // rules：每日挑戰、約戰、營地試煉的條件；ban：封鎖哪一種怪；hard：盟約試煉的條件；crew：人口上限多幾個；mode：不是普通的一輪（{ kind, id, seed, last, from }，board.js 決定）
 export function createRun(rng = Math.random, { talents = [], goods = [], out = [], pool = BASE, core = [], rules = [], ban = null, hard = [], crew = 0, mode = null, maps = null, perm = {}, big = null, bond = null, ways = {} } = {}) {
-  const run = { rng, perm: { ...perm }, big, bond, ways: { ...ways }, talents, goods, out, pool: [...pool], picks: core.filter(id => pool.includes(id)), must: [], rules, ban, hard: [...hard], crew, rolled: 0, hunted: false, bonded: [], reopened: false, mode, stop: 'recruit', stops: [], ore: 0, boosts: [], prize: false, flag: null, vow: null, vows: [], asks: [], aimed: false, mist: null, items: [], scout: 0, heals: 0, gratis: false, cores: 0, free: 0, buys: 0, traded: false, luck: 0, no: 0, hearts: T.hearts, gold: 0, units: [], offers: [], gifts: [], waves: makeWaves(rng, ban, maps), phase: 'shop', foxed: 0, uid: 1, relics: [], treasure: null, track: [], stats: { stars: 0, rolls: 0, bought: 0, perfect: 0, leaks: 0, shines: 0, fused: 0, elites: 0, bosses: 0 }, dust: 0, key: 0 };
+  const run = { rng, perm: { ...perm }, big, bond, ways: { ...ways }, talents, goods, out, pool: [...pool], picks: core.filter(id => pool.includes(id)), must: [], rules, ban, hard: [...hard], crew, rolled: 0, hunted: false, bonded: [], reopened: false, mode, stop: 'recruit', stops: [], ore: 0, boosts: [], prize: false, flag: null, vow: null, vows: [], asks: [], aimed: false, mist: null, items: [], scout: 0, heals: 0, gratis: false, cores: talents.includes('early') ? 1 : 0, free: 0, buys: 0, traded: false, luck: 0, no: 0, hearts: T.hearts, gold: 0, units: [], offers: [], gifts: [], waves: makeWaves(rng, ban, maps), phase: 'shop', foxed: 0, uid: 1, relics: [], treasure: null, track: [], stats: { stars: 0, rolls: 0, bought: 0, perfect: 0, leaks: 0, shines: 0, fused: 0, elites: 0, bosses: 0 }, dust: 0, key: 0 };
   run.hearts = heartMax(run);
   run.must = [...run.picks, ...(knows(run, 'again') ? run.picks : [])]; // picks：核心夥伴；must：保證要出現、還沒出現的。重逢（天賦）：出現兩次
   harden(run);
@@ -2065,7 +2066,7 @@ function present(run) { // 升星送的三選一
   const list = tierOf(run, giftOf(run));
   return mix(list.length ? list : run.pool, run.rng).slice(0, 3);
 }
-export const optOf = run => ({ gold: run.gold, relics: run.relics, boosts: run.boosts, plus: [run.vow, run.flag].filter(Boolean), items: run.items, rules: run.rules, hard: run.hard, crew: run.crew, mist: run.mist, lost: heartMax(run) - run.hearts, map: mapNow(run), boon: boonOf(run) });
+export const optOf = run => ({ gold: run.gold, relics: run.relics, boosts: run.boosts, plus: [run.vow, run.flag].filter(Boolean), items: run.items, rules: run.rules, hard: run.hard, crew: run.crew, mist: run.mist, lost: heartMax(run) - run.hearts, map: mapNow(run), boon: boonOf(run), tough: run.mode?.kind === 'pact' ? T.hard.tough[run.mode.id - 1] : 0 });
 // 下一波，停在選的那一站。run.stops 是「這一波打完可以去哪」，買東西的時候就先看得到
 export function nextWave(run, stop = 'recruit') {
   run.stop = run.stops.includes(stop) ? stop : 'recruit';
@@ -2153,6 +2154,7 @@ function merge(run) {
       main.dAtk = three.reduce((n, o) => n + o.dAtk, 0);
       main.dHp = three.reduce((n, o) => n + o.dHp, 0);
       main.dig = three.reduce((n, o) => n + (o.dig ?? 0), 0);
+      if (three.some(o => o.xp)) main.xp = Math.max(...three.map(o => o.xp ?? 0));
       if (three.some(o => o.forged)) main.forged = true;
       run.units = run.units.filter(o => o === main || !three.includes(o));
       run.stats.stars++;
@@ -2357,6 +2359,23 @@ export function regret(run, f, grown) {
   }
   return true;
 }
+// 上場升星：現在有幾波經驗、要幾波。不會這樣升的（普通到罕見、已經三星）是 null
+export const trainOf = u => (UNITS[u.id].tier === 4 && u.star < 3 ? { now: u.xp ?? 0, need: T.train[u.star - 1] } : null);
+function train(run) { // 守住一波：場上的史詩以上各多一波經驗。回傳升星的人
+  const up = [];
+  for (const u of onField(run)) {
+    const t = trainOf(u);
+    if (!t) continue;
+    u.xp = t.now + 1;
+    if (u.xp < t.need) continue;
+    u.star++;
+    delete u.xp;
+    run.stats.stars++;
+    up.push(u);
+  }
+  if (up.length) merge(run); // 剛好湊滿三個一樣的
+  return up;
+}
 export function finish(run, f) {
   const saved = run.relics.includes('piggy') ? 2 + Math.min(3, Math.floor(run.gold / RELICS.piggy.n)) : 0;
   const elites = (f.foes ?? []).filter(o => o.elite && o.out && !o.leaked).length;
@@ -2373,8 +2392,8 @@ export function finish(run, f) {
   const alive = run.phase !== 'lost';
   const boss = alive && Boolean(run.wave.boss);
   if (run.phase === 'result' && boss) run.treasure = chest(run);
-  const core = boss && run.no >= (knows(run, 'early') ? T.bossAt[0] : T.coreFrom);
-  if (core) run.cores++;
+  if (boss) run.cores++;
+  const trained = alive ? train(run) : [];
   run.stats.elites += elites;
   if (boss) run.stats.bosses++;
   if (boss && knows(run, 'spare')) run.hearts = Math.min(heartMax(run), run.hearts + 1);
@@ -2387,7 +2406,7 @@ export function finish(run, f) {
     drum = pickOne(Object.keys(f.perks).filter(id => f.perks[id].level && !run.boosts.includes(id)), run.rng) ?? null;
     if (drum) run.boosts = [...run.boosts, drum];
   }
-  return { earn, core, elites, drum, dust: alive && run.mode?.kind !== 'boss' ? (boss ? 3 : 1) + elites : 0 }; // dust：帶回營地的霧晶。頭目練習沒有
+  return { earn, core: boss, trained, elites, drum, dust: alive && run.mode?.kind !== 'boss' ? (boss ? 3 : 1) + elites : 0 }; // dust：帶回營地的霧晶。頭目練習沒有
 }
 
 // 同樣的人換個位置會不會更好？一次搬一個人（或兩個人交換），有進步就留下

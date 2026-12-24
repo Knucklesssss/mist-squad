@@ -1,6 +1,6 @@
 // 營地：一輪打完還會留著的東西（霧晶、天賦、買過的東西、招募來的夥伴、戰績）。不碰畫面，Node 也能跑。
 // 會變強的只有永久天賦（PERM），而且不多；每日挑戰和約戰不算進去（board.js 的 setup），跟朋友比才公平
-import { BASE, BOSSES, ELITES, FIVE, FIVES, FOES, HARD, IDS, KINDS, NEW, PACTS, RARITY, REGIONS, RELICS, T, UNITS, banWhy, rarityOf, renamed, tierName } from './sim.js?v=1648de89';
+import { BASE, BOSSES, ELITES, FIVE, FIVES, FOES, HARD, IDS, KINDS, NEW, PACTS, RARITY, REGIONS, RELICS, T, UNITS, banWhy, rarityOf, renamed, tierName } from './sim.js?v=2db1b631';
 export { BASE };
 
 export const TALENTS = {
@@ -9,7 +9,7 @@ export const TALENTS = {
   hike: { name: '搭便車', text: '打贏 Boss 的下一批，保證的高稀有度從 1 張變 3 張' },
   spare: { name: '備用帳篷', text: '每打贏一隻 Boss，補回 1 顆心' },
   pocket: { name: '大口袋', text: 'Boss 的寶箱從三選一變成四選一' },
-  early: { name: '早熟的星', text: '第一隻 Boss 就掉星核（讓三星夥伴變閃耀）' },
+  early: { name: '早熟的星', text: '開局就帶 1 顆星核（讓三星夥伴變閃耀）' },
   vow: { name: '立約', text: '開局選一種附加盟約：本場一直多算一種，也較常遇到他們' },
   learn: { name: '旁通', text: '閃耀的夥伴可以改放別的地區的大招' },
   scout: { name: '斥候', text: '一直看得到後面兩波有什麼怪' },

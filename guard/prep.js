@@ -1,7 +1,7 @@
 // 出擊準備：出發前的最後一頁。招募池預設、核心夥伴、封鎖一種怪、盟約試煉、獎勵和所有生效的規則。只管畫面，規則在 sim.js、camp.js、board.js，工具由 main.js 給
-import { BOSSES, FOES, HARD, KINDS, PACTS, PAIR, SHAPES, T, UNITS, banName, banWhy, fieldMax, hardWhy } from './sim.js?v=1648de89';
-import * as home from './camp.js?v=1648de89';
-import { payOf, setup } from './board.js?v=1648de89';
+import { BOSSES, FOES, HARD, KINDS, PACTS, PAIR, SHAPES, T, UNITS, banName, banWhy, fieldMax, hardWhy } from './sim.js?v=2db1b631';
+import * as home from './camp.js?v=2db1b631';
+import { payOf, setup } from './board.js?v=2db1b631';
 
 export function makePrep(k) {
   const { el, button, face, relicIcon, play } = k;
@@ -15,7 +15,7 @@ export function makePrep(k) {
       const n = i + 1, open = n <= home.tierOpen(c), done = home.passed(c, n);
       const x = el('div', `task${done ? ' done' : ''}`), words = el('div');
       const fresh = home.hardOf(n).filter(id => HARD[id].tier === n).map(id => HARD[id].name).join('、');
-      words.append(el('b', '', nameOf(n)), el('p', '', `最少選 ${t.need} 點條件`), el('p', '', `${i ? '多了' : '有'}：${fresh}`), el('p', done ? 'got-it' : 'gift', `${done ? '拿到了' : '第一次通關'}：${t.gift}`), el('small', '', done ? '通關過了' : c.tests[i] ? `最遠守住 ${c.tests[i]} 波` : '還沒挑戰'));
+      words.append(el('b', '', nameOf(n)), el('p', '', `最少選 ${t.need} 點條件${T.hard.tough[i] ? `，怪的血 +${Math.round(T.hard.tough[i] * 100)}%` : ''}`), el('p', '', `${i ? '多了' : '有'}：${fresh}`), el('p', done ? 'got-it' : 'gift', `${done ? '拿到了' : '第一次通關'}：${t.gift}`), el('small', '', done ? '通關過了' : c.tests[i] ? `最遠守住 ${c.tests[i]} 波` : '還沒挑戰'));
       const b = button('price', open ? '選這一階' : `先通過試煉 ${TIERS[i - 1].name}`, () => pick(n));
       b.disabled = !open;
       b.dataset.key = `tier${n}`;
@@ -85,7 +85,7 @@ export function makePrep(k) {
     function bosses() { // 頭目什麼時候來、會什麼，選了條件多了什麼
       const { hard } = k.saved.prep, d = el('div', 'bosses');
       d.append(...T.bossAt.map((no, i) => {
-        const id = Object.keys(BOSSES)[i], two = hard.includes('twin') && no > T.coreFrom;
+        const id = Object.keys(BOSSES)[i], two = hard.includes('twin') && no > T.bossAt[1];
         const x = el('div'), words = el('div');
         words.append(el('b', '', `第 ${no} 波　${[id, ...(two ? [PAIR[id]] : [])].map(b => BOSSES[b].name).join('＋')}`), el('p', '', BOSSES[id].text), ...(hard.includes('omen') ? [el('p', 'new', `新招「${SHAPES[id].name}」：打紅色格子`)] : []));
         x.append(face(id), words);
@@ -98,7 +98,7 @@ export function makePrep(k) {
       const words = el('div'), rules = el('div', 'rules');
       const more = `怪也多 ${T.hard.crowd.more * 100}%`;
       rules.append(el('b', '', '本場生效'), ...[
-        nameOf(tier), ...hard.map(id => HARD[id].name), ban && `封鎖${banName(ban)}`, own.crew && `人口上限 +1（${tier === 3 ? '這一階' : `第 ${T.waves + 1} 波開始`}${more}）`, own.talents.length && `天賦：${own.talents.map(id => home.TALENTS[id].name).join('、')}`,
+        nameOf(tier), T.hard.tough[tier - 1] && `怪的血 +${Math.round(T.hard.tough[tier - 1] * 100)}%`, ...hard.map(id => HARD[id].name), ban && `封鎖${banName(ban)}`, own.crew && `人口上限 +1（${tier === 3 ? '這一階' : `第 ${T.waves + 1} 波開始`}${more}）`, own.talents.length && `天賦：${own.talents.map(id => home.TALENTS[id].name).join('、')}`,
         own.big && `大型專精：${home.BIGS[own.big].name}${own.bond ? `（${PACTS[own.bond].name}）` : ''}`, home.gains(own).length && `永久天賦 ${Object.values(own.perm).reduce((a, b) => a + b, 0)} 級`,
       ].filter(Boolean).map(str => el('span', 'fact', str)));
       words.append(rules, el('p', '', !t ? '獎勵：每守住一波 1 霧晶，打贏 Boss 再加 2，菁英怪再加 1' : `獎勵：平常的照拿，通關再多 ${payOf(hard, T.waves)} 霧晶${home.passed(c, tier) ? '' : `。第一次通關還有：${t.gift}`}。沒通關照守住幾波給，最多 ${payOf(hard, T.waves - 1)}`), ...(why ? [el('p', 'bad', why)] : []));

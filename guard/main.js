@@ -1,23 +1,23 @@
 // 守路試玩版的畫面、操作和聲音。規則在 sim.js，主頁的其他頁面在 pages.js，停靠站在 stops.js。圖和共用程式借用 ../squad/js/，刪掉 squad 之前要先搬過來。存檔有三份：營地（camp.js）、打到一半的一輪（save.js）、設定；不碰正式版的存檔。
-import { AIMS, BOSSES, COLS, CUT, DT, MOVES, targets, actAs, foresee, guest, pactsOf, roams, wayOf, ELITES, FIVE, FOES, KINDS, LASTING, MAPS, MISTS, ITEMS, NEW, PACTS, REGIONS, RELICS, ROWS, RULES, HARD, SHAPES, SOAKS, STOPS, T, TIMED, UNITS, WHEN, betterPlan, banName, blockOf, bonuses, buy, canFight, canReopen, canRoll, canTake, cellAt, createFight, createRun, cutOf, fieldMax, finish, foeName, foeNow, fuse, goOn, drawMaps, isPath, isTwin, keep, lvOf, mapNow, mapOf, move, needOf, nextWave, onBench, onField, optOf, plan, palHere, peekRoll, posOf, powerOf, prepare, priceOf, prizeName, rangeOf, reach, regret, reopen, rollsLeft, statOf, relicText, reroll, rise, rollCost, seenTo, sell, shine, spotAt, step, takeGift, takeRelic, tierName, tierOf, topUnit, twinOf, ultOf, mistDue, lastOf, canStand, RARITY, rarityOf, typeOf, xy, treatOf, giftOf } from './sim.js?v=1648de89';
-import { relicIcon } from './relics.js?v=1648de89';
-import * as home from './camp.js?v=1648de89';
-import { dice, pack, unpack } from './save.js?v=1648de89';
-import { modeName, payOf, reach as passedOf, record } from './board.js?v=1648de89';
-import { makePages } from './pages.js?v=1648de89';
+import { AIMS, BOSSES, COLS, CUT, DT, MOVES, targets, actAs, foresee, guest, pactsOf, roams, trainOf, wayOf, ELITES, FIVE, FOES, KINDS, LASTING, MAPS, MISTS, ITEMS, NEW, PACTS, REGIONS, RELICS, ROWS, RULES, HARD, SHAPES, SOAKS, STOPS, T, TIMED, UNITS, WHEN, betterPlan, banName, blockOf, bonuses, buy, canFight, canReopen, canRoll, canTake, cellAt, createFight, createRun, cutOf, fieldMax, finish, foeName, foeNow, fuse, goOn, drawMaps, isPath, isTwin, keep, lvOf, mapNow, mapOf, move, needOf, nextWave, onBench, onField, optOf, plan, palHere, peekRoll, posOf, powerOf, prepare, priceOf, prizeName, rangeOf, reach, regret, reopen, rollsLeft, statOf, relicText, reroll, rise, rollCost, seenTo, sell, shine, spotAt, step, takeGift, takeRelic, tierName, tierOf, topUnit, twinOf, ultOf, mistDue, lastOf, canStand, RARITY, rarityOf, typeOf, xy, treatOf, giftOf } from './sim.js?v=2db1b631';
+import { relicIcon } from './relics.js?v=2db1b631';
+import * as home from './camp.js?v=2db1b631';
+import { dice, pack, unpack } from './save.js?v=2db1b631';
+import { modeName, payOf, reach as passedOf, record } from './board.js?v=2db1b631';
+import { makePages } from './pages.js?v=2db1b631';
 
-import { makeBoard } from './challenge.js?v=1648de89';
-import { makePrep } from './prep.js?v=1648de89';
-import { makeStops } from './stops.js?v=1648de89';
+import { makeBoard } from './challenge.js?v=2db1b631';
+import { makePrep } from './prep.js?v=2db1b631';
+import { makeStops } from './stops.js?v=2db1b631';
 
-import { peek, sleep, song, sound, turn, unlock } from './sound.js?v=1648de89';
+import { peek, sleep, song, sound, turn, unlock } from './sound.js?v=2db1b631';
 import { CHAR_IDS, isBoss } from '../squad/js/art/index.js';
 import { drawHero, warm } from '../squad/js/render/figure.js';
 import { button, el, put } from '../squad/js/ui/dom.js';
-import { blit, burst, fog, number, smoke, terrain } from './look.js?v=1648de89';
-import { blaze, fireLine, flame } from './fire.js?v=1648de89';
-import { SQUASH, bee, drawMob, mobBox, shadow, soul, warmMobs, wrap } from './mobs.js?v=1648de89';
-import './pals.js?v=1648de89';
+import { blit, burst, fog, number, smoke, terrain } from './look.js?v=2db1b631';
+import { blaze, fireLine, flame } from './fire.js?v=2db1b631';
+import { SQUASH, bee, drawMob, mobBox, shadow, soul, warmMobs, wrap } from './mobs.js?v=2db1b631';
+import './pals.js?v=2db1b631';
 
 const $ = id => document.getElementById(id);
 const canvas = $('canvas');
@@ -69,9 +69,9 @@ const pactsNow = () => (fight ? fight.perks : bonuses(run.units, optOf(run))); /
 const trick = () => map.trick?.name;
 const lazy = (get, got) => { let on = null; return () => (on ??= get().then(got, () => { setTimeout(() => (on = null), 1e4); })); }; // 要看的時候才載。沒抓到就先不說話，過一會再試
 let tales = null; // 夥伴檔案的字
-const needTales = lazy(() => import('./tales.js?v=1648de89'), m => { tales = m.TALES; });
+const needTales = lazy(() => import('./tales.js?v=2db1b631'), m => { tales = m.TALES; });
 let demo = null; // 夥伴示範的小視窗
-const needDemo = lazy(() => import('./demo.js?v=1648de89'), m => { demo = m.makeDemo({ el, button, play, film, reel, calm }); });
+const needDemo = lazy(() => import('./demo.js?v=2db1b631'), m => { demo = m.makeDemo({ el, button, play, film, reel, calm }); });
 
 // 營地存檔 --------------------------------------------------------------
 
@@ -662,6 +662,8 @@ function drawFriend(u, t, x, y, { dim = 1, hp = null, crown = u.crown, fast = u.
   later.push(() => {
     const stars = u.five ? 5 : u.star;
     for (let i = 0; i < stars && stars > 1; i++) star5(x + dx + (i - (stars - 1) / 2) * 12, y + under - camY, u.shine ? 6.5 : 5.5, u.shine ? `hsl(${(t * 90 + i * 40) % 360}, 95%, 75%)` : u.star > 2 ? '#ff9cf0' : '#ffd34d');
+    const xp = !fight && run && trainOf(u);
+    if (xp) pips(xp, x + dx, y + under - camY + (stars > 1 ? 9 : -2));
     if (!fight && canShine(u)) label('可以變閃耀！', x, top - camY - 6 - (calm ? 0 : Math.abs(Math.sin(t * 3)) * 5), '#ffd0f6', 14);
     else if (!fight && run && u.id === 'mimis') { // 買東西的時候就先看得到會照著誰
       const m = actAs(u, onField(run));
@@ -842,6 +844,16 @@ const star5 = (x, y, r, color) => { // 畫在最上層，用實際解析度
   out.fillStyle = color;
   out.fill(p);
 };
+function pips({ now, need }, x, y) { // 上場升星：還差幾波，一波一格
+  const z = view.z, w = 10;
+  for (let i = 0; i < need; i++) {
+    const left = x + (i - need / 2) * (w + 2) + 1;
+    out.fillStyle = '#22123a';
+    out.fillRect((left - 1.5) * z, (y - 1.5) * z, (w + 3) * z, 7 * z);
+    out.fillStyle = i < now ? '#7ff0b8' : '#6a5a8c';
+    out.fillRect(left * z, y * z, w * z, 4 * z);
+  }
+}
 function label(str, x, y, color, size, edge = '#22123a') {
   out.font = `900 ${Math.round(size * view.z)}px ${FONT}`;
   out.textAlign = 'center';
@@ -1602,7 +1614,7 @@ function shadeOf(o, x, y, grow) { // 怪自己的影子：同一個樣子、全�
   for (const d of [-1, 1]) ball(x + (boss ? -mid : mid) + d * Math.min(26, wide * 0.17), y - top * grow * 1.05, boss ? 7 : 4, '#ffdc8c');
 }
 let ults = null; // 閃耀的大招長什麼樣子：開始玩才載
-const needUlts = lazy(() => import('./ults.js?v=1648de89'), m => { ults = m.makeUlts({ ctx, add, shade: shadeOf, oval, stroke, fill, ball, bits, cloud, jaws, lightning, vine, play, flare, view: () => view, flame: (i, hot, x, y) => blit(ctx, blaze(Math.floor(calm ? 0 : i), hot), x, y), later: delay }); });
+const needUlts = lazy(() => import('./ults.js?v=2db1b631'), m => { ults = m.makeUlts({ ctx, add, shade: shadeOf, oval, stroke, fill, ball, bits, cloud, jaws, lightning, vine, play, flare, view: () => view, flame: (i, hot, x, y) => blit(ctx, blaze(Math.floor(calm ? 0 : i), hot), x, y), later: delay }); });
 
 const faces = new Map();
 // 牌上的圖：56×50 格，角色取上半身
@@ -1853,6 +1865,12 @@ function renderBench() {
     b.dataset.uid = u.uid;
     b.style.setProperty('--c', colorOf(u.id));
     b.append(face(u.id), el('span', '', u.star > 1 ? '★'.repeat(starsOf(u)) : ''), el('em', roams(u) ? 'both' : UNITS[u.id].spot, roams(u) ? '都能站' : UNITS[u.id].spot === 'road' ? '路上' : '高台'));
+    const xp = trainOf(u);
+    if (xp) {
+      const d = el('b', `xp${u.star > 1 ? ' low' : ''}`);
+      d.append(...Array.from({ length: xp.need }, (_, k) => el('u', k < xp.now ? 'on' : '')));
+      b.append(d);
+    }
     b.setAttribute('aria-label', `待機區：${UNITS[u.id].name}`);
     if (sits.includes(u)) { // 旁聽證：坐這裡也算進盟約
       b.classList.add('guest');
@@ -1946,7 +1964,7 @@ function shinePreview(u, mine) {
   if (mine && run.cores) out.push(button('shiny', '用星核變閃耀', () => doShine(u.uid)));
   if (mine && twin) out.push(button('shiny', '兩個三星合成', () => doShine(u.uid, fuse)), el('small', '', '合成不用星核，永久加成加在一起，再送你一個夥伴'));
   if (!mine && canShine(u)) out.push(el('small', 'got-it', '可以變閃耀了：點他一下'));
-  else if (!run.cores && !twin) out.push(el('small', '', '要 1 顆星核（第 6 波開始，打贏 Boss 會掉），或再湊一個一樣的三星'));
+  else if (!run.cores && !twin) out.push(el('small', '', '要 1 顆星核（打贏 Boss 就有），或再湊一個一樣的三星'));
   return out;
 }
 // 四星 → 五星：這裡只說一句，三種效果在 risePage 看清楚再選
@@ -2040,7 +2058,11 @@ function tipUnit(u, mine) {
   const gains = home.gains(run, ['charge', 'heal', 'guard']); // 攻擊和血在上面那一格，其他的在營地看得到
   if (gains.length) nodes.push(el('small', '', `永久天賦｜${gains.join('、')}`));
   if (d.pacts.includes('hold')) nodes.push(el('small', 'got-it', '頭目準備出招的時候，打得到牠就會去打斷（剛被打斷過的那次不行）'));
-  if (u.star < 3 && !fight) nodes.push(el('small', '', `三個一樣的升 ${'★'.repeat(u.star + 1)}：${d.text(lv + 1)}`));
+  if (u.star < 3 && !fight) {
+    const xp = trainOf(u), up = '★'.repeat(u.star + 1);
+    if (xp) nodes.push(el('small', 'got-it', `上場打仗會升星：守住 ${xp.need} 波升 ${up}，現在 ${xp.now}／${xp.need}。在待機區不算`));
+    nodes.push(el('small', '', `三個一樣的${xp ? '也能' : ''}升 ${up}：${d.text(lv + 1)}`));
+  }
   if (u.shine) nodes.splice(seen ? 3 : 2, 0, ultBox(u, mine), ...riseBox(u, mine));
   else if (u.star > 2 && !fight) nodes.push(...shinePreview(u, mine));
   if (mine) nodes.push(button('', '賣掉 +1 金幣', () => doSell(u.uid)));
@@ -2182,7 +2204,7 @@ function hint() {
   if (now < warned) return;
   const [n, max] = [onField(run).length, fieldMax(run.no, run.rules, run.crew)];
   const risky = onField(run).filter(u => run.wave.zone?.includes(u.cell)).length;
-  const say = busy || fight ? '' : run.units.length && !palHere(run) ? `這是${defName(run.mode.id)}的試煉：他要在場上才能開打` : fresh ? '換地圖了：夥伴先站到最近的格子，記得調整' : !run.units.length ? '點下面的牌買夥伴，會先放到待機區' : !n ? '把待機區的夥伴拖到地圖上：路上擋怪，高台遠攻' : risky ? `${risky} 個夥伴站在紅色格子上：Boss 每 ${T.hard.omen.every} 秒打那裡一次，換個位置比較安全` : run.units.some(canShine) ? '點一下三星的夥伴，可以讓他變閃耀' : run.cores >= T.five.cost && run.units.some(u => u.shine && !u.five && FIVE[u.id]) ? '星核夠了：點一下史詩以上的閃耀夥伴，可以進化成五星' : n < max && onBench(run).length ? `還能再上場 ${max - n} 個` : run.no < 3 && !learned.foe ? '滑鼠指到右邊的怪，看牠有什麼本事' : run.no < 4 && !learned.look ? '滑鼠指到夥伴，會亮出他打得到的地方' : '';
+  const say = busy || fight ? '' : run.units.length && !palHere(run) ? `這是${defName(run.mode.id)}的試煉：他要在場上才能開打` : fresh ? '換地圖了：夥伴先站到最近的格子，記得調整' : !run.units.length ? '點下面的牌買夥伴，會先放到待機區' : !n ? '把待機區的夥伴拖到地圖上：路上擋怪，高台遠攻' : risky ? `${risky} 個夥伴站在紅色格子上：Boss 每 ${T.hard.omen.every} 秒打那裡一次，換個位置比較安全` : run.units.some(canShine) ? '點一下三星的夥伴，可以讓他變閃耀' : run.cores >= T.five.cost && run.units.some(u => u.shine && !u.five && FIVE[u.id]) ? '星核夠了：點一下史詩以上的閃耀夥伴，可以進化成五星' : n < max && onBench(run).length ? `還能再上場 ${max - n} 個` : onBench(run).some(trainOf) ? `${defName(onBench(run).find(trainOf).id)}上場打仗才會升星，可以換他上去` : run.no < 3 && !learned.foe ? '滑鼠指到右邊的怪，看牠有什麼本事' : run.no < 4 && !learned.look ? '滑鼠指到夥伴，會亮出他打得到的地方' : '';
   $('hint').hidden = !say;
   $('hint').className = '';
   put($('hint'), say);
@@ -2691,6 +2713,7 @@ function planPicture(units, m = map) { // 小地圖：同一隊怎麼站會更�
   }
   return c;
 }
+let raised = []; // 剛剛靠上場升星的人：回到買東西的畫面再放特效
 function endFight() {
   if (!fight) return;
   endAt = 0;
@@ -2700,6 +2723,7 @@ function endFight() {
   const wave = run.wave;
   const res = finish(run, f);
   const { earn, core, dust, elites, drum } = res;
+  raised = res.trained;
   run.dust += dust;
   const alive = run.phase !== 'lost';
   let news = [];
@@ -2732,7 +2756,7 @@ function endFight() {
   const up = treat({ ...run, no: no + 1 }), grown = up ? got('hike', `下一批一定有${tierName(up)}的夥伴`) : ''; // 打贏這隻 Boss 送的
   if (up) grown.style.color = RARITY[up - 1].color;
   const pay = T.gold + run.rules.reduce((n, id) => n + (RULES[id].gold ?? 0), 0) + (run.mist && !mistDue(no + 1) ? MISTS[run.mist].gold ?? 0 : 0);
-  money.append(got('', `下一波 +${pay} 金幣${earn ? `，另外多賺 ${earn}${elites ? '（打贏菁英怪）' : ''}` : ''}`), got('dust', `霧晶 +${dust}`), grown, ...(core ? [got('core', run.units.some(canShine) ? '星核 +1：三星的夥伴可以變閃耀了' : '星核 +1：有三星的夥伴就能變閃耀', 'core')] : []), ...(drum ? [got('drum', `慶功鼓：${PACTS[drum].name}強化了，本場生效`)] : []), ...(wave.boss && has('copier') ? [got('copier', '影印機：下一波開始前，挑兩次場上的夥伴，多拿一個')] : []));
+  money.append(got('', `下一波 +${pay} 金幣${earn ? `，另外多賺 ${earn}${elites ? '（打贏菁英怪）' : ''}` : ''}`), got('dust', `霧晶 +${dust}`), grown, ...(raised.length ? [got('', `上場升星：${raised.map(u => `${defName(u.id)} ${'★'.repeat(u.star)}`).join('、')}`, 'core')] : []), ...(core ? [got('core', run.units.some(canShine) ? '星核 +1：三星的夥伴可以變閃耀了' : '星核 +1：有三星的夥伴就能變閃耀', 'core')] : []), ...(drum ? [got('drum', `慶功鼓：${PACTS[drum].name}強化了，本場生效`)] : []), ...(wave.boss && has('copier') ? [got('copier', '影印機：下一波開始前，挑兩次場上的夥伴，多拿一個')] : []));
   if (earn) play('pay');
   if (!f.leaks) {
     play('levelUp', { big: 1 });
@@ -2772,11 +2796,13 @@ function next(stop) {
   if (mapNow(run) !== map) {
     map = mapNow(run);
     fresh = true;
-    if (map.trick) return render(), arrive();
+    if (map.trick) return render(), cheerUp(), arrive();
   }
   render();
+  cheerUp();
   ask();
 }
+const cheerUp = () => { for (const u of raised.splice(0)) if (run.units.includes(u)) starUp(u); };
 function arrive() { // 換地圖：下面說明機關，上面直接看得到新地圖
   open(false, el('h1', '', `到了${map.name}：${map.trick.name}`), el('p', '', map.trick.text), button('go', '知道了', () => {
     sheet.hidden = true;
@@ -2994,7 +3020,7 @@ function campButton() { // 結算畫面用；從營地回來時數字會更新
   return b;
 }
 let campPage = null; // 營地的畫面：點了才載
-const needCamp = lazy(() => import('./camppage.js?v=1648de89'), m => { campPage = m.makeCamp(kit); });
+const needCamp = lazy(() => import('./camppage.js?v=2db1b631'), m => { campPage = m.makeCamp(kit); });
 const openCamp = (back, tab) => needCamp().then(() => (campPage ? campPage.show(back, tab) : warn('營地還沒載好，等一下再點一次')));
 // 疊一層畫面，關掉就回到原本的（主頁、暫停、結算上面都能疊）。有疊東西的時候，打架會停住
 const under = [];

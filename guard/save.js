@@ -1,7 +1,7 @@
 // 續玩：把打到一半的一輪存起來。只存「買東西的時候」，打架是算得出來的，不用存。不碰畫面，Node 也能跑。
 // fighting：已經按了開打，讀回來要重打同一波（結果一定一樣）；paid：這一波的霧晶已經給過了
-import { AIMS, COLS, ELITES, FOES, BOSSES, HARD, ITEMS, MAPS, MISTS, PACTS, REGIONS, RELICS, ROWS, RULES, SIDES, STOPS, T, UNITS, WHEN, banWhy, canStand, dice, fieldMax, mapOf, renamed, wayOf } from './sim.js?v=1648de89';
-import { TALENTS } from './camp.js?v=1648de89';
+import { AIMS, COLS, ELITES, FOES, BOSSES, HARD, ITEMS, MAPS, MISTS, PACTS, REGIONS, RELICS, ROWS, RULES, SIDES, STOPS, T, UNITS, WHEN, banWhy, canStand, dice, fieldMax, mapOf, renamed, trainOf, wayOf } from './sim.js?v=2db1b631';
+import { TALENTS } from './camp.js?v=2db1b631';
 export { dice };
 
 export const VERSION = 1; // 規則大改、舊的一輪讀不回來的時候加 1
@@ -35,7 +35,7 @@ function fine(r) { // 每一格都要看得懂；有一格不對，就當作沒�
   if (!all(r.waves, (w, i) => w && (w.map === undefined || MAPS.some(m => m.id === w.map)) && (w.boss === null || own(BOSSES, w.boss)) && all(w.groups, group(mapOf(w, i + 1)), 9) && w.groups.length > 0 && yes(w.hard) && (w.zone === undefined || all(w.zone, c => int(c, 0, COLS * ROWS - 1), 9)), 9999) || r.waves.length < Math.max(T.waves, r.no)) return false;
   const seats = new Set();
   const good = u => {
-    if (!u || !unit(u.id) || !int(u.uid, 1, r.uid - 1) || !int(u.star, 1, 3) || ![u.dAtk, u.dHp, u.dig ?? 0].every(n => num(n, 0, 1e6)) || [u.shine, u.forged].some(x => x !== undefined && typeof x !== 'boolean') || (u.when !== undefined && !own(WHEN, u.when)) || (u.alt !== undefined && !own(REGIONS, u.alt)) || (u.five !== undefined && !wayOf(u)) || (u.aim !== undefined && !own(AIMS, u.aim))) return false;
+    if (!u || !unit(u.id) || !int(u.uid, 1, r.uid - 1) || !int(u.star, 1, 3) || ![u.dAtk, u.dHp, u.dig ?? 0].every(n => num(n, 0, 1e6)) || [u.shine, u.forged].some(x => x !== undefined && typeof x !== 'boolean') || (u.when !== undefined && !own(WHEN, u.when)) || (u.alt !== undefined && !own(REGIONS, u.alt)) || (u.five !== undefined && !wayOf(u)) || (u.aim !== undefined && !own(AIMS, u.aim)) || (u.xp !== undefined && !int(u.xp, 0, (trainOf(u)?.need ?? 99) - 1))) return false;
     const at = u.cell == null ? `s${u.seat}` : `c${u.cell}`;
     if (seats.has(at) || seats.has(`u${u.uid}`)) return false;
     seats.add(at).add(`u${u.uid}`);
