@@ -1,7 +1,7 @@
 // 主頁和暫停選單打開的頁面：本場招募池和圖鑑、招募、戰績、怎麼玩。只管畫面；規則在 camp.js，疊畫面和畫圖的工具由 main.js 給
-import { CUT, BOSSES, ELITES, FIVE, FOES, GIFTED, IDS, KIN, KINDS, NEW, PACTS, RARITY, REGIONS, RELICS, T, UNITS, foeName, needOf, oddsAt, rarityOf, tierName, typeOf, ultOf } from './sim.js?v=fd51be6a';
-import * as home from './camp.js?v=fd51be6a';
-import { setup } from './board.js?v=fd51be6a';
+import { CUT, BOSSES, ELITES, FIVE, FOES, GIFTED, IDS, KIN, KINDS, NEW, PACTS, RARITY, REGIONS, RELICS, T, UNITS, foeName, needOf, oddsAt, rarityOf, tierName, typeOf, ultOf } from './sim.js?v=1648de89';
+import * as home from './camp.js?v=1648de89';
+import { setup } from './board.js?v=1648de89';
 
 
 export function makePages(k) {
@@ -59,6 +59,18 @@ export function makePages(k) {
     box.append(say, row);
     return box;
   }
+  // 五星的三種效果：進化的畫面和圖鑑共用。now 是正在用的那種，foot(n, way) 給每一張下面要放的東西
+  function ways(id, now, foot) {
+    const box = el('div', 'ways');
+    box.append(...FIVE[id].map((w, i) => {
+      const d = el('div', `way${now === i + 1 ? ' on' : ''}`), name = el('b', '', w.name);
+      name.append(el('em', '', `${w.kind}型`));
+      d.append(name, el('p', '', w.text), ...foot(i + 1, w));
+      return d;
+    }));
+    return box;
+  }
+  const topStar = id => (FIVE[id] ? '・可進化五星' : '・最高閃耀四星');
   let waveAt = 1; // 招募池頁的圖正在看第幾波
   const drop = (name, value, options, act) => { // 下拉選單：用瀏覽器原本的
     const s = el('select');
@@ -182,7 +194,7 @@ export function makePages(k) {
       T.pool.forEach((_, i) => {
         const all = IDS.filter(id => UNITS[id].tier === i + 1), n = all.filter(inDeck).length, shown = all.filter(fits);
         const when = !n ? (all.some(have) ? '沒有選\n不會出現' : '還沒\n招募到人') : `第 1 波 ${from[i]}\n第 ${T.odds.length} 波 ${to[i]}`, most = T.most[i - 1];
-        const row = group(tierName(i + 1), `${n} 名${n > most ? `，算 ${most} 名` : ''}\n${when}`, shown.length ? shown.map(chosen) : [el('p', 'fine', '沒有符合的夥伴')]);
+        const row = group(tierName(i + 1), `${i + 1 === T.pool.length ? '可進化五星\n' : ''}${n} 名${n > most ? `，算 ${most} 名` : ''}\n${when}`, shown.length ? shown.map(chosen) : [el('p', 'fine', '沒有符合的夥伴')]);
         row.classList.toggle('empty', !n);
         row.style.setProperty('--c', RARITY[i].color);
         box.append(row);
@@ -204,7 +216,7 @@ export function makePages(k) {
       word();
       name.addEventListener('input', () => { typed = name.value; word(); });
       name.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) save.click(); });
-      bar.append(el('b', '', '預設'), presets(() => { said = ''; show(); }), name, save, el('small', '', '核心夥伴和天賦一起存'));
+      bar.append(el('b', '', '預設'), presets(() => { said = ''; show(); }), name, save, el('small', '', '核心夥伴、天賦、大型專精一起存'));
       if (at >= 0) bar.append(button('undo', '刪掉這組', () => k.sure(`要刪掉預設「${c.plans[at].name}」嗎？`, ['只刪掉這組預設，現在的招募池不會變。'], '刪掉', () => { k.change(x => home.dropPlan(x, at)); k.unlay(); show(); })));
       box.append(bar);
       return box;
@@ -231,7 +243,7 @@ export function makePages(k) {
       const box = el('section', 'dark info');
       const top = el('div', 'info-top');
       const words = el('div');
-      words.append(el('h2', '', u.name), k.rare(rarityOf(id)), whereOf(id), tagsOf(id), el('p', '', `${u.atk ? `攻 ${u.atk}　` : ''}血 ${u.hp}${u.atk ? `　每 ${u.every} 秒打` : ''}`));
+      words.append(el('h2', '', u.name), k.rare(rarityOf(id), topStar(id)), whereOf(id), tagsOf(id), el('p', '', `${u.atk ? `攻 ${u.atk}　` : ''}血 ${u.hp}${u.atk ? `　每 ${u.every} 秒打` : ''}`));
       const pic = k.drawFriend(id, 110, 104);
       const [waves, lit, five, passed] = k.saved.pals[id] ?? [0, 0, 0, 0];
       if (five) pic.classList.add('rainbow'); // 卡面：閃耀過是金色、五星過是彩色
@@ -247,7 +259,7 @@ export function makePages(k) {
         const from = !NEW.includes(id) ? (GIFTED.includes(id) ? '每個人都有' : '一開始就有') : have(id) ? '招募來的' : `招募一次有 ${pct(home.chanceOf(id))} 會來`;
         box.append(el('p', '', t.intro), el('p', 'fine', `怎麼來的：${from}`), el('p', 'fine', `一起守住 ${waves} 波`));
         box.append(el('h3', '', '故事'), waves >= home.BOND ? el('p', '', t.story) : el('p', 'locked', `再一起守住 ${home.BOND - waves} 波就看得到`));
-        box.append(el('h3', '', '卡面'), el('p', lit && five ? '' : 'locked', `${lit ? '金色：拿到了' : '金色：讓他變閃耀一次'}　${five ? '彩色：拿到了' : '彩色：讓他變五星一次'}`));
+        box.append(el('h3', '', '卡面'), el('p', lit && five ? '' : 'locked', `${lit ? '金色：拿到了' : '金色：讓他變閃耀一次'}${five ? '　彩色：拿到了' : FIVE[id] ? '　彩色：讓他變五星一次' : ''}`));
         box.append(el('h3', '', '營地裡說的話'), passed ? el('p', '', `「${t.line}」`) : el('p', 'locked', '通過他的個人試煉就聽得到'));
         if (have(id) && !passed) box.append(button('price', '去他的個人試煉', () => k.go(setup('pal', { id }, home.loadout(k.saved)))));
         return box;
@@ -260,9 +272,13 @@ export function makePages(k) {
       }
       const p = el('p', 'lv ult');
       p.append(el('b', '', '四星'), document.createTextNode(`閃耀，多一個大招「${ultOf({ id }).name}」：${ultOf({ id }).text}`));
-      const p5 = el('p', 'lv ult');
-      p5.append(el('b', '', '五星'), document.createTextNode(`再選一條路：${Object.values(FIVE).map(f => f.name).join('、')}`));
-      box.append(p, p5, ...u.pacts.map(pactLine));
+      box.append(p);
+      if (FIVE[id]) {
+        const now = (k.run ?? k.saved).ways[id], p5 = el('p', 'lv ult'); // 打到一半看，是這一場用的那種
+        p5.append(el('b', '', '五星'), document.createTextNode(`再用 ${T.five.cost} 顆星核進化：攻擊和血 +${FIVE[id][0].n * 100}%，從三種效果選一種${now ? '' : '。進化過一次，就能在這裡免費換'}`));
+        box.append(p5, ways(id, now, n => (!now ? [] : now === n ? [el('span', 'have-it', '用著')] : k.run ? [] : [button('price', '換成這個（下一場生效）', () => { k.change(c => home.setWay(c, id, n)); play('place'); show(); })])));
+      }
+      box.append(...u.pacts.map(pactLine));
       return box;
     }
     function thing(id) { // 右邊：怪物、菁英怪、寶物
@@ -387,7 +403,7 @@ export function makePages(k) {
         stage.append(k.drawFriend(id));
         const live = eye && demoOf(id, show); // 點名單上的人：圖換成示範，開關和技能寫在下面
         const name = el('h2', '', UNITS[id].name);
-        name.append(k.rare(rarityOf(id)));
+        name.append(k.rare(rarityOf(id), topStar(id)));
         const about = el('div', 'about'); // 字太多只捲這一塊：圖、招募、最下面的按鈕都不會動
         about.append(name, live || el('p', '', got.fresh ? `新夥伴！${UNITS[id].text(1)}` : `已經有了，變成 ${got.shards} 個碎片`));
         if (lucky) about.append(el('small', '', inDeck(id) ? '已加入本場招募池，下一場就可能遇到他' : '還沒加入本場招募池，按下面的按鈕去加'));
@@ -409,7 +425,7 @@ export function makePages(k) {
         left.append(stage, ...press, el('h2', '', all ? `${NEW.length} 個新夥伴都在營地了` : `還有 ${NEW.length - c.friends.length} 個新夥伴在路上`), el('p', '', short ? '每守住一波 +1 霧晶，打贏 Boss 再 +2' : '招募到的夥伴會一直留著，隨時能放進招募池'));
       }
       const right = el('section', 'dark odds');
-      right.append(el('h2', '', '會來的人和機率'), el('small', '', `重複的變成碎片（史詩以上變 ${home.PULL.high} 個），碎片可以換還沒來的，越稀有要越多`));
+      right.append(el('h2', '', '會來的人和機率'), el('small', '', `重複的變成碎片（史詩以上變 ${home.PULL.high} 個），碎片可以換還沒來的，越稀有要越多。寫著 5★ 的可以進化成五星，其他最高四星`));
       for (const o of [...home.ODDS].reverse()) { // 最稀有的放前面
         const row = el('div', 'odd');
         const t = el('div', 'odd-name');
@@ -419,6 +435,7 @@ export function makePages(k) {
           const own = c.friends.includes(id);
           const can = !own && c.shards >= o.trade;
           const d = button(`pal ${own ? 'in' : 'out'}${eye === id ? ' sel' : ''}`, undefined, () => { eye = id; play('click'); show(); });
+          if (o.high) d.append(el('i', 'top5', '5★')); // 可以進化五星
           d.append(face(id), el('span', '', UNITS[id].name), el('em', can ? 'can' : '', own ? '有了' : can ? '用碎片換' : pct(home.chanceOf(id))));
           return d;
         }));
@@ -499,7 +516,8 @@ export function makePages(k) {
         ['湊盟約', '每個夥伴有 1～3 種盟約，寫在牌的最上面。場上湊到 2 種不一樣的夥伴就有效果，地區的盟約湊到 4 種更強。左邊看得到湊到哪了'],
         ['選停靠站', '打完一波，選下一站：招募站買最多牌，鍛造站強化招式，盟約站讓一個盟約本波多算 1 種，補給站補心和偵查'],
         ['王關獎勵', `打贏 Boss：先從寶箱挑一件寶物，到下一站再花 ${T.pact.boost} 金幣強化一個湊成的盟約。兩個都持續到本場結束。寶箱會開到什麼，在營地的寶物頁自己決定`],
-        ['四星和五星', `三星的夥伴用 1 顆星核，或兩個一樣的三星合在一起，會變閃耀：多一個大招，點他可以選什麼時候放。閃耀的再用 ${T.five.cost} 顆星核變五星，從${Object.values(FIVE).map(f => f.name).join('、')}選一條`],
+        ['四星和五星', `三星的用 1 顆星核，或兩個一樣的三星合在一起，變閃耀：多一個大招，點他可以選什麼時候放。史詩以上再用 ${T.five.cost} 顆星核變五星，從自己的三種效果選一種`],
+        ['永久天賦', '在營地用霧晶升級，每一場都有效，隨時能全部退回來。通過盟約試煉會送大型專精，一場帶一個。每日挑戰和約戰不算'],
 
       ]) {
         const d = el('div', 'dark');
@@ -509,5 +527,5 @@ export function makePages(k) {
       page(head('怎麼玩', `撐過 ${T.waves} 波就通關，還可以繼續守。快速鍵：1～5 買牌，右鍵留牌，R 換一批，Esc 暫停`), box);
     });
   }
-  return { head, page, drop, presets, book, recruit, records, how, oddsLine, chances };
+  return { head, page, drop, ways, presets, book, recruit, records, how, oddsLine, chances };
 }

@@ -1,11 +1,12 @@
-// 營地的畫面：天賦、寶物（解鎖、寶箱候選池）、外觀。規則在 camp.js，工具由 main.js 給
-import { RELICS, rarityOf, typeOf } from './sim.js?v=fd51be6a';
-import * as home from './camp.js?v=fd51be6a';
-import { TRIALS } from './board.js?v=fd51be6a';
+// 營地的畫面：天賦（策略、永久）、寶物（解鎖、寶箱候選池）、外觀。點了營地才載。規則在 camp.js，工具由 main.js 給
+import { PACTS, REGIONS, RELICS, T, rarityOf, typeOf } from './sim.js?v=1648de89';
+import * as home from './camp.js?v=1648de89';
+import { TRIALS } from './board.js?v=1648de89';
 import { drawHero } from '../squad/js/render/figure.js';
 
 export function makeCamp(k) {
   const { el, button, rare, relicIcon, relicText, play } = k;
+  let tree = 'plan', eye = 'atk'; // 天賦頁正在看哪一種、永久天賦盤選著哪個節點。下次打開還在原來的地方
   function show(back, tab = 'talents', kind = 'tent', shelf = 'goods') {
     const act = (fn, name) => {
       if (!k.change(fn)) return play('no');
@@ -22,10 +23,108 @@ export function makeCamp(k) {
     };
     const keyed = (key, cls, str, fn) => { const b = button(cls, str, fn); b.dataset.key = key; return b; };
 
-    function talents() {
+    const kindsOf = (list, now, pick) => { // 一頁裡面再分幾種
+      const d = el('div', 'tabs kinds');
+      d.append(...Object.entries(list).map(([id, name]) => {
+        const b = keyed(`k${id}`, now === id ? 'on' : '', name, () => { pick(id); play('click'); draw(); });
+        b.setAttribute('aria-pressed', String(now === id));
+        return b;
+      }));
+      return d;
+    };
+    const talents = () => {
+      const box = el('section', 'dark wide treebox');
+      box.append(kindsOf({ plan: '策略天賦', perm: '永久天賦' }, tree, id => { tree = id; }));
+      return tree === 'perm' ? perm(box) : plans(box);
+    };
+
+    // 永久天賦盤：三條分支。左邊三個小節點連到中間的連線節點，再連到大型專精；右邊是選著的節點
+    const back2 = i => { // 重置：先寫清楚退多少
+      const n = home.permBack(k.saved, i), name = i === undefined ? '整棵永久天賦盤' : `「${home.PERM[i].name}」這條分支`;
+      k.sure(`要重置${name}嗎？`, [`退回 ${n} 霧晶（現在有 ${k.saved.dust}，會變成 ${k.saved.dust + n}）。`, '節點會全部變回 0 級。大型專精不會重新鎖上，配置也不變。'], `重置，退 ${n} 霧晶`, () => { k.unlay(); act(x => home.resetPerm(x, i), 'place'); });
+    };
+    function perm(box) {
+      const c = k.saved, all = home.permBack(c), left = el('div', 'branches'), two = el('div', 'permgrid');
+      box.append(el('small', '', '每一場都有效，每日挑戰和約戰不算。升級用霧晶，重置會全部退回來'));
+      if (all) box.append(keyed('backall', 'undo', `全部重置（退 ${all} 霧晶）`, () => back2()));
+      home.PERM.forEach((b, i) => {
+        const d = el('div', 'branch'), top = el('div', 'row-top'), name = el('b', '', b.name), knots = el('div', 'knots'), back = home.permBack(c, i);
+        d.style.setProperty('--c', b.color);
+        name.append(el('small', '', `${b.text}・投入 ${home.spent(c, i)} 級`));
+        top.append(name);
+        if (back) top.append(keyed(`back${i}`, 'undo', `重置（退 ${back}）`, () => back2(i)));
+        const knot = (id, cls, title, foot, on) => {
+          const x = keyed(id, `knot ${cls}${on ? ' on' : ''}${eye === id ? ' sel' : ''}`, undefined, () => { eye = id; play('click'); draw(); });
+          x.append(el('b', '', title), el('span', '', foot));
+          x.setAttribute('aria-pressed', String(eye === id));
+          return x;
+        };
+        const node = (id, cls) => {
+          const [n, max, why] = [home.levelOf(c, id), T.perm[id].max, home.nodeWhy(c, id)];
+          return knot(id, `${cls}${why ? '' : ' can'}`, home.NODES[id].name, `${n}／${max}`, n > 0);
+        };
+        const has = home.hasBig(c, b.big), worn = c.big === b.big;
+        knots.append(...b.nodes.map(id => node(id, 'small')), node(b.link, 'link'), knot(`big-${b.big}`, `big${has ? '' : ' shut'}`, home.BIGS[b.big].name, worn ? '帶著' : has ? '可以帶' : `盟約試煉 ${home.TIERS[i].name}`, worn));
+        d.append(top, knots);
+        left.append(d);
+      });
+      two.append(left, eye in home.NODES ? detail(eye) : bigOne(eye.slice(4))); // 大型專精前面有 big-：「盟約」兩邊都有
+      box.append(two);
+      return box;
+    }
+    const facts = (...rows) => { // 一行一件事：左邊是什麼，右邊是內容
+      const d = el('dl');
+      d.append(...rows.filter(Boolean).flatMap(([name, str, cls]) => [el('dt', '', name), el('dd', cls ?? '', str)]));
+      return d;
+    };
+    function total() { // 目前已套用的總加成
+      const c = k.saved, list = home.gains(c), d = el('div', 'total'), big = home.BIGS[c.big];
+      if (big) list.push(c.bond ? `${PACTS[c.bond].name}效果強度 +${T.big.pact.more * 100}%，${big.cost}` : `${big.text}，${big.cost}`);
+      d.append(el('h3', '', '目前全部的加成'), ...(list.length ? list : ['還沒有。先升一個節點']).map(str => el('span', '', str)));
+      return d;
+    }
+    function detail(id) {
+      const c = k.saved, x = home.NODES[id], [n, max] = [home.levelOf(c, id), T.perm[id].max], why = home.nodeWhy(c, id);
+      const i = home.PERM.findIndex(b => b.link === id), top = n >= max, gate = T.perm.gate[n];
+      const d = el('div', 'detail');
+      d.append(el('h2', '', `${x.name}　${n}／${max}`), facts(
+        ['目前', n ? x.text(n) : '還沒有加成'],
+        !top && ['升級後', x.text(n + 1), 'got-it'],
+        !top && ['升級成本', `${home.nodeCost(c, id)} 霧晶（現在有 ${c.dust}）`],
+        ['前置條件', i < 0 ? '沒有，開始就能升' : top ? '都達成了' : `「${home.PERM[i].name}」投入 ${gate} 級（現在 ${home.spent(c, i)}）`, i >= 0 && !top && home.spent(c, i) < gate ? 'bad' : ''],
+        ['算在誰身上', x.on],
+      ));
+      const b = keyed('raise', 'price', top ? '已經升到最高' : why || `升級　${home.nodeCost(c, id)} 霧晶`, () => act(y => home.raise(y, id), 'pullSR'));
+      b.disabled = Boolean(why);
+      d.append(b, total());
+      return d;
+    }
+    function bigOne(id) {
+      const c = k.saved, x = home.BIGS[id], tier = home.TIERS[home.PERM.findIndex(b => b.big === id)].name, has = home.hasBig(c, id), worn = c.big === id;
+      const d = el('div', 'detail');
+      d.append(el('h2', '', `大型專精：${x.name}`), facts(['效果', x.text, 'got-it'], ['代價', x.cost, 'bad'], ['適合', x.for], !has && ['解鎖', `第一次通過盟約試煉 ${tier}`]));
+      if (has && id === 'pact') { // 要先選一個核心盟約
+        const row = el('div', 'bonds');
+        row.append(...Object.keys(REGIONS).map(p => {
+          const on = worn && c.bond === p, b = keyed(`bond${p}`, on ? 'on' : '', undefined, () => act(y => home.equip(y, 'pact', p), 'place'));
+          b.append(relicIcon(p), el('span', '', PACTS[p].name));
+          b.setAttribute('aria-pressed', String(on));
+          return b;
+        }));
+        d.append(el('p', '', worn ? '正在帶著，點另一個就換' : '選一個核心盟約，就會帶上'), row);
+      } else if (!worn) {
+        const b = keyed('wear', 'price', has ? '帶這個' : `先通過盟約試煉 ${tier}`, () => act(y => home.equip(y, id), 'place'));
+        b.disabled = !has;
+        d.append(b);
+      }
+      if (worn) d.append(keyed('off', 'undo', '拿下來，都不帶', () => act(y => home.equip(y, null), 'sell')));
+      d.append(el('small', '', '一場最多帶一個，下一場生效。預設會一起存'), total());
+      return d;
+    }
+
+    function plans(box) {
       const c = k.saved;
-      const box = el('section', 'dark wide');
-      box.append(el('h2', '', '天賦'), el('small', c.back ? 'got-it' : '', c.back ? `天賦改成路線了，以前花的 ${c.back} 霧晶全部退給你，重新選吧` : '一條路線帶一個，隨時可以換，下一場生效。招募池的預設會連天賦一起存'));
+      box.append(el('small', c.back ? 'got-it' : '', c.back ? `天賦改成路線了，以前花的 ${c.back} 霧晶全部退給你，重新選吧` : '一條路線帶一個，隨時可以換，下一場生效。招募池的預設會連天賦一起存'));
       home.TREE.forEach((r, i) => { // 從左到右開，開過的都能選
         const deep = home.depth(c, i), shut = r.need && !home.passed(c, r.need);
         const top = el('div', `row-top${shut ? ' shut' : ''}`);
@@ -131,12 +230,7 @@ export function makeCamp(k) {
       const c = k.saved;
       const box = el('section', 'dark wide');
       const all = { tent: { name: '帳篷', items: home.TENTS }, ...home.LOOKS };
-      const kinds = el('div', 'tabs kinds');
-      kinds.append(...Object.entries(all).map(([id, l]) => {
-        const b = keyed(`k${id}`, kind === id ? 'on' : '', l.name, () => { kind = id; play('click'); draw(); });
-        b.setAttribute('aria-pressed', String(kind === id));
-        return b;
-      }));
+      const kinds = kindsOf(Object.fromEntries(Object.entries(all).map(([id, l]) => [id, l.name])), kind, id => { kind = id; });
       const grid = el('div', 'looks');
       grid.append(...Object.entries(all[kind].items).map(([id, x]) => {
         const tent = kind === 'tent', full = `${kind}.${id}`;

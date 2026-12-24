@@ -1,12 +1,12 @@
 // 續玩：把打到一半的一輪存起來。只存「買東西的時候」，打架是算得出來的，不用存。不碰畫面，Node 也能跑。
 // fighting：已經按了開打，讀回來要重打同一波（結果一定一樣）；paid：這一波的霧晶已經給過了
-import { AIMS, COLS, ELITES, FIVE, FOES, BOSSES, HARD, ITEMS, MAPS, MISTS, PACTS, REGIONS, RELICS, ROWS, RULES, SIDES, STOPS, T, UNITS, WHEN, banWhy, canStand, dice, fieldMax, mapOf, renamed } from './sim.js?v=fd51be6a';
-import { TALENTS } from './camp.js?v=fd51be6a';
+import { AIMS, COLS, ELITES, FOES, BOSSES, HARD, ITEMS, MAPS, MISTS, PACTS, REGIONS, RELICS, ROWS, RULES, SIDES, STOPS, T, UNITS, WHEN, banWhy, canStand, dice, fieldMax, mapOf, renamed, wayOf } from './sim.js?v=1648de89';
+import { TALENTS } from './camp.js?v=1648de89';
 export { dice };
 
 export const VERSION = 1; // 規則大改、舊的一輪讀不回來的時候加 1
 // 後來才加的欄位：舊的一輪沒有，就用這裡的
-const LATER = { stop: 'recruit', stops: ['recruit', 'forge', 'supply'], ore: 0, boosts: [], prize: false, out: [], flag: null, vow: null, vows: [], items: [], scout: 0, heals: 0, asks: [], aimed: false, mist: null, rules: [], mode: null, gratis: false, buys: 0, traded: false, luck: 0, track: [], picks: [], must: [], ban: null, hard: [], crew: 0, rolled: 0, bonded: [], reopened: false };
+const LATER = { stop: 'recruit', stops: ['recruit', 'forge', 'supply'], ore: 0, boosts: [], prize: false, out: [], flag: null, vow: null, vows: [], items: [], scout: 0, heals: 0, asks: [], aimed: false, mist: null, rules: [], mode: null, gratis: false, buys: 0, traded: false, luck: 0, track: [], picks: [], must: [], ban: null, hard: [], crew: 0, rolled: 0, bonded: [], reopened: false, perm: {}, big: null, bond: null, ways: {} };
 const SAVED = [...Object.keys(LATER), 'talents', 'goods', 'pool', 'cores', 'free', 'no', 'hearts', 'gold', 'units', 'offers', 'gifts', 'waves', 'foxed', 'uid', 'relics', 'stats', 'dust', 'key'];
 export const pack = (run, ms, more) => JSON.stringify({ v: VERSION, seed: run.rng.at(), ms: Math.round(ms), run: Object.fromEntries(SAVED.map(k => [k, run[k]])), ...more });
 
@@ -25,6 +25,8 @@ function fine(r) { // 每一格都要看得懂；有一格不對，就當作沒�
   if (!(r.mist === null || own(MISTS, r.mist)) || !all(r.rules, id => own(RULES, id), 9) || !all(r.asks, ask, 9) || !fineMode(r.mode)) return false;
   if (!all(r.pool, unit, 60) || !r.pool.length || new Set(r.pool).size !== r.pool.length || !all(r.picks, id => r.pool.includes(id), T.deck.core) || !all(r.must, id => r.picks.includes(id), T.deck.core * 2)) return false;
   if (!all(r.hard, id => own(HARD, id), 9) || new Set(r.hard).size !== r.hard.length || !(r.ban === null || (typeof r.ban === 'string' && !banWhy(r.ban, r.hard))) || !int(r.crew, 0, 1) || !int(r.rolled, 0, 9999) || !all(r.bonded, id => r.picks.includes(id), T.deck.core) || typeof r.reopened !== 'boolean') return false;
+  const table = (v, ok) => v !== null && typeof v === 'object' && !Array.isArray(v) && Object.entries(v).every(ok);
+  if (!table(r.perm, ([id, n]) => own(T.perm, id) && T.perm[id].n && int(n, 0, T.perm[id].max)) || !(r.big === null || own(T.big, r.big)) || (r.big === 'pact' ? !own(REGIONS, r.bond) : r.bond !== null) || !table(r.ways, ([id, five]) => Number.isInteger(five) && wayOf({ id, five }))) return false;
   if (!Array.isArray(r.offers) || r.offers.length !== T.offers || !r.offers.every(o => o === null || unit(o?.id))) return false;
   if (!all(r.gifts, g => all(g, unit, 3) && g.length > 0)) return false;
   if (!r.stats || typeof r.stats !== 'object' || !['stars', 'rolls', 'bought', 'perfect', 'leaks', 'shines', 'fused', 'elites', 'bosses'].every(k => int(r.stats[k], 0, 999999))) return false;
@@ -33,7 +35,7 @@ function fine(r) { // 每一格都要看得懂；有一格不對，就當作沒�
   if (!all(r.waves, (w, i) => w && (w.map === undefined || MAPS.some(m => m.id === w.map)) && (w.boss === null || own(BOSSES, w.boss)) && all(w.groups, group(mapOf(w, i + 1)), 9) && w.groups.length > 0 && yes(w.hard) && (w.zone === undefined || all(w.zone, c => int(c, 0, COLS * ROWS - 1), 9)), 9999) || r.waves.length < Math.max(T.waves, r.no)) return false;
   const seats = new Set();
   const good = u => {
-    if (!u || !unit(u.id) || !int(u.uid, 1, r.uid - 1) || !int(u.star, 1, 3) || ![u.dAtk, u.dHp, u.dig ?? 0].every(n => num(n, 0, 1e6)) || [u.shine, u.forged].some(x => x !== undefined && typeof x !== 'boolean') || (u.when !== undefined && !own(WHEN, u.when)) || (u.alt !== undefined && !own(REGIONS, u.alt)) || (u.five !== undefined && !own(FIVE, u.five)) || (u.aim !== undefined && !own(AIMS, u.aim))) return false;
+    if (!u || !unit(u.id) || !int(u.uid, 1, r.uid - 1) || !int(u.star, 1, 3) || ![u.dAtk, u.dHp, u.dig ?? 0].every(n => num(n, 0, 1e6)) || [u.shine, u.forged].some(x => x !== undefined && typeof x !== 'boolean') || (u.when !== undefined && !own(WHEN, u.when)) || (u.alt !== undefined && !own(REGIONS, u.alt)) || (u.five !== undefined && !wayOf(u)) || (u.aim !== undefined && !own(AIMS, u.aim))) return false;
     const at = u.cell == null ? `s${u.seat}` : `c${u.cell}`;
     if (seats.has(at) || seats.has(`u${u.uid}`)) return false;
     seats.add(at).add(`u${u.uid}`);

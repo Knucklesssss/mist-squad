@@ -1,7 +1,7 @@
 // 挑戰板的畫面：今天（委託＋每日挑戰）、盟約試煉、約戰、營地試煉、個人試煉、頭目練習。規則在 board.js，工具由 main.js 給
-import { BOSSES, IDS, RULES, T, UNITS } from './sim.js?v=fd51be6a';
-import * as home from './camp.js?v=fd51be6a';
-import { QUEST, TRIAL, TRIALS, dailyRules, decode, encode, questsOf, reach, rosterOf, seedOf, setup, today, versus } from './board.js?v=fd51be6a';
+import { BOSSES, IDS, RULES, T, UNITS } from './sim.js?v=1648de89';
+import * as home from './camp.js?v=1648de89';
+import { QUEST, TRIAL, TRIALS, dailyRules, decode, encode, questsOf, reach, rosterOf, seedOf, setup, today, versus } from './board.js?v=1648de89';
 
 export function makeBoard(k) {
   const { el, button, face, relicIcon, play } = k;

@@ -1,7 +1,7 @@
 // 出擊準備：出發前的最後一頁。招募池預設、核心夥伴、封鎖一種怪、盟約試煉、獎勵和所有生效的規則。只管畫面，規則在 sim.js、camp.js、board.js，工具由 main.js 給
-import { BOSSES, FOES, HARD, KINDS, PAIR, SHAPES, T, UNITS, banName, banWhy, fieldMax, hardWhy } from './sim.js?v=fd51be6a';
-import * as home from './camp.js?v=fd51be6a';
-import { payOf, setup } from './board.js?v=fd51be6a';
+import { BOSSES, FOES, HARD, KINDS, PACTS, PAIR, SHAPES, T, UNITS, banName, banWhy, fieldMax, hardWhy } from './sim.js?v=1648de89';
+import * as home from './camp.js?v=1648de89';
+import { payOf, setup } from './board.js?v=1648de89';
 
 export function makePrep(k) {
   const { el, button, face, relicIcon, play } = k;
@@ -99,6 +99,7 @@ export function makePrep(k) {
       const more = `怪也多 ${T.hard.crowd.more * 100}%`;
       rules.append(el('b', '', '本場生效'), ...[
         nameOf(tier), ...hard.map(id => HARD[id].name), ban && `封鎖${banName(ban)}`, own.crew && `人口上限 +1（${tier === 3 ? '這一階' : `第 ${T.waves + 1} 波開始`}${more}）`, own.talents.length && `天賦：${own.talents.map(id => home.TALENTS[id].name).join('、')}`,
+        own.big && `大型專精：${home.BIGS[own.big].name}${own.bond ? `（${PACTS[own.bond].name}）` : ''}`, home.gains(own).length && `永久天賦 ${Object.values(own.perm).reduce((a, b) => a + b, 0)} 級`,
       ].filter(Boolean).map(str => el('span', 'fact', str)));
       words.append(rules, el('p', '', !t ? '獎勵：每守住一波 1 霧晶，打贏 Boss 再加 2，菁英怪再加 1' : `獎勵：平常的照拿，通關再多 ${payOf(hard, T.waves)} 霧晶${home.passed(c, tier) ? '' : `。第一次通關還有：${t.gift}`}。沒通關照守住幾波給，最多 ${payOf(hard, T.waves - 1)}`), ...(why ? [el('p', 'bad', why)] : []));
       const b = button('go', '出發', () => k.go(setup(tier ? 'pact' : 'free', k.saved.prep, home.loadout(k.saved))));

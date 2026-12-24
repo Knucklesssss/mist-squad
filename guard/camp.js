@@ -1,6 +1,6 @@
 // 營地：一輪打完還會留著的東西（霧晶、天賦、買過的東西、招募來的夥伴、戰績）。不碰畫面，Node 也能跑。
-// 只多給選擇，不加攻擊和血：以後跟朋友一起玩，先玩的人才不會比較強
-import { BASE, BOSSES, ELITES, FIVES, FOES, HARD, IDS, KINDS, NEW, PACTS, RARITY, RELICS, T, UNITS, banWhy, rarityOf, renamed, tierName } from './sim.js?v=fd51be6a';
+// 會變強的只有永久天賦（PERM），而且不多；每日挑戰和約戰不算進去（board.js 的 setup），跟朋友比才公平
+import { BASE, BOSSES, ELITES, FIVE, FIVES, FOES, HARD, IDS, KINDS, NEW, PACTS, RARITY, REGIONS, RELICS, T, UNITS, banWhy, rarityOf, renamed, tierName } from './sim.js?v=1648de89';
 export { BASE };
 
 export const TALENTS = {
@@ -34,6 +34,68 @@ export const TREE = [
 ];
 export const COST = [5, 8, 12, 15]; // 一條路線第 1、2、3 個要幾霧晶（再往下照最後一個）
 export const costOf = i => COST[Math.min(i, COST.length - 1)];
+// 永久天賦：升了就一直有的小加成，數字、成本、門檻都在 sim.js 的 T.perm 和 T.big。跟策略天賦是同三條分支。
+// nodes 是一開始就能升的，link 是中間的連線節點，big 是最後面的大型專精（通過盟約試煉第幾階才有，順序就是 T.big 的順序）
+const pct = n => `${Math.round(n * 1000) / 10}%`;
+const now = (id, v = 1) => T.perm[id].n * v;
+export const NODES = { // text(v)：升到 v 級的效果；on：算在誰身上
+  atk: { name: '武器校準', text: v => `全隊攻擊力 +${pct(now('atk', v))}`, on: '全部夥伴' },
+  hp: { name: '隊列體能', text: v => `全隊生命值 +${pct(now('hp', v))}`, on: '全部夥伴' },
+  gold: { name: '開局軍糧', text: v => `開局金幣 +${now('gold', v)}`, on: '每一場的第 1 波' },
+  drill: { name: '前線操練', text: v => `開局送 ${now('drill', v)} 次免費的「換一批」`, on: '每一場的第 1 波' },
+  charge: { name: '技能校準', text: v => `自動技能充能速度 +${pct(now('charge', v))}`, on: '有「每幾秒一次」招式的夥伴' },
+  pact: { name: '盟約研習', text: v => `盟約效果強度 +${pct(now('pact', v))}`, on: '所有湊成的盟約' },
+  last: { name: '狀態觀測', text: v => `夥伴施加的異常狀態，持續時間 +${pct(now('last', v))}`, on: '纏住、停住、拖慢、變糖果這些' },
+  shine: { name: '閃耀訓練', text: v => `閃耀的夥伴，每波開場大招能量 +${now('shine', v)}`, on: '閃耀和五星的夥伴' },
+  heal: { name: '急救訓練', text: v => `夥伴受到的治療量 +${pct(now('heal', v))}`, on: '全部夥伴' },
+  guard: { name: '護具檢修', text: v => `夥伴受到的傷害 -${pct(now('guard', v))}`, on: '全部夥伴' },
+  calm: { name: '狀態防護', text: v => `夥伴受到的負面狀態，時間 -${pct(now('calm', v))}`, on: '被看呆、撞暈的夥伴' },
+  aid: { name: '戰地救護', text: v => `血不到 ${T.perm.aid.at * 10} 成的夥伴，受到的治療量再 +${pct(now('aid', v))}`, on: '快倒下的夥伴' },
+};
+export const gains = (c, ids = Object.keys(NODES)) => ids.filter(id => c.perm[id]).map(id => NODES[id].text(c.perm[id])); // 現在一共加了什麼
+const less = big => `全隊受到的治療量 -${pct(-T.big[big].heal)}`;
+export const BIGS = {
+  rush: { name: '先制專精', text: `全隊攻擊力 +${pct(T.big.rush.atk)}`, cost: less('rush'), for: '想快速清掉普通波次的隊伍' },
+  pact: { name: '盟約專精', text: `每場選一個核心盟約，效果強度 +${pct(T.big.pact.more)}`, cost: `其他核心盟約 -${pct(-T.big.pact.less)}`, for: '湊一種核心盟約的隊伍' },
+  rescue: { name: '緊急後送', text: `每波，夥伴第一次血不到 ${pct(T.big.rescue.at)}：得到最大生命 ${pct(T.big.rescue.ward)} 的護盾 ${T.big.rescue.sec} 秒，每人一次`, cost: less('rescue'), for: '頭目打得久、一直受傷的隊伍' },
+};
+export const PERM = [['atk', 'hp', 'gold'], ['charge', 'pact', 'last'], ['heal', 'guard', 'calm']].map((nodes, i) => ({ name: TREE[i].name, color: TREE[i].color, text: ['提高開局輸出與資源', '強化技能與盟約構築', '提升續戰能力'][i], nodes, link: ['drill', 'shine', 'aid'][i], big: Object.keys(T.big)[i] }));
+const branch = id => PERM.findIndex(b => b.nodes.includes(id) || b.link === id);
+export const levelOf = (c, id) => c.perm[id] ?? 0;
+export const spent = (c, i) => PERM[i].nodes.reduce((n, id) => n + levelOf(c, id), 0); // 這條分支投入幾級，連線節點自己不算
+export const nodeCost = (c, id) => T.perm.cost[levelOf(c, id)];
+export function nodeWhy(c, id) { // 還不能升的原因，可以就是空字串
+  const i = branch(id), n = levelOf(c, id);
+  if (i < 0) return '找不到';
+  if (n >= T.perm[id].max) return '已經升到最高';
+  if (PERM[i].link === id && spent(c, i) < T.perm.gate[n]) return `「${PERM[i].name}」要先投入 ${T.perm.gate[n]} 級，現在 ${spent(c, i)} 級`;
+  return c.dust < nodeCost(c, id) ? `還差 ${nodeCost(c, id) - c.dust} 霧晶` : '';
+}
+export function raise(c, id) { // 升一級
+  if (nodeWhy(c, id) || !pay(c, nodeCost(c, id))) return false;
+  c.perm = { ...c.perm, [id]: levelOf(c, id) + 1 };
+  return true;
+}
+const inBranch = i => PERM.filter((_, k) => i === undefined || k === i).flatMap(b => [...b.nodes, b.link]);
+export const permBack = (c, i) => inBranch(i).reduce((sum, id) => sum + T.perm.cost.slice(0, levelOf(c, id)).reduce((a, b) => a + b, 0), 0); // 重置退多少，i 是哪條分支，不給就是整棵
+export function resetPerm(c, i) { // 重置：霧晶全部拿回來。大型專精是通過試煉來的，不受影響
+  const n = permBack(c, i);
+  if (!n) return false;
+  c.dust += n;
+  c.perm = Object.fromEntries(Object.entries(c.perm).filter(([id]) => !inBranch(i).includes(id)));
+  return true;
+}
+export const hasBig = (c, big) => own(T.big, big) && passed(c, Object.keys(T.big).indexOf(big) + 1);
+export function equip(c, big, bond = null) { // 配置大型專精，一次一個；盟約專精要選一個核心盟約。null 是都不帶
+  if (big !== null && (!hasBig(c, big) || (big === 'pact' && !own(REGIONS, bond)))) return false;
+  Object.assign(c, { big, bond: big === 'pact' ? bond : null });
+  return true;
+}
+export function setWay(c, id, n) { // 五星的效果換一種：進化過的才能換，不用錢，下一場開始算
+  if (!c.ways[id] || !FIVE[id]?.[n - 1]) return false;
+  c.ways = { ...c.ways, [id]: n };
+  return true;
+}
 const OLD_ROWS = [6, 12, 18]; // 2026-12-23 以前的天賦是一排一排開的，花掉的霧晶全部退回來
 export const GOODS = Object.keys(RELICS).filter(id => RELICS[id].cost).sort((a, b) => RELICS[a].cost - RELICS[b].cost); // 要解鎖的寶物，便宜的排前面
 export const STOCK = Object.keys(RELICS).filter(id => !RELICS[id].cost); // 一開始就有的寶物
@@ -141,7 +203,7 @@ export const MEDALS = {
   region: { name: '同鄉會', text: '一個地區湊到 4 種夥伴', dust: 5, need: 4, now: c => c.total.same },
   friends: { name: '新朋友', text: '招募到 5 個新夥伴', dust: 5, need: 5, now: c => c.friends.length },
   all: { name: '全部到齊', text: `招募到全部 ${NEW.length} 個新夥伴`, dust: 15, need: NEW.length, now: c => c.friends.length },
-  five: { name: '五顆星', text: '讓一個夥伴進化成五星', dust: 10, need: 1, now: c => c.total.fives },
+  five: { name: '五顆星', text: '讓一個史詩以上的夥伴進化成五星', dust: 10, need: 1, now: c => c.total.fives },
   pacts: { name: '盟約收集家', text: '湊成過 10 種盟約', dust: 8, need: 10, now: c => Object.keys(c.pacts).length },
   tales: { name: '好朋友', text: '看到 10 個夥伴的故事', dust: 8, need: 10, now: c => Object.values(c.pals).filter(p => p[0] >= BOND).length },
   trial: { name: '試煉合格', text: '通過 3 個營地試煉', dust: 8, need: 3, now: c => c.trials.length },
@@ -152,7 +214,7 @@ export const TIERS = [
   { name: 'I', need: 2, gift: '招募池預設多了「盟約推薦」：選一個盟約，自動排好' },
   { name: 'II', need: 5, gift: '天賦多一條路線「試煉心得」' },
   { name: 'III', need: 9, gift: '每一波都能多帶 1 名夥伴上場，永久有效' },
-];
+].map((t, i) => ({ ...t, gift: `${t.gift}；大型專精「${Object.values(BIGS)[i].name}」` }));
 export const passed = (c, n) => c.tests[n - 1] >= T.waves; // 第 n 階通關過了嗎
 export const tierOpen = c => (!passed(c, 1) ? 1 : passed(c, 2) ? 3 : 2); // 開到第幾階
 export const hardOf = tier => Object.keys(HARD).filter(id => HARD[id].tier <= tier); // 這一階選得到的條件
@@ -183,8 +245,9 @@ function medals(c) { // 看有沒有新達成的，回傳這次達成的
 }
 export const checkMedals = medals;
 // 打完一波：霧晶、累計數字、成就。add 是這一波多了多少，same 是場上同地區最多幾種，no 是第幾波（沒守住就不算 best）
-export function bank(c, { dust, add = {}, same = 0, no = 0 }) {
+export function bank(c, { dust, add = {}, same = 0, no = 0, ways = {} }) {
   c.dust += dust;
+  c.ways = { ...ways, ...c.ways }; // 第一次進化選了什麼，當下就記著，下一場照這個；營地裡改過的以營地的為準
   for (const [k, n] of Object.entries(add)) c.total[k] += n;
   c.total.same = Math.max(c.total.same, same);
   c.total.best = Math.max(c.total.best, no);
@@ -228,8 +291,13 @@ export function parse(text) {
   const stars = (v, ids) => list(pals(v), id => ids.includes(id)).slice(0, T.deck.core);
   const goods = list(s.goods, id => GOODS.includes(id));
   const out = list(s.out, id => STOCK.includes(id) || goods.includes(id));
+  const perm = table(s.perm, inBranch(), v => v); // 每個節點幾級：超過最高的、連線節點門檻不到的都壓回去
+  for (const id of Object.keys(perm)) perm[id] = count(perm[id], Math.min(T.perm[id].max, PERM[branch(id)].link === id ? T.perm.gate.filter(n => spent({ perm }, branch(id)) >= n).length : 99));
+  for (const id of Object.keys(perm)) if (!perm[id]) delete perm[id];
+  const spec = v => { const c = { tests, big: null, bond: null }; equip(c, typeof v?.big === 'string' ? v.big : null, v?.bond); return { big: c.big, bond: c.bond }; };
 
   return {
+    perm, ...spec(s), ways: table(s.ways, FIVES, v => (FIVE_WAYS.includes(v) ? v : null)), // ways：每個人五星選過哪一種
     friends, deck, core: stars(s.core, deck), shards: count(s.shards, 999), pulls: count(s.pulls, 9999), pity: count(s.pity, PULL.sure - 1),
     total: Object.fromEntries(TOTAL.map(k => [k, count(obj(s.total)[k], 999999)])),
     medals: list(s.medals, id => own(MEDALS, id)), seen, tests, prep: prepOf(s.prep, { tests, seen }), // tests：盟約試煉 I～III 最遠守住幾波
@@ -244,7 +312,7 @@ export function parse(text) {
     plans: (Array.isArray(s.plans) ? s.plans : []).slice(0, PLANS).flatMap((p, i) => {
       if (!Array.isArray(p?.on) || !Array.isArray(p.deck)) return [];
       const ids = pool(p.deck, p.core === undefined);
-      return { name: named(p.name) || `第 ${i + 1} 組`, on: TREE.flatMap(r => r.nodes.find(id => p.on.includes(id) && tree.includes(id)) ?? []), deck: ids, core: stars(p.core, ids) };
+      return { name: named(p.name) || `第 ${i + 1} 組`, on: TREE.flatMap(r => r.nodes.find(id => p.on.includes(id) && tree.includes(id)) ?? []), deck: ids, core: stars(p.core, ids), ...spec(p) };
     }),
     pals: table(s.pals, IDS, v => (Array.isArray(v) ? [0, 1, 2, 3].map(i => count(v[i], 999999)) : null)),
     pacts: table(s.pacts, Object.keys(PACTS), v => count(v, 2) || null),
@@ -263,13 +331,14 @@ export function parse(text) {
 const table = (v, keys, fix) => Object.fromEntries(keys.filter(k => v && typeof v === 'object' && Object.hasOwn(v, k)).map(k => [k, fix(v[k])]).filter(e => e[1] !== null));
 // 每一種照比例湊滿：多的拿掉，少的從一開始就有的補。史詩以上沒有一開始就有的，用招募來的補，不夠就空著
 const fill = (mine, friends = []) => T.pool.flatMap((n, i) => [...new Set([...mine, ...BASE, ...friends])].filter(id => UNITS[id].tier === i + 1).slice(0, n));
-// 招募池預設：招募池、核心夥伴、天賦一起存，自己取名字。名字一樣就蓋掉舊的
+const FIVE_WAYS = [1, 2, 3];
+// 招募池預設：招募池、核心夥伴、策略天賦、大型專精一起存，自己取名字。名字一樣就蓋掉舊的。永久天賦是整個帳號的，不跟著換
 export const PLANS = 5;
 const named = s => (typeof s === 'string' ? s.trim().slice(0, 8) : '');
 export function savePlan(c, name) {
   let n = 1; // 沒取名字：第一個沒用過的號碼
   while (c.plans.some(o => o.name === `第 ${n} 組`)) n++;
-  const p = { name: named(name) || `第 ${n} 組`, on: [...c.on], deck: [...c.deck], core: [...c.core] };
+  const p = { name: named(name) || `第 ${n} 組`, on: [...c.on], deck: [...c.deck], core: [...c.core], big: c.big, bond: c.bond };
   const i = c.plans.findIndex(o => o.name === p.name);
   if (i < 0 && c.plans.length >= PLANS) return false;
   c.plans = i < 0 ? [...c.plans, p] : c.plans.map((o, k) => (k === i ? p : o));
@@ -277,8 +346,8 @@ export function savePlan(c, name) {
 }
 export function usePlan(c, i) {
   if (!c.plans[i]) return false;
-  const { on, deck, core } = c.plans[i];
-  Object.assign(c, { on: [...on], deck: [...deck], core: [...core] });
+  const { on, deck, core, big, bond } = c.plans[i];
+  Object.assign(c, { on: [...on], deck: [...deck], core: [...core], big, bond });
   return true;
 }
 export function dropPlan(c, i) {
@@ -287,7 +356,7 @@ export function dropPlan(c, i) {
   return true;
 }
 const alike = (a, b) => [...a].sort().join() === [...b].sort().join();
-export const samePlan = (c, i) => ['on', 'deck', 'core'].every(k => alike(c[k], c.plans[i][k]));
+export const samePlan = (c, i) => ['on', 'deck', 'core'].every(k => alike(c[k], c.plans[i][k])) && ['big', 'bond'].every(k => c[k] === c.plans[i][k]);
 
 // 外觀：只換樣子。cost 用霧晶買；trial 通過試煉送；medal 達成成就送；deal 盟約試煉幾點通關送
 export const LOOKS = {
@@ -325,7 +394,7 @@ export const FITS = {
   pass: [['nemora', 'serusha', 'bythos', 'shamayim', 'tartaro'], []], butterfly: [['guard', 'fist'], ['chelonia', 'turris', 'moira']], door: [[], ['marea', 'charon']], copier: [[], []], crystal: [[], ['aster', 'sirocco']],
   candle: [[], ['sagitta', 'saltatrix', 'volta']], bus: [['guard', 'hold'], ['chelonia', 'turris', 'ultima']], wish: [[], ['mimis', 'grus']],
 };
-export const loadout = c => ({ talents: [...c.on], goods: c.goods.filter(id => !c.out.includes(id)), out: c.out.filter(id => STOCK.includes(id)), pool: [...c.deck], core: [...c.core], crew: passed(c, 3) ? 1 : 0 });
+export const loadout = c => ({ talents: [...c.on], goods: c.goods.filter(id => !c.out.includes(id)), out: c.out.filter(id => STOCK.includes(id)), pool: [...c.deck], core: [...c.core], crew: passed(c, 3) ? 1 : 0, perm: { ...c.perm }, big: c.big, bond: c.bond, ways: { ...c.ways } });
 const pay = (c, n) => c.dust >= n && ((c.dust -= n), true);
 export const depth = (c, i) => TREE[i].nodes.filter(id => c.tree.includes(id)).length; // 這條路線開到第幾個
 export function openNode(c, i) { // 開這條路線的下一個
@@ -372,4 +441,4 @@ export function buyTent(c, id) { // 買過的直接換上
   return true;
 }
 // 現在買得起什麼嗎？（主畫面的按鈕要不要亮）
-export const canSpend = c => TREE.some((r, i) => (!r.need || passed(c, r.need)) && depth(c, i) < r.nodes.length && c.dust >= costOf(depth(c, i))) || GOODS.some(id => !c.goods.includes(id) && c.dust >= RELICS[id].cost);
+export const canSpend = c => inBranch().some(id => !nodeWhy(c, id)) || TREE.some((r, i) => (!r.need || passed(c, r.need)) && depth(c, i) < r.nodes.length && c.dust >= costOf(depth(c, i))) || GOODS.some(id => !c.goods.includes(id) && c.dust >= RELICS[id].cost);
