@@ -1,6 +1,6 @@
 // 營地：一輪打完還會留著的東西（霧晶、天賦、買過的東西、招募來的夥伴、戰績）。不碰畫面，Node 也能跑。
 // 只多給選擇，不加攻擊和血：以後跟朋友一起玩，先玩的人才不會比較強
-import { BASE, BOSSES, ELITES, FIVES, FOES, HARD, IDS, KINDS, NEW, PACTS, RARITY, RELICS, T, UNITS, banWhy, rarityOf, renamed, tierName } from './sim.js?v=103c0d9c';
+import { BASE, BOSSES, ELITES, FIVES, FOES, HARD, IDS, KINDS, NEW, PACTS, RARITY, RELICS, T, UNITS, banWhy, rarityOf, renamed, tierName } from './sim.js?v=fd51be6a';
 export { BASE };
 
 export const TALENTS = {
@@ -46,8 +46,8 @@ export const TENTS = { // 布、門口、旗子、（星星）
 
 // 招募：用霧晶抽，史詩以上的夥伴只有這裡會來。機率寫在畫面上，用的就是這一份
 export const PULL = { cost: 8, sure: 10, high: 3 }; // 抽一次幾霧晶（第一次免費）；第幾次一定來一個史詩以上；重複的史詩以上變幾個碎片（其他的 1 個）
-// 每一級稀有度：百分之幾會來、幾個碎片換一個。照這樣，第一個史詩以上大約抽 4 次，湊滿三個 15 次，全部到齊 55 次
-const CHANCE = [[45, 3], [20, 3], [18, 3], [6, 6], [4, 6], [3, 6], [1.5, 9], [1.2, 9], [0.8, 9], [0.5, 12]];
+// 每一級稀有度：百分之幾會來、幾個碎片換一個。照這樣，第一個史詩以上大約抽 4 次，湊滿三個 15 次，全部到齊 56 次
+const CHANCE = [[45, 3], [20, 3], [18, 3], [5.5, 6], [4.5, 6], [3, 6], [1.5, 9], [1.2, 9], [0.8, 9], [0.5, 12]];
 export const ODDS = RARITY.map((r, i) => ({ ...r, rate: CHANCE[i][0] / 100, trade: CHANCE[i][1], high: i > 2, ids: NEW.filter(id => rarityOf(id) === r) }));
 export const oddsOf = id => ODDS.find(o => o.ids.includes(id));
 export const chanceOf = id => oddsOf(id).rate / oddsOf(id).ids.length;
@@ -319,7 +319,7 @@ export const FITS = {
   leakcloud: [['bythos'], ['sepia', 'nebula', 'pagura', 'pelagos', 'kanaf']], popcorn: [['fist'], ['saltatrix', 'fennec', 'cerbera', 'moira']], emptychair: [[], ['sagitta', 'barona', 'domina']],
   sleepbag: [[], ['picus', 'felis', 'luciola']], pot: [['guard', 'fist'], ['turris', 'chelonia', 'ovis']], nightlight: [['guard'], ['opuntia', 'cochlea', 'turris']], rod: [['air'], ['sagitta', 'tintinna', 'signa']],
   photo: [[], []], doorstep: [['guard'], ['chelonia', 'turris']], clock: [['aid', 'mend'], ['cyanea', 'domina', 'ultima', 'aquila']], crown: [[], ['lamna', 'barona', 'sagitta']], piggy: [[], ['saltatrix', 'lacerta']],
-  matchbox: [['serusha', 'burn', 'tartaro'], ['vipera', 'lychnis', 'domina']], snack: [[], ['saltatrix']], roadblock: [['hold'], ['ovis', 'tetra']], sticker: [[], []],
+  matchbox: [['serusha', 'burn', 'tartaro'], ['vipera', 'lychnis', 'domina', 'resona']], snack: [[], ['saltatrix']], roadblock: [['hold'], ['ovis', 'tetra']], sticker: [[], []],
   whistle: [['bythos'], ['marea', 'tetra']], magnet: [['fist'], ['saltatrix', 'fennec', 'volta', 'cerbera']], hourglass: [['mend', 'hold'], ['cyanea', 'agna']], tea: [['guard'], ['chelonia', 'turris', 'charon']],
   badge: [['nemora', 'serusha', 'bythos', 'shamayim', 'tartaro'], []], drum: [['tartaro', 'burn', 'fist'], []], flyer: [[], []], clover: [[], []], atlas: [[], []], coupon: [[], ['vulpina']], bag: [[], []], diary: [[], []], pill: [[], []],
   pass: [['nemora', 'serusha', 'bythos', 'shamayim', 'tartaro'], []], butterfly: [['guard', 'fist'], ['chelonia', 'turris', 'moira']], door: [[], ['marea', 'charon']], copier: [[], []], crystal: [[], ['aster', 'sirocco']],

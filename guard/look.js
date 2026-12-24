@@ -87,6 +87,7 @@ const LOOK = {
   },
   bythos: {
     road: { base: '#cbdcf0', worn: '#e2eefa', damp: '#a8c0e0', pit: '#6f8fc0', stone: ['#ffffff', '#e8c8dc', '#b094c4'] },
+    mud: { base: '#5f9c96', worn: '#74b2a4', damp: '#4a8288', pit: '#35607a' },
     top: { base: '#58b4c0', sun: '#7fd4d4', lip: '#d2fbee', low: '#3f94a8', line: '#1c4a66' },
     wall: { soil: '#4a569e', deep: '#343c7c', mid: '#6f78c4', light: '#a0aaea', dark: '#555ca6', crack: '#232858' },
     edge: { kind: 'drift', top: ['#8fabd8', '#5f7fb4'], low: ['#f2f9ff', '#a8c0e0'] }, hang: 'kelp', rock: 'stones',
@@ -159,15 +160,15 @@ const DECO = {
     [['a....', '.aa.a', '...a.', '..a.a'], { a: '#ff9a4a' }, 0.8], [['.aaaa......', 'a....a.aaa.', '......a...a'], { a: '#a08aa4' }, 0.8]],
 };
 
-// rows 是地圖（= 路、H 高台、~ 流沙、# 橋、@ 營地、A B 入口）；一格 tw × th，左上角在 (left, top)
+// rows 是地圖（記號看 sim.js 的 MAPS）；一格 tw × th，左上角在 (left, top)
 export function terrain(id, w, h, horizon, rows, { left, top, tw, th }) {
   const L = LOOK[id];
   const g = scene(id, w, h, horizon);
   const at = (x, y) => (x >= 0 && y >= 0 && x < w && y < h ? g.a[y * w + x] : null);
   const put = (x, y, c) => { if (x >= 0 && y >= 0 && x < w && y < h) g.a[y * w + x] = c; };
   const icon = (x, y, list, key) => dots(g, x - g.left, y - g.top, list, key);
-  const kind = (x, y) => (x >= rows[0].length && 'AB'.includes(rows[y]?.at(-1)) ? '=' : rows[y]?.[x] ?? '.');
-  const road = (x, y) => '=~^#@AB'.includes(kind(x, y));
+  const kind = (x, y) => (x >= rows[0].length && 'ABC'.includes(rows[y]?.at(-1)) ? '=' : rows[y]?.[x] ?? '.');
+  const road = (x, y) => '=v~^w#@ABC'.includes(kind(x, y));
   const high = (x, y) => kind(x, y) === 'H';
   // 離這一格露在外面的邊幾格：往裡縮一點、角磨圓，才不會是方塊
   const inside = (is, cx, cy, mx, my, r, wob) => {
@@ -190,7 +191,7 @@ export function terrain(id, w, h, horizon, rows, { left, top, tw, th }) {
     const d = inside(road, cx, cy, mx, my, L.paved ? 7 : 13, wave);
     if (d < 0) continue;
     isRoad[y * w + x] = 1;
-    const soft = L.mud && kind(Math.floor((x + Math.sin(y * 0.33) * 3 + Math.sin(y * 0.8) * 2 - left) / tw), cy) === '~';
+    const soft = L.mud && '~w'.includes(kind(Math.floor((x + Math.sin(y * 0.33) * 3 + Math.sin(y * 0.8) * 2 - left) / tw), cy));
     const c = soft ? L.mud : L.road;
     const n = Math.sin(x * 0.09 + y * 0.13) + Math.sin(x * 0.05 - y * 0.21 + 2);
     let color = d < 2 ? c.pit : d < 6 + n ? c.damp : d > 15 + n * 4 ? c.worn : c.base;
@@ -200,9 +201,18 @@ export function terrain(id, w, h, horizon, rows, { left, top, tw, th }) {
     }
     put(x, y, color);
   }
-  rows.forEach((line, cy) => [...line].forEach((ch, cx) => { // 岩漿池：邊緣不規則，上面浮著冷掉的硬塊
-    if (ch !== '^') return;
+  rows.forEach((line, cy) => [...line].forEach((ch, cx) => {
     const [mx, my] = [left + (cx + 0.5) * tw, top + (cy + 0.5) * th];
+    if (ch === 'v') for (let y = -18; y <= 18; y++) for (let x = -30; x <= 30; x++) { // 噴口：地上一圈鐵格子，縫裡透著火光
+      const d = Math.hypot(x / 29, y / 17);
+      if (d < 1) put(Math.floor(mx) + x, Math.floor(my) - 4 + y, d > 0.9 ? '#4c2c40' : d > 0.74 ? (y < 0 ? '#c8a4ac' : '#94707c') : d > 0.66 ? '#38202e' : (x + 60) % 9 < 5 ? (y < -6 ? '#7c5a68' : '#5a3c4a') : d < 0.36 ? '#ffd070' : '#f87c38');
+    }
+    if (ch === 'w') for (let i = 0; i < 5; i++) { // 濕地：水窪的亮線、睡蓮和蘆葦
+      const [x, y] = [Math.round(mx - 30 + i * 13 + rand(cx + i, 40) * 6), Math.round(my - 15 + rand(cx, i + 41) * 30)];
+      if (i % 2) icon(x, y, ['..aaaaaa..', 'aa......aa'], { a: '#a4d8c4' });
+      else icon(x, y, i ? ['.LLLL.', 'LggL.L', 'LgggdL', '.LLLL.'] : ['..p...', '.pwp..', 'LgpggL', 'LggddL', '.LLLL.'], { L: '#23563f', g: '#6cc07a', d: '#3f8f62', p: '#ffb4cc', w: '#fff0f4' });
+    }
+    if (ch !== '^') return; // 岩漿池：邊緣不規則，上面浮著冷掉的硬塊
     for (let y = Math.floor(my - th / 2); y < my + th / 2; y++) for (let x = Math.floor(mx - tw / 2 - 6); x < mx + tw / 2 + 6; x++) {
       const a = Math.atan2(y - my, x - mx), d = Math.hypot((x - mx) / (tw * 0.5), (y - my) / (th * 0.43)) + Math.sin(a * 5 + cx) * 0.05 + Math.sin(a * 9) * 0.03;
       if (d > 1.06) continue;
@@ -268,7 +278,7 @@ export function terrain(id, w, h, horizon, rows, { left, top, tw, th }) {
   rows.forEach((line, cy) => [...line].forEach((ch, cx) => {
     const [px, py] = [left + cx * tw, top + cy * th];
     const corners = (y, low, color) => { for (const [a, b, s, t] of [[7, 7, 1, 1], [tw - 8, 7, -1, 1], [7, low, 1, -1], [tw - 8, low, -1, -1]]) for (let i = 0; i < 6; i++) { put(px + a + s * i, y + b, color); if (i < 5) put(px + a, y + b + t * i, color); } };
-    if (ch === '=') corners(py, th - 9, L.road.pit); // 四個角有淡淡的記號：這裡能站人
+    if ('=v'.includes(ch)) corners(py, th - 9, L.road.pit); // 四個角有淡淡的記號：這裡能站人
     if (ch !== 'H') return;
     const [y, open] = [py - LIFT, !high(cx, cy + 1)];
     corners(y, open ? th - 13 : th - 5, id === 'shamayim' ? '#a9b8ec' : L.top.lip);

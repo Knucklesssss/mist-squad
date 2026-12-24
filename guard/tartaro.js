@@ -1,8 +1,8 @@
-// 塔塔羅的八位夥伴：地底下的人，都是兩隻腳站著的。犬裔、提燈人、守門人、冥河邊的花、男爵、鐵匠、領主、擺渡人
-import { any, both, box, chain, dots, every, limb, not, oval, poly, stamp, put } from '../squad/js/art/grid.js';
+// 塔塔羅的夥伴：地底下的人，都是兩隻腳站著的。犬裔、提燈人、守門人、冥河邊的花、男爵、鐵匠、領主、擺渡人、剪線的人、操偶師、共鳴咒師
+import { any, both, box, chain, dots, every, limb, not, oval, poly, stamp, put, tint } from '../squad/js/art/grid.js';
 import { shoe } from '../squad/js/art/body.js';
 import { GOLD, leaf, lit } from '../squad/js/art/shade.js';
-import { BASH, CAST, LASH, SWING, back, bodice, cape, hair, held, patch, puppet, skirt, stick } from './wear.js?v=103c0d9c';
+import { BASH, CAST, LASH, SWING, back, bodice, cape, hair, held, patch, puppet, skirt, stick } from './wear.js?v=fd51be6a';
 
 const COAL = { f: '#4a4058', d: '#342c44', l: '#786c8c', line: '#1c1628' };
 const EMBER = { f: '#ff8a3c', d: '#dc5a28', l: '#ffd27a', line: '#7a2a1c' };
@@ -428,4 +428,35 @@ export const umbra = {
     skill: [0, 1, 2, 3].map(i => ({ by: -[0, 2, 3, 1][i], armB: [59, 40 - (i % 2) * 3], armF: [14, 42 + (i % 2) * 3], lift: (i % 2) * 3, hair: i % 2, tail: i, eye: 'open', mouth: 'open' })),
     hurt: { lift: 2 }, dizzy: { armB: [55, 58], lift: -4 }, win: { palm: false, armB: [58, 42], armF: [16, 44], lift: 1 },
   },
+};
+
+// 蕾索娜：共鳴咒師。一半是火、一半是水：全部先畫成火的顏色，最後把右半邊換成水。音叉杖一根冒火、一根滴水
+const WAVE = { f: '#3cb0e8', d: '#2480c0', l: '#a8ecff', line: '#173a6a' };
+export const resona = {
+  C: { hair: '#a198aa', hairM: '#887f94', hairD: '#665d74', hairDD: '#494256', hairL: '#e2dae6', hairLine: '#2c2638', eyeD: '#a0601c', eye: '#ffc23c', eyeL: '#fff4a8', pupil: '#4a2408' },
+  rest: { armB: [54, 58], aim: -84 },
+  eyes: LASH.bold,
+  sleeve: { r: [2.8, 5], fill: COAL.f, dark: COAL.d, line: COAL.line, cuff: EMBER.f, drop: 7, trim: 2 },
+  leg: { sockAt: 0, sock: IVORY.f, sockD: IVORY.d, sockLine: IVORY.line, band: EMBER.f, shoe: boots(COAL, 4) },
+  hairBack: back('long', EMBER.f),
+  skirt: skirt(COAL, { bottom: 12.6, h: 15, n: 5, hem: EMBER.f, mark: { c: EMBER.l, at: 5, n: 4 } }),
+  top: bodice(COAL, { front: IVORY.f, belt: GOLD.d, buckle: GOLD.f }),
+  over: cape(EMBER, EMBER.l, 11),
+  ears({ g, p, hx, hy, sw }) { // 兩邊各三根羽毛
+    for (const d of [-1, 1]) for (const [dx, dy] of [[17, 2], [20, -11], [12, -24]]) {
+      const x = hx + 35.5 + d * 14, y = hy + 31, f = leaf(x, y, d * (dx + p.ear) - sw * 0.6, dy + p.ear, 0.26);
+      stamp(g, f, EMBER.f, EMBER.line, [[(i, j) => !f(i + d * 2, j - 1), EMBER.l], [(i, j) => Math.abs((i - x) * dy - (j - y) * d * dx) < 9, EMBER.d]]);
+    }
+  },
+  hair: hair('side'),
+  crown({ g, hx, hy }) { patch(g, hx + 35.5, hy + 25, ['L...L', 'yL.Ly', 'yL.Ly', 'LyyyL', '.LyL.', '..L..'], { L: GOLD.line, y: GOLD.f }); }, // 額頭上的小音叉
+  hold({ g, p }) {
+    const at = held(p), [a, c] = [at(30, 6), at(33, -6)]; stick(g, at, -20, 12, 1, WOOD);
+    if (p.big) stamp(g, oval(...at(25), 10, 10), '#fff2c8', null);
+    const f = chain([[...at(29, -6), 1.2], [...at(19, -6), 1.5], [...at(13, 0), 1.8], [...at(19, 6), 1.5], [...at(29, 6), 1.2]]); stamp(g, f, GOLD.f, GOLD.line, [[(i, j) => at.v(i, j) > 0, GOLD.d], [(i, j) => !f(i - 1, j - 1), GOLD.l]]);
+    flame(g, ...a, p.big ? 1 : 0.7, p.hair * 0.5);
+    const w = any(oval(...c, 3.2, 3.2), poly([c[0] - 3, c[1] - 1], [c[0], c[1] - 7.4], [c[0] + 3, c[1] - 1])); stamp(g, w, WAVE.f, WAVE.line, [[(i, j) => i < c[0] - 0.6 && j < c[1] + 1, WAVE.l]]);
+  },
+  floor({ g, hx }) { for (const k in WAVE) tint(g, hx + 36, -20, 50, 110, EMBER[k], WAVE[k]); },
+  moves: { ...CAST, attack: CAST.attack.map(a => ({ ...a, armB: [a.armB[0] - 4, a.armB[1]] })), skill: CAST.skill.map(a => ({ ...a, big: 1 })) },
 };

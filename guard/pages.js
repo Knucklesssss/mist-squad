@@ -1,7 +1,7 @@
 // 主頁和暫停選單打開的頁面：本場招募池和圖鑑、招募、戰績、怎麼玩。只管畫面；規則在 camp.js，疊畫面和畫圖的工具由 main.js 給
-import { CUT, BOSSES, ELITES, FIVE, FOES, GIFTED, IDS, KIN, KINDS, MISTS, NEW, PACTS, RARITY, REGIONS, RELICS, T, UNITS, foeName, needOf, oddsAt, rarityOf, tierName, typeOf, ultOf } from './sim.js?v=103c0d9c';
-import * as home from './camp.js?v=103c0d9c';
-import { setup } from './board.js?v=103c0d9c';
+import { CUT, BOSSES, ELITES, FIVE, FOES, GIFTED, IDS, KIN, KINDS, NEW, PACTS, RARITY, REGIONS, RELICS, T, UNITS, foeName, needOf, oddsAt, rarityOf, tierName, typeOf, ultOf } from './sim.js?v=fd51be6a';
+import * as home from './camp.js?v=fd51be6a';
+import { setup } from './board.js?v=fd51be6a';
 
 
 export function makePages(k) {
@@ -489,9 +489,10 @@ export function makePages(k) {
       const box = el('div', 'how');
       for (const [name, t] of [
         ['買夥伴', `每一波 ${T.gold} 金幣，一個 ${T.price} 金幣，先放待機區。三個一樣的合成高一星，再送你一個。不要的賣掉拿回 1 金幣。想留的牌按右鍵，換一批也不會不見`],
+        ['每場走不同的路', `四段路各有兩張地圖，每場各抽一張。最上面那排滑鼠移過去（手機點一下），看得到地圖和怪。撐過第 ${T.waves} 波還能繼續守：每三波換一張地圖，從兩種霧象挑一種`],
         ['出擊準備', '出發前先看招募池和核心夥伴，還能封鎖一種怪。盟約試煉有三階，條件自己挑：敵人會有新的打法，選得越多，霧晶越多'],
         ['擺位置，看他們守', `先看得到怪從哪條路來。擋路的放路上，遠攻的放高台，打架是自動的。漏掉一隻扣 1 顆心，菁英怪扣 ${T.elite.leak} 顆，Boss 扣 ${T.bossLeak} 顆`],
-        ['頭目出招', `頭目出招前會站著準備 ${T.cast.time} 秒，地上亮出打得到的範圍。停住或推開牠就能打斷，牠還會露出弱點。「控制」的夥伴會自己去打斷，每人 ${T.cast.rest} 秒一次；四星的大招也可以選「頭目出招」時再放`],
+        ['頭目出招', `頭目出招前會站著準備 ${T.cast.time} 秒，地上亮出打得到的範圍。停住或推開牠就能打斷，牠還會露出弱點。「控制」的夥伴會自己去打斷，每人 ${T.cast.rest} 秒一次；四星的大招也可以選「頭目出招」時再放。被打斷過一次，牠會有防備（頭上有記號）：下一次打不斷，要靠擋和補血`],
         ['衝鋒和護盾', `第 ${T.ram.since} 波起，有的快跑怪會衝過來撞人：用擋得住 2 隻以上的夥伴接，牠會自己撞暈。第 ${T.link.since} 波起，有的厚血怪會用護盾連著旁邊的怪：先停住、推開或打倒帶盾的`],
         ['看說明', '打架的時候，滑鼠移到（手機點一下）夥伴、怪和上面的頭目，就看得到他們身上有什麼、會做什麼'],
         ['越來越稀有', '招募池裡的夥伴第 1 波就可能來。越稀有一開始越少，每一波多一點，機率寫在金幣下面。打贏 Boss，下一批一定有一張：第一隻給稀有、第二隻給罕見、之後都給史詩以上'],
@@ -499,7 +500,7 @@ export function makePages(k) {
         ['選停靠站', '打完一波，選下一站：招募站買最多牌，鍛造站強化招式，盟約站讓一個盟約本波多算 1 種，補給站補心和偵查'],
         ['王關獎勵', `打贏 Boss：先從寶箱挑一件寶物，到下一站再花 ${T.pact.boost} 金幣強化一個湊成的盟約。兩個都持續到本場結束。寶箱會開到什麼，在營地的寶物頁自己決定`],
         ['四星和五星', `三星的夥伴用 1 顆星核，或兩個一樣的三星合在一起，會變閃耀：多一個大招，點他可以選什麼時候放。閃耀的再用 ${T.five.cost} 顆星核變五星，從${Object.values(FIVE).map(f => f.name).join('、')}選一條`],
-        ['繼續守', `第 ${T.waves} 波之後每三波換一張地圖，換的時候從兩種霧象挑一種，像「${MISTS.dense.name}：${MISTS.dense.bad}，但${MISTS.dense.good}」`],
+
       ]) {
         const d = el('div', 'dark');
         d.append(el('b', '', name), document.createTextNode(t));

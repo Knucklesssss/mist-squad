@@ -1,5 +1,5 @@
 // 停靠站的畫面：打完選下一站、王關獎勵、鍛造／盟約／補給站裡做的事、開局立約。只管畫面，規則在 sim.js，工具由 main.js 給
-import { AIMS, FOES, ITEMS, MISTS, PACTS, REGIONS, RELICS, RULES, STOPS, T, UNITS, answer, bonuses, boost, borrow, buyItem, copy, foeName, forge, heal, heartMax, prizeName, lookAhead, mapAt, lvOf, melt, needOf, onField, optOf, seenTo, tierOf, vow } from './sim.js?v=103c0d9c';
+import { AIMS, FOES, ITEMS, MISTS, PACTS, REGIONS, RELICS, RULES, STOPS, T, UNITS, answer, bonuses, boost, borrow, buyItem, copy, foeName, forge, heal, heartMax, prizeName, lookAhead, mapNow, lvOf, melt, needOf, onField, optOf, seenTo, tierOf, vow } from './sim.js?v=fd51be6a';
 
 const starsOf = n => '★'.repeat(n);
 const bare = run => bonuses(run.units, { ...optOf(run), plus: run.vow ? [run.vow] : [] }); // 還沒算本波增員的盟約
@@ -225,7 +225,7 @@ export function makeStops(k) {
     const from = r => tierOf(run, 1).filter(x => UNITS[x].region === r).map(x => UNITS[x].name).join('、');
     const [title, sub] = {
       troop: ['點兵：先選一個地區', '下一步從那個地區三選一，送你一個夥伴'], pack: ['行囊：帶什麼上路？', '二選一'], guest: ['客座：請誰來？', '本場的商店也會賣他，還沒招募到的也行'],
-      aim: [`指點：${u ? UNITS[u.id].name : '他'}的大招怎麼練？`, '選了就不能改，一直到本場結束'], mist: [`${mapAt(run.no).name}起霧了，挑一種霧象`, '每一種都有壞處和好處，管到離開這張地圖為止'],
+      aim: [`指點：${u ? UNITS[u.id].name : '他'}的大招怎麼練？`, '選了就不能改，一直到本場結束'], mist: [`${mapNow(run).name}起霧了，挑一種霧象`, '每一種都有壞處和好處，管到離開這張地圖為止'],
     }[kind];
     const row = el('div', 'row');
     const pick = id => {

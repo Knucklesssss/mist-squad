@@ -1,7 +1,7 @@
 // 續玩：把打到一半的一輪存起來。只存「買東西的時候」，打架是算得出來的，不用存。不碰畫面，Node 也能跑。
 // fighting：已經按了開打，讀回來要重打同一波（結果一定一樣）；paid：這一波的霧晶已經給過了
-import { AIMS, COLS, ELITES, FIVE, FOES, BOSSES, HARD, ITEMS, MISTS, PACTS, REGIONS, RELICS, ROWS, RULES, SIDES, STOPS, T, UNITS, WHEN, banWhy, canStand, dice, fieldMax, renamed } from './sim.js?v=103c0d9c';
-import { TALENTS } from './camp.js?v=103c0d9c';
+import { AIMS, COLS, ELITES, FIVE, FOES, BOSSES, HARD, ITEMS, MAPS, MISTS, PACTS, REGIONS, RELICS, ROWS, RULES, SIDES, STOPS, T, UNITS, WHEN, banWhy, canStand, dice, fieldMax, mapOf, renamed } from './sim.js?v=fd51be6a';
+import { TALENTS } from './camp.js?v=fd51be6a';
 export { dice };
 
 export const VERSION = 1; // 規則大改、舊的一輪讀不回來的時候加 1
@@ -28,16 +28,16 @@ function fine(r) { // 每一格都要看得懂；有一格不對，就當作沒�
   if (!Array.isArray(r.offers) || r.offers.length !== T.offers || !r.offers.every(o => o === null || unit(o?.id))) return false;
   if (!all(r.gifts, g => all(g, unit, 3) && g.length > 0)) return false;
   if (!r.stats || typeof r.stats !== 'object' || !['stars', 'rolls', 'bought', 'perfect', 'leaks', 'shines', 'fused', 'elites', 'bosses'].every(k => int(r.stats[k], 0, 999999))) return false;
-  const group = g => g && (own(FOES, g.id) || own(BOSSES, g.id)) && int(g.route, 0, 1) && int(g.n, 1, 99) && num(g.from, 0, 99) && num(g.gap, 0, 99) && (g.elite === undefined || own(ELITES, g.elite)) && (g.twin === undefined || own(BOSSES, g.twin)) && [g.hunt, g.hard].every(yes);
+  const group = map => g => g && (own(FOES, g.id) || own(BOSSES, g.id)) && int(g.route, 0, map.routes.length - 1) && int(g.n, 1, 99) && num(g.from, 0, 99) && num(g.gap, 0, 99) && (g.elite === undefined || own(ELITES, g.elite)) && (g.twin === undefined || own(BOSSES, g.twin)) && [g.hunt, g.hard].every(yes);
   const yes = x => x === undefined || typeof x === 'boolean';
-  if (!all(r.waves, w => w && (w.boss === null || own(BOSSES, w.boss)) && all(w.groups, group, 9) && w.groups.length > 0 && yes(w.hard) && (w.zone === undefined || all(w.zone, c => int(c, 0, COLS * ROWS - 1), 9)), 9999) || r.waves.length < Math.max(T.waves, r.no)) return false;
+  if (!all(r.waves, (w, i) => w && (w.map === undefined || MAPS.some(m => m.id === w.map)) && (w.boss === null || own(BOSSES, w.boss)) && all(w.groups, group(mapOf(w, i + 1)), 9) && w.groups.length > 0 && yes(w.hard) && (w.zone === undefined || all(w.zone, c => int(c, 0, COLS * ROWS - 1), 9)), 9999) || r.waves.length < Math.max(T.waves, r.no)) return false;
   const seats = new Set();
   const good = u => {
     if (!u || !unit(u.id) || !int(u.uid, 1, r.uid - 1) || !int(u.star, 1, 3) || ![u.dAtk, u.dHp, u.dig ?? 0].every(n => num(n, 0, 1e6)) || [u.shine, u.forged].some(x => x !== undefined && typeof x !== 'boolean') || (u.when !== undefined && !own(WHEN, u.when)) || (u.alt !== undefined && !own(REGIONS, u.alt)) || (u.five !== undefined && !own(FIVE, u.five)) || (u.aim !== undefined && !own(AIMS, u.aim))) return false;
     const at = u.cell == null ? `s${u.seat}` : `c${u.cell}`;
     if (seats.has(at) || seats.has(`u${u.uid}`)) return false;
     seats.add(at).add(`u${u.uid}`);
-    return u.cell == null ? int(u.seat, 0, T.bench - 1) : int(u.cell, 0, COLS * ROWS - 1) && canStand(u, u.cell, r.no);
+    return u.cell == null ? int(u.seat, 0, T.bench - 1) : int(u.cell, 0, COLS * ROWS - 1) && canStand(u, u.cell, mapOf(r.waves[r.no - 1], r.no));
   };
   return all(r.units, good, 99) && r.units.filter(u => u.cell != null).length <= fieldMax(r.no, r.rules, r.crew);
 }

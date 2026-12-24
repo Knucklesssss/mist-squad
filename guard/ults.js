@@ -1,6 +1,6 @@
 // 大招的樣子：每個夥伴一招，一眼就看得出是誰放的。只管畫面；打到誰、多痛寫在 sim.js 的 ULTS
 // 座標都是戰場的格子。at 是被打到的怪（身體中間），pals 是場上的夥伴（腳下）
-import { relicIcon } from './relics.js?v=103c0d9c';
+import { relicIcon } from './relics.js?v=fd51be6a';
 
 const pics = new Map();
 const pic = id => { if (!pics.has(id)) pics.set(id, relicIcon(id)); return pics.get(id); };
@@ -114,6 +114,17 @@ export function makeUlts(k) {
     barona(c) { play('slash', { rate: 0.6, big: 1.4 }); c.at.forEach(([a, b]) => { add(560, t => { ctx.globalAlpha = Math.min(1, (1 - t) * 3); icon('duel', a, b - 60 + 50 * Math.min(1, t * 3), 60); }); add(500, t => { ctx.globalAlpha = 1 - t; for (const d of [-1, 1]) stroke(new Path2D(`M${a - 60 * d} ${b - 46}L${a + 60 * d} ${b + 46}`), d > 0 ? '#ff6a8a' : '#ffffff', 12 * (1 - t) + 1); }, 190); }); },
     cindra(c) { play('spell', { rate: 0.7, big: 1.2 }); c.pals.forEach(([a, b], i) => add(1000, t => { ctx.globalAlpha = Math.min(1, t * 6, (1 - t) * 3); for (let n = 0; n < 6; n++) flame(t * 9 + n, n % 2 === 0, a + Math.cos(n * 1.05 + t * 4) * 27, b + 5 + Math.sin(n * 1.05 + t * 4) * 9); }, i * 50)); },
     domina(c) { play('roar', { rate: 0.7, big: 1.5 }); flare('80, 6, 40', 0.55, 900); add(1100, t => { ctx.globalAlpha = Math.min(1, t * 6, (1 - t) * 3); const h = 96 * Math.min(1, t * 4); fill(oval(c.x + 58, c.y - h * 0.5, 34 * Math.min(1, t * 4), 1.5), '#3a0a24'); stroke(oval(c.x + 58, c.y - h * 0.5, 34 * Math.min(1, t * 4), 1.5), '#ff5a8c', 6); }); blasts(c, () => true); },
+    resona(c) { // 橘色一圈把火引爆，藍色一圈把濕的怪圈住
+      play('shine', { rate: 0.7, big: 1.3 });
+      [['#ff8a3c', 0], ['#5ab4f4', 130]].forEach(([color, wait]) => add(560, t => { ctx.globalAlpha = 1 - t; stroke(oval(c.x, c.y - 8, c.R * Math.sqrt(t), c.flat), color, 13 * (1 - t) + 3); }, wait));
+      const on = key => ({ ...c, at: c.at.filter((_, i) => c.foes[i][key]) });
+      if (on('burn').at.length) { blasts(on('burn')); k.later(() => play('die', { rate: 1.3 }), 160); }
+      on('wet').at.forEach(([a, b], i) => add(1000, t => {
+        ctx.globalAlpha = Math.min(1, t * 6, (1 - t) * 3);
+        for (const [y, r, color] of [[20, 30, '#2f78c4'], [2, 27, '#5ab4f4'], [-16, 21, '#e4f8ff']]) stroke(oval(a, b + y, r + Math.sin(t * 9 + y) * 2, 0.34), color, 5);
+        for (let n = 0; n < 5; n++) ball(a + Math.cos(t * 7 + n * 1.257) * 32, b + Math.sin(t * 7 + n * 1.257) * 12, 4, n % 2 ? '#ffffff' : '#8fdcff');
+      }, 220 + i * 30));
+    },
     charon(c) { play('splash', { rate: 0.4, big: 1.4 }); c.at.forEach(([a, b], i) => add(900, t => { ctx.globalAlpha = Math.min(1, (1 - t) * 3); const X = a + 260 * t * t, Y = b + 20; const p = new Path2D(`M${X - 34} ${Y - 8}Q${X} ${Y + 20} ${X + 36} ${Y - 12}L${X + 26} ${Y + 8}Q${X} ${Y + 16} ${X - 24} ${Y + 8}Z`); stroke(p, '#22123a', 5); fill(p, '#8a5a6a'); ball(X + 34, Y - 24, 7, '#9af0d4'); }, i * 70)); },
     dulcia(c) { // 一整棟糖果屋掉在怪頭上，旁邊下起糖果
       play('pop', { rate: 0.6, vol: 1.6 });

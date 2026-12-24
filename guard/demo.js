@@ -1,6 +1,6 @@
 // 夥伴示範：點一個夥伴，小視窗自動播一段他擅長的仗，把招式關掉就看得出差在哪。
 // 前半是關卡和結果，沒有碰畫面，測試直接跑；後半是小視窗。第一次點夥伴的時候才載，不算進第一次載入
-import { T, UNITS, cellAt, createFight, foeNow, step, ultOf } from './sim.js?v=103c0d9c';
+import { T, UNITS, cellAt, createFight, foeNow, step, ultOf } from './sim.js?v=fd51be6a';
 
 const g = (id, n, from, gap, route = 0) => ({ id, n, from, gap, route });
 const FOES = {
@@ -56,6 +56,7 @@ const WHO = {
   signa: [['both', 0, ['felis'], 1.2], ['fly', 0, ['opuntia'], 1.2]],
   dulcia: [['giant', 0, ['lamna'], [4.5, 5.6, 5.6]], ['onlyfly', 0, ['felis'], 1.5]],
   moira: [['bite', 5, ['opuntia'], 1.2], ['both', 5, [], 0.95]],
+  resona: [['crowd', 0, ['nebula'], 0.77], ['both', 0, ['nebula'], 1.85]],
   aquila: [['crowd', 0, ['opuntia', 'picus'], 1.5], ['onlyfly', 0, ['felis'], 3.6]],
   umbra: [['crowd', 0, [], [0.5, 0.5, 0.95]], ['crowd', 0, ['opuntia'], 2.3]],
   sirocco: [['fly', 5, [], 0.5], ['both', 4, [], 1.85]],

@@ -1,7 +1,7 @@
 // 挑戰板：每日委託、每日挑戰、約戰代碼、營地試煉、盟約試煉、個人試煉、頭目練習。不碰畫面，Node 也能跑。
 // 獎勵只有霧晶、外觀和故事，不給攻擊和血：不來玩也不會比較弱
-import { BASE, BOSSES, IDS, PACTS, RULES, T, UNITS, dice, onField } from './sim.js?v=103c0d9c';
-import { BOND, TIERS, hardPoints, passed } from './camp.js?v=103c0d9c';
+import { BASE, BOSSES, IDS, PACTS, RULES, T, UNITS, dice, drawMaps, onField } from './sim.js?v=fd51be6a';
+import { BOND, TIERS, hardPoints, passed } from './camp.js?v=fd51be6a';
 
 const mix = (list, rng) => list.map(x => [rng(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 export const today = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); // 20261223
@@ -37,7 +37,7 @@ export function questsOf(d) {
   const one = list => list[Math.floor(rng() * list.length)];
   return [pactJob(one(Object.keys(PACTS))), one(Object.values(FIGHT)), one(Object.values(GROW))];
 }
-// 每日挑戰和約戰：同一個種子，同樣的名單、同樣的怪、同樣的條件，不帶天賦和寶物。名單從全部的夥伴裡抽，沒招募到的也能用
+// 每日挑戰和約戰：同一個種子，同樣的名單、同樣的地圖和怪、同樣的條件，不帶天賦和寶物。名單從全部的夥伴裡抽，沒招募到的也能用
 export function rosterOf(seed) {
   const rng = dice(seed * 13 + 5);
   return T.pool.flatMap((n, i) => mix(IDS.filter(id => UNITS[id].tier === i + 1), rng).slice(0, n));
@@ -49,8 +49,8 @@ export const seedOf = d => d * 17 + 3;
 export function setup(kind, { id, seed, rules = [], rival, d, ban = null, tier, hard = [] } = {}, own = {}) {
   if (kind === 'free') return { ...own, ban };
   if (kind === 'pact') return { ...own, ban, hard, mode: { kind, id: String(tier) } };
-  if (kind === 'daily') return { seed: seedOf(d), pool: rosterOf(seedOf(d)), rules: dailyRules(d), mode: { kind, seed: seedOf(d), id: String(d) } };
-  if (kind === 'duel') return { seed, pool: rosterOf(seed), rules, mode: { kind, seed, ...(rival ? { rival } : {}) } };
+  if (kind === 'daily') return { seed: seedOf(d), pool: rosterOf(seedOf(d)), maps: drawMaps(seedOf(d)), rules: dailyRules(d), mode: { kind, seed: seedOf(d), id: String(d) } };
+  if (kind === 'duel') return { seed, pool: rosterOf(seed), maps: drawMaps(seed), rules, mode: { kind, seed, ...(rival ? { rival } : {}) } };
   if (kind === 'trial') return { ...own, rules: TRIALS[id].rules, mode: { kind, id } };
   if (kind === 'deal') return { ...own, rules, mode: { kind } }; // 以前的契約：打到一半的還接得回來，新的改成盟約試煉
   if (kind === 'pal') return { ...own, pool: [...(own.pool ?? BASE).filter(x => x !== id), id], mode: { kind, id, last: 6 } };

@@ -26,7 +26,10 @@ button:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
 #top > * { pointer-events: auto; }
 #round { font-weight: 800; font-size: 18px; padding: 4px 14px; }
 #hearts { color: #ff6b88; margin-left: 10px; font-variant-numeric: tabular-nums; }
-#track { display: flex; gap: 5px; align-items: center; padding: 5px 12px; height: 35px; }
+#track { display: flex; gap: 11px; padding: 3px 12px 2px; }
+.leg span { display: flex; gap: 5px; align-items: center; justify-content: center; height: 24px; }
+.leg b { display: block; font: 700 12px/14px system-ui; text-align: center; white-space: nowrap; color: #a596c8; }
+.leg.on b { color: #ffd34d; }
 #track i { width: 20px; height: 10px; border-radius: 5px; background: #54487a; }
 #track i.boss { width: 24px; height: 24px; border-radius: 50%; font: 900 13px/24px system-ui; font-style: normal; text-align: center; color: #d8ccec; }
 #track i.done { background: #ffd34d; color: #3b2208; }
@@ -56,6 +59,7 @@ button:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
 img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 
 .lane { position: absolute; right: 10px; display: grid; gap: 4px; padding: 6px 8px; box-shadow: inset 0 0 0 2px #ff7ab8; }
+.lane small { font-weight: 800; font-size: 13px; color: #ffb0dc; }
 .lane button { display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: 18px; text-align: left; }
 .lane img { width: 48px; height: 43px; object-fit: cover; object-position: 50% 20%; }
 .lane .boss img { width: 72px; height: 66px; object-fit: contain; }
@@ -65,6 +69,7 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 .cell { position: absolute; }
 #tip { position: absolute; z-index: 5; left: 14px; bottom: 276px; width: 284px; padding: 9px 13px 11px; background: #fff6dc; color: #3b2233; border-radius: 14px; font-size: 15px; pointer-events: none; box-shadow: 0 5px 0 rgba(0, 0, 0, .3); }
 #tip.hold { pointer-events: auto; }
+#tip .plan { display: block; width: 100%; margin: 8px 0; border-radius: 9px; }
 #tip.wide { width: 440px; }
 #tip.wide .stats > div { display: flex; flex-wrap: wrap; align-items: baseline; }
 #tip.wide .tags { display: inline-flex; margin: 0; }
@@ -231,7 +236,7 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 @media (hover: hover) { .card:not(.same):not(.up) ~ .lock:not(.on)::before { content: '右鍵'; } } /* 有「有 1 個」「升 ★★」的牌放不下 */
 .gone { flex: 1 1 0; max-width: 214px; border-radius: 13px; border: 2px dashed #4b3a72; }
 #sell { position: absolute; left: 0; right: 0; bottom: 0; top: 80px; display: grid; place-items: center; background: rgba(130, 26, 52, .95); border-radius: 13px; font-size: 26px; font-weight: 900; }
-#hint { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); padding: 5px 18px; border-radius: 12px; background: #fff6dc; color: #3b2233; font-weight: 800; font-size: 17px; white-space: nowrap; pointer-events: none; z-index: 3; }
+#hint { position: absolute; left: 50%; top: 59px; transform: translateX(-50%); padding: 5px 18px; border-radius: 12px; background: #fff6dc; color: #3b2233; font-weight: 800; font-size: 17px; white-space: nowrap; pointer-events: none; z-index: 3; }
 #hint.bad { background: #ffd0d8; }
 
 #battle { position: absolute; left: 12px; right: 12px; bottom: 12px; display: flex; gap: 12px; align-items: flex-end; justify-content: space-between; }
@@ -310,7 +315,7 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 .report img { width: 38px; height: 34px; object-fit: cover; object-position: 50% 0; }
 .report u { display: block; height: 14px; border-radius: 7px; background: var(--c); min-width: 2px; text-decoration: none; }
 .report span { color: #ffe9b8; font-weight: 700; }
-.plan { border-radius: 12px; box-shadow: 0 0 0 3px #4b3a72; }
+.plan { width: 440px; border-radius: 12px; box-shadow: 0 0 0 3px #4b3a72; }
 .two { display: flex; gap: 14px; align-items: center; }
 .nums { display: flex; gap: 36px; font-size: 15px; color: #d8ccec; }
 .nums b { display: block; font-size: 32px; color: #fff; line-height: 1.2; }
@@ -382,7 +387,7 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 #sheet .info .state { margin: 11px 0 5px; color: #a8f0c0; font-weight: 700; }
 #sheet .info .state.off { color: #a99ac4; }
 .mine .row { margin: 0 0 5px; } #sheet .mine .row { gap: 7px; } .mine .row button { flex: 1; padding: 7px 6px; font-size: 14px; }
-/* 本場招募池：一行十張、一共五行，全部看得到，不用捲 */
+/* 本場招募池：一行十一張、一共五行，全部看得到，不用捲（pool.mjs 會算） */
 #sheet .poolbox { display: grid; gap: 5px; align-content: start; padding: 9px 14px 10px; }
 .pooltop { display: grid; grid-template-columns: 1fr 304px; gap: 5px 12px; align-items: end; }
 .pooltop .chances { grid-area: 1 / 2 / 3 / 3; }
@@ -400,9 +405,9 @@ select:focus-visible, input:focus-visible { outline: 3px solid #ffd34d; outline-
 .poolbox .tier-name b { font-size: 17px; color: var(--c); } .poolbox .tier-name small { white-space: pre-line; font-size: 12.5px; }
 .poolbox .empty .tier-name small { font-weight: 700; color: #ffb3c0; }
 .poolbox .pals { gap: 4px; min-height: 89px; align-items: center; }
-.member { width: 62px; padding: 2px; border-width: 2px; border-radius: 10px; font-size: 12px; }
+.member { width: 56px; padding: 2px 1px; border-width: 2px; border-radius: 10px; font-size: 12px; }
 .member > button { display: block; width: 100%; border-radius: 7px; }
-.member img { width: 54px; height: 44px; }
+.member img { width: 50px; height: 44px; }
 .member .put { margin-top: 1px; padding: 1px 0 2px; background: #37285a; color: #cbbce6; font-size: 11.5px; font-weight: 800; }
 .pals .pal.member.in { border-color: #ffd34d; }
 .member.in .put { background: #ffd34d; color: #3b2208; }
@@ -438,8 +443,8 @@ select:focus-visible, input:focus-visible { outline: 3px solid #ffd34d; outline-
 .odd-name { display: grid; justify-items: start; gap: 2px; margin-bottom: 5px; font-size: 16px; }
 .card .n .rare { font-size: 11px; padding: 0 6px; margin-left: 5px; vertical-align: 2px; }
 h2 .rare { font-size: 14px; margin-left: 8px; vertical-align: 4px; }
-.odd .pal { width: 67px; }
-.odd .pal img { width: 58px; height: 52px; }
+.odd .pal { width: 60px; padding: 5px 0; border-width: 2px; } /* 三行排得下（pool.mjs 會算） */
+.odd .pal img { width: 56px; height: 50px; }
 @keyframes hop { from { transform: translateY(40px) scale(.7); } 60% { transform: translateY(-14px) scale(1.06); } }
 .past-book { grid-template-columns: 1fr 470px; }
 .medals { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 8px; }
@@ -473,7 +478,7 @@ h2 .rare { font-size: 14px; margin-left: 8px; vertical-align: 4px; }
 #sheet .row .slot .card { width: 100%; }
 /* 第 5 版：五星、霧象、地獄烈焰、天賦配置、外觀、挑戰板、檔案 */
 input { user-select: text; -webkit-user-select: text; font: inherit; }
-#boss { position: absolute; left: 224px; right: 224px; top: 49px; display: flex; gap: 10px; justify-content: center; pointer-events: none; }
+#boss { position: absolute; left: 224px; right: 224px; top: 57px; display: flex; gap: 10px; justify-content: center; pointer-events: none; }
 .king { flex: 1 1 0; min-width: 0; max-width: 430px; padding: 2px 12px 6px; pointer-events: auto; box-shadow: inset 0 0 0 2px #a04468; }
 .king > div:first-child { display: flex; align-items: center; gap: 8px; height: 22px; white-space: nowrap; }
 .king b { font-size: 16px; font-weight: 900; }
@@ -684,6 +689,6 @@ button.have-it:disabled { box-shadow: none; cursor: default; }
     <div id="toasts" role="status"></div>
   </div>
 </div>
-<script type="module" src="main.js?v=103c0d9c"></script>
+<script type="module" src="main.js?v=fd51be6a"></script>
 </body>
 </html>
