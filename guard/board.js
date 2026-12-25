@@ -1,7 +1,7 @@
 // 挑戰板：每日委託、每日挑戰、約戰代碼、營地試煉、盟約試煉、個人試煉、頭目練習。不碰畫面，Node 也能跑。
 // 獎勵只有霧晶、外觀和故事，不給攻擊和血：不來玩也不會比較弱
-import { BASE, BOSSES, IDS, PACTS, RULES, T, UNITS, dice, drawMaps, onField } from './sim.js?v=eff1b26a';
-import { BOND, TIERS, hardPoints, passed } from './camp.js?v=eff1b26a';
+import { BASE, BOSSES, IDS, PACTS, RULES, T, UNITS, dice, drawMaps, onField } from './sim.js?v=ec33bfd1';
+import { BOND, TIERS, hardPoints, passed } from './camp.js?v=ec33bfd1';
 
 const mix = (list, rng) => list.map(x => [rng(), x]).sort((a, b) => a[0] - b[0]).map(x => x[1]);
 export const today = (d = new Date()) => d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); // 20261223

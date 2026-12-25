@@ -1,5 +1,5 @@
 // 停靠站的畫面：打完選下一站、王關獎勵、鍛造／盟約／補給站裡做的事、開局立約。只管畫面，規則在 sim.js，工具由 main.js 給
-import { AIMS, FOES, ITEMS, MISTS, PACTS, REGIONS, RELICS, RULES, STOPS, T, UNITS, answer, bonuses, boost, borrow, buyItem, copy, foeName, forge, heal, heartMax, prizeName, lookAhead, mapNow, lvOf, melt, needOf, onField, optOf, seenTo, tierOf, vow } from './sim.js?v=eff1b26a';
+import { AIMS, FOES, ITEMS, MISTS, PACTS, REGIONS, RELICS, RULES, STOPS, T, UNITS, answer, bonuses, boost, borrow, buyItem, copy, foeName, forge, heal, heartMax, prizeName, lookAhead, mapNow, lvOf, melt, needOf, onField, optOf, seenTo, tierOf, vow } from './sim.js?v=ec33bfd1';
 
 const starsOf = n => '★'.repeat(n);
 const bare = run => bonuses(run.units, { ...optOf(run), plus: run.vow ? [run.vow] : [] }); // 還沒算本波增員的盟約
@@ -49,7 +49,7 @@ export function makeStops(k) {
       b.append(relicIcon(id), words);
       return b;
     }));
-    box.append(line, ...(run.wave.boss || run.hunted ? [el('div', 'prize-note', `${run.wave.boss ? '打贏 Boss 了：到站後先領王關獎勵' : '打贏追擊的菁英怪了：到站後先領追擊獎勵'}，可以花 ${T.pact.boost} 金幣強化一個盟約`)] : []), row);
+    box.append(line, ...(run.wave.boss || run.hunted ? [el('div', 'prize-note', `${run.wave.boss ? '打贏 Boss 了：到站後先領王關獎勵' : '打贏追擊的菁英怪了：到站後先領追擊獎勵'}，可以花 ${T.pact.boost} 金幣強化一個絕技`)] : []), row);
     return box;
   }
   const ask = () => k.open(true, choose());
@@ -140,25 +140,24 @@ export function makeStops(k) {
       ], run.flag ? '本波已增員' : next ? `增員　${T.pact.flag} 金幣` : '已滿', run.flag || !next ? null : () => borrow(run, id), run.gold < T.pact.flag);
     }))];
   }
-  // 王關獎勵：打贏 Boss 後的那一波，花金幣強化一個湊成的盟約。到站先看這一頁，略過了，開打前還能從左下角回來
+  // 王關獎勵：打贏 Boss 後的那一波，花金幣讓一個地區的絕技每波多放一次。到站先看這一頁，略過了，開打前還能從左下角回來
   function prize(fresh) {
     const run = k.run;
     redraw = () => prize();
     if (fresh) said = '';
-    const opt = optOf(run);
-    const list = Object.entries(bonuses(run.units, opt)).filter(([, p]) => p.level).sort((a, b) => a[1].up - b[1].up || b[1].count - a[1].count);
-    const poor = run.gold < T.pact.boost;
-    const can = run.prize && !poor && list.some(([, p]) => !p.up);
-    const why = !run.prize ? `選好了。下次打贏 Boss${run.hard.includes('chase') ? '或追擊的菁英怪' : ''}，可以再強化一個` : !list.length ? '場上還沒有湊成的盟約，可以先略過' : list.every(([, p]) => p.up) ? '湊成的盟約本場都強化過了，可以先略過' : poor ? `金幣不夠：要 ${T.pact.boost} 金幣，現在有 ${run.gold}。可以先略過` : `花 ${T.pact.boost} 金幣選一個，或先略過`;
+    const list = Object.entries(bonuses(run.units, optOf(run))).filter(([id, p]) => REGIONS[id] && p.count).sort((a, b) => b[1].count - a[1].count);
+    const poor = run.gold < T.pact.boost, ready = list.filter(([, p]) => p.level), open = ready.some(([, p]) => p.up < T.art.most);
+    const can = run.prize && !poor && open;
+    const why = !run.prize ? `選好了。下次打贏 Boss${run.hard.includes('chase') ? '或追擊的菁英怪' : ''}，可以再強化一次` : !ready.length ? '場上先湊到 2 種同一個地區的夥伴，才能選' : !open ? '現在的絕技都強化到頂了，可以先略過' : poor ? `金幣不夠：要 ${T.pact.boost} 金幣，現在有 ${run.gold}。可以先略過` : `花 ${T.pact.boost} 金幣選一個，或先略過`;
     const go = button(can ? 'plainbtn' : 'go', run.prize ? '略過' : '繼續', () => {
       close();
       k.ask();
     });
     const rows = list.map(([id, p]) => {
-      const up = bonuses(run.units, { ...opt, boosts: [...opt.boosts, id] })[id];
-      return deal(id, `${PACTS[id].name}　${p.count} 種`, [`${p.up ? '強化後' : '現在'}：${PACTS[id].text(p.n)}`, p.up ? '' : el('p', 'got-it', `強化後：${PACTS[id].text(up.n)}`)], p.up ? '本場已強化' : `強化　${T.pact.boost} 金幣`, p.up ? null : () => boost(run, id), !run.prize || poor);
+      const { name, text } = REGIONS[id].art, top = p.up >= T.art.most;
+      return deal(id, `${name}　${PACTS[id].name} ${p.count} 種`, [text, el('p', p.level > 1 ? 'got-it' : '', `${p.level > 1 ? '' : `還差 ${4 - p.count} 種才會放。`}一波放 ${1 + p.up} 次${top || !run.prize ? '' : ` → ${2 + p.up} 次`}`)], top ? '強化到頂了' : p.level ? `強化　${T.pact.boost} 金幣` : '先湊到 2 種', top || !p.level ? null : () => boost(run, id), !run.prize || poor);
     });
-    k.open(false, top('medal', prizeName(run), run.gold, '金幣', `${why}${run.prize ? '。開打前都能再回來' : ''}`, go), block('強化盟約', '本場生效', '強化一個盟約，效果持續到本場結束。', rows));
+    k.open(false, top('medal', prizeName(run), run.gold, '金幣', `${why}${run.prize ? '。開打前都能再回來' : ''}`, go), block('強化絕技', '本場生效', '同一個地區湊滿 4 種，全隊每一波會放一次絕技。強化一次，就多放一次。', rows));
     k.sheet.className = 'page station';
   }
   function supplyPage(run) {

@@ -54,6 +54,11 @@ button:focus-visible { outline: 3px solid #ffd34d; outline-offset: 2px; }
 .perk.on { color: #fff; box-shadow: inset 0 0 0 2px var(--c); }
 .perk.on i { color: #ffd34d; }
 .perk.on span { color: #ffe9b8; font-weight: 700; }
+.perk.core i { letter-spacing: -1px; color: var(--c); font-size: 14px; }
+.perk.core:not(.full) span { color: #a99ac4; font-weight: 400; }
+.perk.full { background: linear-gradient(90deg, #22123a, #4a3a16); } .perk.full span { color: #ffe27a; font-weight: 900; }
+.perk.ready { animation: ready 1s infinite alternate; }
+@keyframes ready { to { box-shadow: inset 0 0 0 2px #fff6dc, 0 0 12px 2px var(--c); } }
 #track i.seen { box-shadow: 0 0 0 2px #9fe0ff; }
 .relic.ore { box-shadow: inset 0 0 0 2px #ffb347; } .relic.item { box-shadow: inset 0 0 0 2px #9fe0ff; }
 img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
@@ -306,6 +311,8 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 .got div { display: flex; align-items: center; gap: 7px; }
 .got img { width: 32px; height: 32px; }
 .got span { color: #ffe9b8; font-weight: 700; }
+.got .art { flex: 0 0 100%; justify-content: center; } .got .art b { color: #fff; background: var(--c); border-radius: 99px; padding: 1px 12px; }
+.got .art em { font-style: normal; font-weight: 900; color: #22123a; background: #ffe27a; border-radius: 99px; padding: 1px 12px; }
 .got.many { font-size: 13px; gap: 1px 16px; } .got.many img { width: 24px; height: 24px; }
 .plainbtn { padding: 6px 18px; border-radius: 12px; background: #4b3a72; font-weight: 800; }
 .how { display: grid; grid-template-columns: repeat(3, 340px); gap: 14px; }
@@ -723,6 +730,6 @@ button.have-it:disabled { box-shadow: none; cursor: default; }
     <div id="toasts" role="status"></div>
   </div>
 </div>
-<script type="module" src="main.js?v=eff1b26a"></script>
+<script type="module" src="main.js?v=ec33bfd1"></script>
 </body>
 </html>

@@ -4,8 +4,8 @@ import { any, both, box, chain, dots, every, flip, grid, limb, not, oval, poly, 
 import { CREAM, GOLD, INK, MOSS, PINK, ball, leaf, lit, puffs } from '../squad/js/art/shade.js';
 import { crown } from '../squad/js/art/foes.js';
 import { BOSSES as OLD } from '../squad/js/art/bosses.js';
-import { blit, keep, toCanvas } from './look.js?v=eff1b26a';
-import { puppet } from './wear.js?v=eff1b26a';
+import { blit, keep, toCanvas } from './look.js?v=ec33bfd1';
+import { puppet } from './wear.js?v=ec33bfd1';
 
 // 動作 ------------------------------------------------------------------
 // kx、ky 壓扁拉長，hop 離地幾格，foot 哪隻腳抬起來，lag 頭上和尾巴的東西慢半拍，flap 翅膀 -1～1

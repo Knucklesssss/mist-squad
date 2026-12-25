@@ -1,12 +1,12 @@
 // 大招的樣子：每個夥伴一招，一眼就看得出是誰放的。只管畫面；打到誰、多痛寫在 sim.js 的 ULTS
 // 座標都是戰場的格子。at 是被打到的怪（身體中間），pals 是場上的夥伴（腳下）
-import { relicIcon } from './relics.js?v=eff1b26a';
+import { relicIcon } from './relics.js?v=ec33bfd1';
 
 const pics = new Map();
 const pic = id => { if (!pics.has(id)) pics.set(id, relicIcon(id)); return pics.get(id); };
 
 export function makeUlts(k) {
-  const { ctx, add, oval, stroke, fill, ball, bits, cloud, jaws, lightning, vine, flame, play, flare, view } = k;
+  const { ctx, add, oval, stroke, fill, ball, bits, cloud, jaws, lightning, vine, flame, play, flare, view, label, drawHero, over, calm } = k;
   const icon = (id, x, y, size = 32, turn = 0) => {
     const i = pic(id);
     if (!i.complete) return;
@@ -290,5 +290,125 @@ export function makeUlts(k) {
     shamayim(c) { play('kanaf', { rate: 0.8, big: 1.2 }); for (const [a, b, i] of [...around(c, 3, c.R * 0.3), ...around(c, 6, c.R * 0.8)]) { add(800, t => { ctx.globalAlpha = Math.min(1, t * 8, (1 - t) * 3) * 0.95; ball(a - 15, b - 86, 13, '#4a4f86'); ball(a + 15, b - 86, 13, '#4a4f86'); ball(a, b - 92, 17, '#6a72b4'); }); if (i % 2) k.later(() => lightning(a, b), 140 + i * 60); } },
     tartaro(c) { play('spell', { rate: 0.5, big: 1.3 }); flare('80, 6, 40', 0.4, 700); fires(c); blasts(c, () => true); },
   };
-  return { show: (id, c) => SHOW[id](c), icon, ids: Object.keys(SHOW) };
+  // 盟約絕技 ----------------------------------------------------------------
+  // 亮相：全場變暗停住，一條斜的色帶掃過去，出力的人一個一個滑進來，右邊是絕技的名字。wait 毫秒之後才輪到大場面
+  function meet(id, c) {
+    const { w } = view(), Y = 250, high = 74;
+    play('pullSSR', { rate: 1.1 });
+    add(c.wait + 180, t => {
+      const p = calm ? 0.9 : (t * (c.wait + 180)) / c.wait, open = Math.min(1, p * 7), end = Math.max(0, (p - 0.96) * 6), edge = -90 + (w + 200) * open;
+      const slab = (top, foot) => new Path2D(`M-90 ${top}L${edge + 44} ${top}L${edge} ${foot}L-90 ${foot}Z`);
+      ctx.globalAlpha = 0.62 * Math.min(1, p * 9) * (1 - Math.min(1, end));
+      ctx.fillStyle = '#120820';
+      ctx.fillRect(0, -20, w, 600);
+      ctx.globalAlpha = 1 - Math.min(1, end);
+      fill(slab(Y - high - 9, Y + high + 9), '#fff6dc');
+      fill(slab(Y - high, Y + high), '#1c1030');
+      ctx.globalAlpha *= 0.62;
+      fill(slab(Y - high, Y + high), c.color);
+      ctx.globalAlpha = (1 - Math.min(1, end)) * 0.5;
+      for (let i = 0; i < 16; i++) { // 往後飛的線
+        const x = w - ((p * 1900 + i * 173) % (w + 260)), y = Y - high + 8 + ((i * 47) % (high * 2 - 16));
+        if (x < edge - 60) stroke(new Path2D(`M${x} ${y}h${70 + (i % 4) * 34}`), i % 3 ? '#ffffff' : '#ffe27a', i % 3 ? 2 : 4);
+      }
+      ctx.globalAlpha = 1 - Math.min(1, end);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, w, Y + high);
+      ctx.clip();
+      ctx.imageSmoothingEnabled = false;
+      c.who.forEach((who, i) => {
+        const come = 1 - Math.max(0, 1 - Math.max(0, p * 6 - 0.5 - i * 0.55)) ** 3;
+        ctx.save();
+        ctx.translate(Math.round(w * (0.6 / (c.who.length + 0.2)) * (i + 0.72) - (1 - come) * w * 0.8), Y + high + 52);
+        ctx.scale(2, 2);
+        drawHero(ctx, { id: who, name: 'skill', t: 0.2 + p * 0.5, x: 0, y: 0, flash: 0 });
+        ctx.restore();
+      });
+      ctx.restore();
+      if (p > 0.12) icon(id, w * 0.79, Y - 40, 56);
+      if (p > 0.12) over(() => {
+        const big = p < 0.24 ? 1 + (0.24 - p) * 7 : 1;
+        label(c.name, w * 0.79, Y + 40, '#ffffff', 54 * big, '#22123a');
+        label(`${c.home}・全隊絕技`, w * 0.79, Y + 64, '#ffe9b8', 15);
+      });
+    });
+  }
+  const dim = (color, a, dur, wait) => add(dur, t => { ctx.globalAlpha = a * Math.min(1, t * 8, (1 - t) * 4); ctx.fillStyle = color; ctx.fillRect(0, -20, view().w, 600); }, wait, true); // 地板和背景染色，人和怪不變
+  const ART = {
+    nemora(c, go) { // 大樹海：巨大的藤從地上整片長出來，每一隻怪都被捲住，血變成綠光飛回夥伴身上
+      k.later(() => play('sprout', { rate: 0.55, big: 1.8 }), go);
+      dim('#0c3a1c', 0.6, 1500, go);
+      c.road.forEach(([x, y], i) => add(1250, t => { ctx.globalAlpha = Math.min(1, (1 - t) * 4); const h = 92 * Math.min(1, t * 5) * (0.8 + (i % 3) * 0.2); vine(x - 14, y + 16, h, i % 2 ? 1 : -1); vine(x + 16, y + 22, h * 0.8, i % 2 ? -1 : 1); }, go + (i % 9) * 34));
+      c.at.forEach(([a, b], i) => {
+        add(1300, t => { ctx.globalAlpha = Math.min(1, (1 - t) * 4); const g = Math.min(1, t * 6); for (const d of [-1, 1]) { ctx.save(); ctx.translate(a + d * 17, b + 40); ctx.scale(1.7, 1.7); vine(0, 0, 58 * g, -d); ctx.restore(); } }, go + 60 + i * 18);
+        const [x, y] = c.pals[i % Math.max(1, c.pals.length)] ?? [a, b];
+        for (let j = 0; j < 4; j++) add(620, t => { const e = t * t * (3 - 2 * t); ctx.globalAlpha = Math.min(1, (1 - t) * 5); const [px, py] = [a + (x - a) * e, b + (y - 40 - b) * e - Math.sin(t * Math.PI) * (50 + j * 16)]; ball(px, py, 8, '#2f7a35'); ball(px, py, 5.5, '#c9ff9a'); }, go + 380 + i * 24 + j * 70);
+      });
+      k.later(() => sky(26, 1300, (x, y, t, i) => fill(oval(x + Math.sin(t * 7 + i) * 26, y - 90 + t * 260, 8, 0.45), i % 2 ? '#8fe06a' : '#4fae48')), go);
+    },
+    serusha(c, go) { // 大烈日：太陽整顆壓下來，之後幾秒縮小掛在天上烤
+      k.later(() => play('spell', { rate: 0.42, big: 1.8 }), go);
+      dim('#ff7a1a', 0.4, 1400, go);
+      add(go + c.sec, t => {
+        const s = (t * (go + c.sec) - go) / 1000; // 停完之後過了幾秒
+        if (s < 0) return;
+        const e = Math.max(0, Math.min(1, (s - 0.9) * 2)) ** 2, x = view().w * (0.56 + 0.18 * e), y = 130 - 76 * e, r = (84 - 52 * e) * (1 + Math.max(0, 0.5 - s) * 1.1) * Math.min(1, s * 2.4);
+        ctx.globalAlpha = Math.min(1, (1 - t) * 9);
+        for (let i = 0; i < 18; i++) { const a = i * 0.349 + s * 0.5, R = r * (1.16 + (i % 2) * 0.18 + Math.sin(s * 6 + i) * 0.06); stroke(new Path2D(`M${x + Math.cos(a) * r * 1.08} ${y + Math.sin(a) * r * 1.08}L${x + Math.cos(a) * R} ${y + Math.sin(a) * R}`), i % 2 ? '#ffd34d' : '#ff8a2a', r * 0.1); }
+        ball(x, y, r + 5, '#b2421a');
+        ball(x, y, r, '#ffb02e');
+        ball(x - r * 0.08, y - r * 0.08, r * 0.8, '#ffdc5c');
+        ball(x - r * 0.24, y - r * 0.26, r * 0.42, '#fffbe0');
+      });
+      c.road.forEach(([x, y], i) => add(900, t => { ctx.globalAlpha = Math.min(1, (1 - t) * 2.4); for (const d of [-16, 14]) flame(t * 9 + i, i % 2 === 0, x + d, y + 8 - Math.abs(d) * 0.3); }, go + 200 + (i % 11) * 30));
+      k.later(() => blasts(c, () => false), go);
+    },
+    bythos(c, go) { // 大漲潮：一整面海嘯從營地推過整個戰場
+      const { w } = view();
+      k.later(() => play('splash', { rate: 0.45, big: 2 }), go - 120);
+      dim('#0c3a7a', 0.5, 1500, go);
+      for (const d of [2, 1, 0]) add(1250, t => {
+        const X = -190 + (w + 420) * t ** 0.72 - d * 96, top = 96 + d * 26, bob = Math.sin(t * 16 + d) * 7;
+        ctx.globalAlpha = Math.min(1, (1 - t) * 5) * (d ? 0.8 : 1);
+        const body = new Path2D(`M${X - 900} 560V${top + 70}Q${X - 210} ${top + 26 + bob} ${X - 66} ${top + bob}Q${X + 58} ${top - 26 + bob} ${X + 84} ${top + 66}Q${X + 34} ${top + 26} ${X + 4} ${top + 96}Q${X - 26} ${top + 250} ${X + 52} 560Z`);
+        fill(body, ['#3f8fd8', '#2f74c4', '#1f559c'][d]);
+        stroke(body, ['#bfeaff', '#7cc4f4', '#4a90d8'][d], 6);
+        if (d) return;
+        for (let i = 0; i < 7; i++) stroke(new Path2D(`M${X - 30 - i * 74} ${top + 60 + (i % 3) * 22}Q${X - 90 - i * 74} ${top + 210} ${X - 26 - i * 74} 540`), i % 2 ? '#5fb0ee' : '#8fdcff', 5);
+        for (let i = 0; i < 22; i++) ball(X + 74 - i * 17 + Math.sin(t * 22 + i * 2) * 7, top + 34 + bob - Math.min(40, (i - 2) * 9) + (i % 3) * 9, 13 - (i % 4) * 2.4, '#ffffff');
+        for (let i = 0; i < 12; i++) ball(X + 46 + (i % 4) * 11, 190 + i * 31, 9 - (i % 3) * 2, '#eafaff');
+      }, go + d * 40);
+      c.at.forEach(([a, b], i) => add(520, t => { ctx.globalAlpha = 1 - t; for (let j = 0; j < 9; j++) ball(a + Math.cos(j * 0.7) * 58 * t, b + Math.sin(j * 0.7) * 34 * t - 40 * t, 8 * (1 - t), '#d8f4ff'); }, go + 140 + i * 26));
+    },
+    shamayim(c, go) { // 大雷雲：烏雲從兩邊合起來，一隻一隻劈
+      const { w } = view();
+      dim('#0a1034', 0.72, 1700, go - 240);
+      add(1900, t => {
+        const close = Math.min(1, t * 5), g = Math.min(1, (1 - t) * 5);
+        ctx.globalAlpha = g;
+        for (let i = 0; i < 26; i++) { const side = i % 2 ? 1 : -1, x = w / 2 + side * (w * 0.62 * (1 - close) + (i / 26) * w * 0.54), y = 66 + ((i * 37) % 44), r = 40 + ((i * 29) % 26); ball(x, y + 5, r + 3, '#181c44'); ball(x, y, r, i % 3 ? '#3a4280' : '#525ca6'); ball(x - r * 0.2, y - r * 0.3, r * 0.5, '#6f7ac8'); }
+      }, go - 240);
+      const n = c.at.length, gap = Math.min(62, 900 / n);
+      c.at.forEach(([a, b], i) => k.later(() => {
+        lightning(a, b);
+        lightning(a + 5, b);
+        if (i < 10) play('kanaf', { rate: 0.7 + (i % 4) * 0.1, big: 1.2 }, 60);
+        if (i === n >> 1) flare('190, 214, 255', 0.3, 200); // 一秒最多閃兩次，不要一隻閃一下
+        add(420, t => { ctx.globalAlpha = 1 - t; stroke(oval(a, b + 14, 52 * Math.sqrt(t), 0.42), '#bfe0ff', 8 * (1 - t) + 1); bits(a, b, 54, 11, t, '#fffbe0', 8); });
+      }, go + 40 + i * gap));
+    },
+    tartaro(c, go) { // 大煉獄：整條路裂開噴火，怪嚇得掉頭
+      k.later(() => play('roar', { rate: 0.6, big: 1.4 }), go);
+      dim('#4a0428', 0.66, 1700, go);
+      c.road.forEach(([x, y], i) => {
+        const j = n => ((i * 37 + n * 23) % 19) - 9; // 每一格的裂縫不一樣歪
+        add(1500, t => { ctx.globalAlpha = Math.min(1, t * 9, (1 - t) * 4); const p = new Path2D(`M${x - 44} ${y + j(1)}L${x - 25} ${y + j(2)}L${x - 8} ${y + j(3)}L${x + 13} ${y + j(4)}L${x + 30} ${y + j(5)}L${x + 46} ${y + j(6)}M${x - 8} ${y + j(3)}l${j(7) + 4} 22M${x + 13} ${y + j(4)}l${j(8) - 4} -19`); stroke(p, '#3a0a1c', 9); stroke(p, '#ff5a2c', 4.5); stroke(p, '#ffe27a', 1.6); }, go + (i % 7) * 22, true);
+        for (const d of [-22, 4, 26]) add(1000, t => { ctx.globalAlpha = Math.min(1, (1 - t) * 3); const up = Math.sin(Math.min(1, t * 2.2) * Math.PI * 0.5); ctx.save(); ctx.translate(x + d + j(d + 30) * 0.5, y + 10 - Math.abs(d) * 0.2); ctx.scale(1.35, 0.9 + up * (d === 4 ? 1.8 : 1)); flame(t * 11 + i + d, d === 4, 0, 0); ctx.restore(); }, go + 90 + (i % 10) * 46);
+      });
+      k.later(() => howl({ ...c, x: view().w / 2, y: 300 }, '#ff8a6a'), go);
+    },
+  };
+  const art = (id, c) => { meet(id, c); if (!calm) ART[id](c, c.wait - 60); }; // 系統設定要少一點動畫的人：只看亮相，色帶不滑動
+  return { show: (id, c) => SHOW[id](c), art, icon, ids: Object.keys(SHOW) };
 }

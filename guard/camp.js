@@ -1,6 +1,6 @@
 // 營地：一輪打完還會留著的東西（霧晶、天賦、買過的東西、招募來的夥伴、戰績）。不碰畫面，Node 也能跑。
 // 會變強的只有永久天賦（PERM），而且不多；每日挑戰和約戰不算進去（board.js 的 setup），跟朋友比才公平
-import { BASE, BOSSES, ELITES, FIVE, FIVES, FOES, HARD, IDS, KINDS, NEW, PACTS, RARITY, REGIONS, RELICS, T, UNITS, banWhy, rarityOf, renamed, tierName } from './sim.js?v=eff1b26a';
+import { BASE, BOSSES, ELITES, FIVE, FIVES, FOES, HARD, IDS, KINDS, NEW, PACTS, RARITY, REGIONS, RELICS, T, UNITS, banWhy, rarityOf, renamed, tierName } from './sim.js?v=ec33bfd1';
 export { BASE };
 
 export const TALENTS = {

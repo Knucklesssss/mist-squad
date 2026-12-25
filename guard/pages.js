@@ -1,7 +1,7 @@
 // 主頁和暫停選單打開的頁面：本場招募池和圖鑑、招募、戰績、怎麼玩。只管畫面；規則在 camp.js，疊畫面和畫圖的工具由 main.js 給
-import { CUT, BOSSES, ELITES, FIVE, FOES, GIFTED, IDS, KIN, KINDS, NEW, PACTS, RARITY, REGIONS, RELICS, T, UNITS, foeName, needOf, oddsAt, rarityOf, tierName, typeOf, ultOf } from './sim.js?v=eff1b26a';
-import * as home from './camp.js?v=eff1b26a';
-import { setup } from './board.js?v=eff1b26a';
+import { CUT, BOSSES, ELITES, FIVE, FOES, GIFTED, IDS, KIN, KINDS, NEW, PACTS, RARITY, REGIONS, RELICS, T, UNITS, foeName, needOf, oddsAt, rarityOf, tierName, typeOf, ultOf } from './sim.js?v=ec33bfd1';
+import * as home from './camp.js?v=ec33bfd1';
+import { setup } from './board.js?v=ec33bfd1';
 
 
 export function makePages(k) {
@@ -321,6 +321,11 @@ export function makePages(k) {
         p.append(el('b', '', `${n} 種`), document.createTextNode(`${r.text(r.n[i])}${best > i ? '（湊成過）' : ''}`));
         return p;
       }));
+      if (r.art) {
+        const p = el('p', `lv${best > 1 ? ' got-it' : ''}`);
+        p.append(el('b', '', '絕技'), document.createTextNode(`湊滿 4 種，一波自動放一次「${r.art.name}」：${r.art.text}`));
+        box.append(p);
+      }
       if (r.note) box.append(el('small', '', r.note));
       const who = el('div', 'pals small');
       who.append(...matesOf(id).map(x => {
@@ -515,9 +520,9 @@ export function makePages(k) {
         ['衝鋒和護盾', `第 ${T.ram.since} 波起，有的快跑怪會衝過來撞人：用擋得住 2 隻以上的夥伴接，牠會自己撞暈。第 ${T.link.since} 波起，有的厚血怪會用護盾連著旁邊的怪：先停住、推開或打倒帶盾的`],
         ['看說明', '打架的時候，滑鼠移到（手機點一下）夥伴、怪和上面的頭目，就看得到他們身上有什麼、會做什麼'],
         ['越來越稀有', '招募池裡的夥伴第 1 波就可能來。越稀有一開始越少，每一波多一點，機率寫在金幣下面。打贏 Boss，下一批一定有一張：第一隻給稀有、第二隻給罕見、之後都給史詩以上'],
-        ['湊盟約', '每個夥伴有 1～3 種盟約，寫在牌的最上面。場上湊到 2 種不一樣的夥伴就有效果，地區的盟約湊到 4 種更強。左邊看得到湊到哪了'],
+        ['湊盟約', '牌的最上面是盟約。場上湊到 2 種不一樣的夥伴就有效果；同一個地區湊滿 4 種，快守不住時全隊會放絕技，一波一次。左邊看得到還差幾種'],
         ['選停靠站', '打完一波，選下一站：招募站買最多牌，鍛造站強化招式，盟約站讓一個盟約本波多算 1 種，補給站補心和偵查'],
-        ['王關獎勵', `打贏 Boss：先從寶箱挑一件寶物，到下一站再花 ${T.pact.boost} 金幣強化一個湊成的盟約。兩個都持續到本場結束。寶箱會開到什麼，在營地的寶物頁自己決定`],
+        ['王關獎勵', `打贏 Boss：先從寶箱挑一件寶物，到下一站再花 ${T.pact.boost} 金幣強化一個地區的絕技，每一波多放一次。兩個都持續到本場結束。寶箱會開到什麼，在營地的寶物頁自己決定`],
         ['四星和五星', `每隻 Boss 給 1 顆星核。三星的用 1 顆，或兩個一樣的三星合在一起，變閃耀：多一個大招，點他可以選什麼時候放。史詩以上再用 ${T.five.cost} 顆星核變五星，從自己的三種效果選一種`],
         ['永久天賦', '在營地用霧晶升級，每一場都有效，隨時能全部退回來。通過盟約試煉會送大型專精，一場帶一個。每日挑戰和約戰不算', 'camp'],
       ].filter(([, , id]) => !id || home.isOpen(k.saved, id))) { // 還沒開放的先不講

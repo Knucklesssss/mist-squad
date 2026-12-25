@@ -1,7 +1,7 @@
 // 續玩：把打到一半的一輪存起來。只存「買東西的時候」，打架是算得出來的，不用存。不碰畫面，Node 也能跑。
 // fighting：已經按了開打，讀回來要重打同一波（結果一定一樣）；paid：這一波的霧晶已經給過了
-import { AIMS, COLS, ELITES, FOES, BOSSES, HARD, ITEMS, MAPS, MISTS, PACTS, REGIONS, RELICS, ROWS, RULES, SIDES, STOPS, T, UNITS, WHEN, banWhy, canStand, dice, fieldMax, mapOf, renamed, trainOf, wayOf } from './sim.js?v=eff1b26a';
-import { TALENTS } from './camp.js?v=eff1b26a';
+import { AIMS, COLS, ELITES, FOES, BOSSES, HARD, ITEMS, MAPS, MISTS, PACTS, REGIONS, RELICS, ROWS, RULES, SIDES, STOPS, T, UNITS, WHEN, banWhy, canStand, dice, fieldMax, mapOf, renamed, trainOf, wayOf } from './sim.js?v=ec33bfd1';
+import { TALENTS } from './camp.js?v=ec33bfd1';
 export { dice };
 
 export const VERSION = 1; // 規則大改、舊的一輪讀不回來的時候加 1
