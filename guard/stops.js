@@ -1,5 +1,5 @@
 // 停靠站的畫面：打完選下一站、王關獎勵、鍛造／盟約／補給站裡做的事、開局立約。只管畫面，規則在 sim.js，工具由 main.js 給
-import { AIMS, FOES, ITEMS, MISTS, PACTS, REGIONS, RELICS, RULES, STOPS, T, UNITS, answer, bonuses, boost, borrow, buyItem, copy, foeName, forge, heal, heartMax, prizeName, lookAhead, mapNow, lvOf, melt, needOf, onField, optOf, seenTo, tierOf, vow } from './sim.js?v=ec33bfd1';
+import { AIMS, FOES, ITEMS, MISTS, PACTS, REGIONS, RELICS, RULES, STOPS, T, UNITS, answer, bonuses, boost, borrow, buyItem, copy, foeName, forge, heal, heartMax, prizeName, lookAhead, mapNow, lvOf, melt, needOf, onField, optOf, seenTo, tierOf, vow } from './sim.js?v=6257fa20';
 
 const starsOf = n => '★'.repeat(n);
 const bare = run => bonuses(run.units, { ...optOf(run), plus: run.vow ? [run.vow] : [] }); // 還沒算本波增員的盟約
@@ -9,7 +9,7 @@ export function makeStops(k) {
   function foes(wave) { // 一波有哪些怪
     const sum = new Map();
     for (const g of wave.groups) {
-      const key = [g.id, g.elite, g.hunt].join();
+      const key = [g.id, g.elite, g.hunt, g.bet].join();
       const s = sum.get(key) ?? { ...g, n: 0 };
       s.n += g.n;
       sum.set(key, s);
@@ -17,7 +17,7 @@ export function makeStops(k) {
     const d = el('div', 'foes');
     d.append(...[...sum.values()].map(g => {
       const x = el('span', g.elite ? 'elite' : FOES[g.id] ? '' : 'boss');
-      x.append(face(g.id, Boolean(g.elite)), document.createTextNode(g.hunt ? '追擊' : g.elite ? '菁英' : FOES[g.id] ? `×${g.n}` : 'Boss'));
+      x.append(face(g.id, Boolean(g.elite)), document.createTextNode(g.bet ? '加碼' : g.hunt ? '追擊' : g.elite ? '菁英' : FOES[g.id] ? `×${g.n}` : 'Boss'));
       x.title = foeName(g.id);
       return x;
     }));

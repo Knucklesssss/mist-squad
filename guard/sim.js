@@ -47,6 +47,8 @@ export const T = {
   // 大型專精：先制多幾成攻擊；盟約選的那一個多幾成、其他核心盟約少幾成；緊急後送在血剩幾成的時候給幾成血的護盾、撐幾秒。heal 是全隊受到的治療
   big: { rush: { atk: 0.08, heal: -0.06 }, pact: { more: 0.12, less: -0.06 }, rescue: { at: 0.2, ward: 0.1, sec: 5, heal: -0.05 } },
   eliteAt: [5, 7, 9], elite: { hp: 5, atk: 1.4, speed: 0.8, leak: 2, gold: 3, near: 1.6 }, // 菁英怪：第幾波、比普通的強幾倍、漏掉扣幾顆心、打贏給幾金幣
+  // 加碼：沒有 Boss 的波，開打前可以多引幾隻特別強的怪。第 1、2、3 隻的血各是普通的幾倍（其他跟菁英怪一樣）、第幾秒來、下一隻隔幾秒；漏掉一隻扣幾顆心；一隻都沒漏的話一隻給幾金幣、累積幾隻開一個寶箱
+  bet: { hp: [4, 8, 14], from: 3, late: 2, leak: 1, gold: 2, chest: 3 },
   sand: 0.5, surge: { every: 7, time: 0.5, speed: 2.6, warn: 2 }, // 流沙剩幾成速度；水流多久一次、沖多久、多快、提早幾秒警告
   bog: 0.7, // 濕地剩幾成速度（走進每一格還會淋濕 1）
   vent: { every: 8, warn: 2, hurt: 0.3, foe: 0.25, boss: 0.04 }, // 噴口：幾秒噴一次、提早幾秒警告、站在上面的夥伴掉幾成血、走過的怪和 Boss 掉幾成
@@ -610,6 +612,30 @@ function harden(run) { // 把條件寫進每一波，一波只寫一次：開打
     if (on('omen') && w.boss) w.zone = zoneOf(w.boss, map, run.rng);
   });
 }
+// 加碼：會引來哪幾隻，只看這一波原本有什麼怪，重開、重算都一樣。挑這一波還沒有的種類，走怪最少的那條路
+export const betOf = w => w.groups.filter(g => g.bet).length; // 這一波加了幾隻
+export function betsOf(w, no, ban = null) {
+  if (w.boss) return [];
+  const base = w.groups.filter(g => !g.bet), list = [...base], ids = Object.keys(FOES), { routes } = mapOf(w, no);
+  const free = ids.filter(id => FOES[id].kind !== 'plain' && !barred(id, ban)), rng = dice(base.reduce((n, g) => (n * 31 + ids.indexOf(g.id) * 7 + g.n * 3 + g.route) % 1e9, no));
+  T.bet.hp.forEach((_, i) => {
+    const fresh = free.filter(id => list.every(g => FOES[g.id].kind !== FOES[id].kind));
+    const load = routes.map((_, r) => list.reduce((n, g) => n + (g.route !== r ? 0 : g.elite ? 3 : g.n), 0));
+    list.push({ id: pickOne(fresh.length ? fresh : free, rng), route: load.indexOf(Math.min(...load)), n: 1, from: T.bet.from + i * T.bet.late, gap: 1, elite: pickOne(Object.keys(ELITES), rng), bet: i + 1 });
+  });
+  return list.slice(base.length);
+}
+export const lured = (w, no, ban, n) => ({ ...w, groups: [...w.groups.filter(g => !g.bet), ...betsOf(w, no, ban).slice(0, n)] }); // 加 n 隻的話，這一波長怎樣
+export function raise(run, n) { // 改成加 n 隻
+  if (run.phase !== 'shop' || !Number.isInteger(n) || n < 0 || n > betsOf(run.wave, run.no, run.ban).length) return false;
+  run.wave.groups = lured(run.wave, run.no, run.ban, n).groups;
+  return true;
+}
+// 打完之後說猜得準不準：同一隊同樣站法，最多加幾隻還是一隻都不會漏。-1 是不加也會漏；n 是已經確定擋得住的，從那裡往上試
+export function roomFor(units, w, no, ban, opt, n = -1) {
+  while (n < T.bet.hp.length && !resolve(units, lured(w, no, ban, n + 1), no, opt).leaks) n++;
+  return n;
+}
 const amount = i => Math.round(T.count[0] + T.count[1] * i);
 function crowd(kinds, i, r, rng, { more = 1, routes: { length } }) { // 每種怪走不一樣的路；r 是從哪一邊開始
   const share = kinds.length === 1 ? [1] : kinds.length === 2 ? [0.6, 0.5] : [0.45, 0.4, 0.35];
@@ -781,7 +807,7 @@ export function createFight(units, wave, no, { gold = 0, relics = [], boosts = [
       add('sticker', u.star === 1);
       return { uid: u.uid, id: me.id, skin: me === u ? undefined : u.id, star: u.star, lv: lvOf(me), shine: Boolean(u.shine), five: u.five, way: wayOf(u), aim: u.aim, hype: 0, hypeK: 0, ult, mirror: ult?.id === 'mimis', when: u.when ?? 'full', en: T.shine.start + boon.shine, ward: 0, ready: 0, cell: u.cell, x, y, power: p, atk: p.atk.now, hp, max: hp, d, twin, crown: u === top, held: 0, wait: 0.3, skill: 2, cd: 2, cut: 0, swings: 0, shield: perks.shamayim.n + (items.includes('bento') ? ITEMS.bento.n : 0), stun: 0, down: false, did: { dmg: 0, extra: 0, casts: 0, heal: 0, held: 0, guard: 0 } };
     }),
-    coming: wave.groups.flatMap(g => Array.from({ length: g.n }, (_, i) => ({ id: g.id, route: g.route, elite: g.elite, twin: g.twin, hunt: g.hunt, nth: g.elite ? NaN : i, at: g.from + i * g.gap }))).sort((a, b) => a.at - b.at),
+    coming: wave.groups.flatMap(g => Array.from({ length: g.n }, (_, i) => ({ id: g.id, route: g.route, elite: g.elite, twin: g.twin, hunt: g.hunt, bet: g.bet, nth: g.elite ? NaN : i, at: g.from + i * g.gap }))).sort((a, b) => a.at - b.at),
   };
   if (has('emptychair')) used.emptychair = empty;
   if (has('snack')) used.snack = Math.round(snackOf(gold) * 100);
@@ -1542,17 +1568,17 @@ function eliteAct(f, o) {
 }
 // 一隻怪進場。small 是分身變出來的小的
 // 一群怪進場時的能力：菁英怪、分身出來的小隻、雙頭目（照主要那隻的強度算）、裝甲強化。now 是 foeNow
-export function statOf(now, { id, elite, small, twin }, no, plated = false) {
+export function statOf(now, { id, elite, small, twin, bet }, no, plated = false) {
   const s = twin ? { ...now(id), hp: now(twin).hp * T.hard.twin.hp, atk: now(twin).atk * (id === twin ? 1 : T.hard.twin.atk) } : now(id);
   const e = elite ? T.elite : small ? { hp: 0.5, atk: 0.6, speed: 1.1 } : { hp: 1, atk: 1, speed: 1 };
-  return { kind: s.kind, hp: Math.round(s.hp * e.hp), atk: s.atk * e.atk, speed: s.speed * e.speed, armor: s.armor + (elite && plated ? Math.round(T.hard.plate.armor * no) : 0) };
+  return { kind: s.kind, hp: Math.round(s.hp * (bet ? T.bet.hp[bet - 1] : e.hp)), atk: s.atk * e.atk, speed: s.speed * e.speed, armor: s.armor + (elite && plated ? Math.round(T.hard.plate.armor * no) : 0) };
 }
-function enter(f, id, route, { pos = 0, elite, small, twin, hunt, nth = NaN } = {}) { // nth：這一群的第幾隻；菁英怪和分身沒有，不會衝鋒、不帶盾
-  const s = statOf(f.now, { id, elite, small, twin }, f.no, f.plated), { hp } = s;
+function enter(f, id, route, { pos = 0, elite, small, twin, hunt, bet, nth = NaN } = {}) { // nth：這一群的第幾隻；菁英怪和分身沒有，不會衝鋒、不帶盾
+  const s = statOf(f.now, { id, elite, small, twin, bet }, f.no, f.plated), { hp } = s;
   const plate = Boolean(elite) && f.plated;
   const [x, y] = posOf(f.map, route, pos);
   const born = (k, kind, at) => s.kind === kind && f.no >= T[k].since && nth % T[k].per === at;
-  const o = { uid: f.uid++, id, route, pos, x, y, cast: 0, aim: null, pushed: false, ram: born('ram', 'fast', 0) ? 'ready' : '', ramT: 0, bearer: born('link', 'thick', 1), link: null, hp, max: hp, atk: s.atk, speed: s.speed, armor: s.armor, plate, hunt, bare: 0, vent: T.hard.plate.every, fly: s.kind === 'fly', boss: Boolean(BOSSES[id]), size: BOSSES[id] ? 2 : 1, elite, small, shell: elite === 'shell' ? ELITES.shell.n : 0, wet: 0, burn: 0, burnBy: null, fire: 1, slowT: 0, slowK: 0, root: 0, dizzy: 0, blind: 0, scare: 0, sick: 0, candy: 0, tied: 0, hot: 0, coin: false, held: null, wait: 0.6, skill: 3 };
+  const o = { uid: f.uid++, id, route, pos, x, y, cast: 0, aim: null, pushed: false, ram: born('ram', 'fast', 0) ? 'ready' : '', ramT: 0, bearer: born('link', 'thick', 1), link: null, hp, max: hp, atk: s.atk, speed: s.speed, armor: s.armor, plate, hunt, bet, bare: 0, vent: T.hard.plate.every, fly: s.kind === 'fly', boss: Boolean(BOSSES[id]), size: BOSSES[id] ? 2 : 1, elite, small, shell: elite === 'shell' ? ELITES.shell.n : 0, wet: 0, burn: 0, burnBy: null, fire: 1, slowT: 0, slowK: 0, root: 0, dizzy: 0, blind: 0, scare: 0, sick: 0, candy: 0, tied: 0, hot: 0, coin: false, held: null, wait: 0.6, skill: 3 };
   f.foes.push(o);
   if (o.boss) f.bosses.push(o);
   if (o.bearer) f.shields = true;
@@ -1913,7 +1939,7 @@ export function step(f) {
       o.leaked = true;
       f.left--;
       f.leaks++;
-      const n = o.boss ? T.bossLeak : o.elite ? T.elite.leak : 1;
+      const n = o.boss ? T.bossLeak : o.bet ? T.bet.leak : o.elite ? T.elite.leak : 1;
       f.hearts += n;
       say(f, { t: 'leak', uid: o.uid, n, route: o.route });
     }
@@ -1950,7 +1976,7 @@ const freeSeat = run => {
 // perm、big、bond、ways：永久天賦各幾級、大型專精、盟約專精選的核心盟約、每個人五星選過哪一種。都是出發的時候抄一份，營地裡改了下一場才算
 // rules：每日挑戰、約戰、營地試煉的條件；ban：封鎖哪一種怪；hard：盟約試煉的條件；crew：人口上限多幾個；mode：不是普通的一輪（{ kind, id, seed, last, from }，board.js 決定）
 export function createRun(rng = Math.random, { talents = [], goods = [], out = [], pool = BASE, core = [], rules = [], ban = null, hard = [], crew = 0, mode = null, maps = null, perm = {}, big = null, bond = null, ways = {} } = {}) {
-  const run = { rng, perm: { ...perm }, big, bond, ways: { ...ways }, talents, goods, out, pool: [...pool], picks: core.filter(id => pool.includes(id)), must: [], rules, ban, hard: [...hard], crew, rolled: 0, hunted: false, bonded: [], reopened: false, mode, stop: 'recruit', stops: [], ore: 0, boosts: [], prize: false, flag: null, vow: null, vows: [], asks: [], aimed: false, mist: null, items: [], scout: 0, heals: 0, gratis: false, cores: talents.includes('early') ? 1 : 0, free: 0, buys: 0, traded: false, luck: 0, no: 0, hearts: T.hearts, gold: 0, units: [], offers: [], gifts: [], waves: makeWaves(rng, ban, maps), phase: 'shop', foxed: 0, uid: 1, relics: [], treasure: null, track: [], stats: { stars: 0, rolls: 0, bought: 0, perfect: 0, leaks: 0, shines: 0, fused: 0, elites: 0, bosses: 0 }, dust: 0, key: 0 };
+  const run = { rng, perm: { ...perm }, big, bond, ways: { ...ways }, talents, goods, out, pool: [...pool], picks: core.filter(id => pool.includes(id)), must: [], rules, ban, hard: [...hard], crew, rolled: 0, hunted: false, bonded: [], reopened: false, mode, stop: 'recruit', stops: [], ore: 0, boosts: [], prize: false, flag: null, vow: null, vows: [], asks: [], aimed: false, mist: null, items: [], scout: 0, heals: 0, gratis: false, cores: talents.includes('early') ? 1 : 0, free: 0, buys: 0, traded: false, luck: 0, no: 0, hearts: T.hearts, gold: 0, units: [], offers: [], gifts: [], waves: makeWaves(rng, ban, maps), phase: 'shop', foxed: 0, uid: 1, relics: [], treasure: null, bets: 0, track: [], stats: { stars: 0, rolls: 0, bought: 0, perfect: 0, leaks: 0, shines: 0, fused: 0, elites: 0, bosses: 0 }, dust: 0, key: 0 };
   run.hearts = heartMax(run);
   run.must = [...run.picks, ...(knows(run, 'again') ? run.picks : [])]; // picks：核心夥伴；must：保證要出現、還沒出現的。重逢（天賦）：出現兩次
   harden(run);
@@ -2023,7 +2049,8 @@ const later = run => {
   harden(run);
 };
 const more = run => { while (run.waves.length <= run.no) later(run); crowds(run); }; // 下一波永遠先看得到
-const chest = (run, skip = []) => { const list = mix(Object.keys(RELICS).filter(id => !skip.includes(id) && !run.relics.includes(id) && (RELICS[id].cost ? run.goods.includes(id) : !run.out.includes(id))), run.rng).slice(0, (knows(run, 'pocket') ? 4 : 3) + (run.hard.includes('thin') ? T.hard.thin.more : 0)); return list.length ? list : null; };
+export const relicsLeft = (run, skip = []) => Object.keys(RELICS).filter(id => !skip.includes(id) && !run.relics.includes(id) && (RELICS[id].cost ? run.goods.includes(id) : !run.out.includes(id))); // 寶箱還開得到什麼
+const chest = (run, skip = []) => { const list = mix(relicsLeft(run, skip), run.rng).slice(0, (knows(run, 'pocket') ? 4 : 3) + (run.hard.includes('thin') ? T.hard.thin.more : 0)); return list.length ? list : null; };
 export const canReopen = run => Boolean(run.treasure) && knows(run, 'reopen') && !run.reopened;
 export function reopen(run) { // 重開（天賦）：一場一次，寶箱換一批選項，剛才那幾件不會再出現
   const list = canReopen(run) && chest(run, run.treasure);
@@ -2446,9 +2473,10 @@ function train(run) { // 守住一波：場上的史詩以上各多一波經驗�
 }
 export function finish(run, f) {
   const saved = run.relics.includes('piggy') ? 2 + Math.min(3, Math.floor(run.gold / RELICS.piggy.n)) : 0;
-  const elites = (f.foes ?? []).filter(o => o.elite && o.out && !o.leaked).length;
+  const elites = (f.foes ?? []).filter(o => o.elite && !o.bet && o.out && !o.leaked).length;
+  const n = (f.foes ?? []).filter(o => o.bet).length, won = n > 0 && !f.leaks, bet = n ? { n, won, gold: won ? n * T.bet.gold : 0 } : null; // 加碼：一隻都沒漏才算
   const crowns = run.mist === 'crown' ? elites * 3 : 0;
-  const earn = crowns + onField(run).map(u => actAs(u, onField(run))).filter(m => m.id === 'lacerta').reduce((n, m) => n + 1 + lvOf(m), 0) + saved + elites * T.elite.gold + (f.coins ?? 0);
+  const earn = crowns + onField(run).map(u => actAs(u, onField(run))).filter(m => m.id === 'lacerta').reduce((n, m) => n + 1 + lvOf(m), 0) + saved + elites * T.elite.gold + (f.coins ?? 0) + (bet?.gold ?? 0);
   if (saved) f.relics.piggy = saved;
   run.gold += earn;
   run.hearts = Math.max(0, run.hearts - f.hearts);
@@ -2459,7 +2487,8 @@ export function finish(run, f) {
   run.phase = run.hearts <= 0 ? 'lost' : run.no === lastOf(run) ? 'won' : 'result';
   const alive = run.phase !== 'lost';
   const boss = alive && Boolean(run.wave.boss);
-  if (run.phase === 'result' && boss) run.treasure = chest(run);
+  if (run.phase === 'result' && (boss || (won && run.bets % T.bet.chest + n >= T.bet.chest))) run.treasure = chest(run);
+  if (won) run.bets += n;
   if (boss) run.cores++;
   const trained = alive ? train(run) : [];
   run.stats.elites += elites;
@@ -2474,7 +2503,7 @@ export function finish(run, f) {
     drum = pickOne(Object.keys(f.perks).filter(id => (REGIONS[id] ? f.perks[id].level > 1 && f.perks[id].up < T.art.most : f.perks[id].level && !f.perks[id].up)), run.rng) ?? null; // 地區要湊滿 4 種才挑得到，不會白費
     if (drum) run.boosts = [...run.boosts, drum];
   }
-  return { earn, core: boss, trained, elites, drum, dust: alive && run.mode?.kind !== 'boss' ? (boss ? 3 : 1) + elites : 0 }; // dust：帶回營地的霧晶。頭目練習沒有
+  return { earn, core: boss, trained, elites, drum, bet, dust: alive && run.mode?.kind !== 'boss' ? (boss ? 3 : 1) + elites : 0 }; // dust：帶回營地的霧晶。頭目練習沒有
 }
 
 // 同樣的人換個位置會不會更好？一次搬一個人（或兩個人交換），有進步就留下

@@ -65,8 +65,8 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 
 .lane { position: absolute; right: 10px; display: grid; gap: 4px; padding: 6px 8px; box-shadow: inset 0 0 0 2px #ff7ab8; }
 .lane small { font-weight: 800; font-size: 13px; color: #ffb0dc; }
-.lane button { display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: 18px; text-align: left; }
-.lane img { width: 48px; height: 43px; object-fit: cover; object-position: 50% 20%; }
+.lane button { display: flex; align-items: center; gap: 6px; font-weight: 900; font-size: calc(14px + 4px * var(--k, 1)); text-align: left; }
+.lane img { width: calc(48px * var(--k, 1)); height: calc(43px * var(--k, 1)); object-fit: cover; object-position: 50% 20%; } /* --k：怪很多的時候縮一點才放得下 */
 .lane .boss img { width: 72px; height: 66px; object-fit: contain; }
 .kind { font-size: 13px; font-weight: 900; border-radius: 7px; padding: 0 7px; background: #6a5a90; }
 .kind.fast { background: #2f8f6a; } .kind.hard { background: #7a7f8f; } .kind.fly { background: #3f7fd0; } .kind.thick { background: #a0663a; } .kind.sore { background: #c23a55; } .kind.king { background: #a03a8a; }
@@ -121,6 +121,31 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 #omen[hidden] { display: none; }
 #omen.bad { color: #ffb0c0; }
 #omen img { width: 24px; height: 24px; image-rendering: pixelated; }
+/* 加碼：開打下面那一顆。還沒加的時候是邀請，加了之後開打也跟著變燙 */
+#bet { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 4px; }
+#bet[hidden], #betDown[hidden] { display: none; }
+#betUp { grid-column: -2; display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 3px 0 9px; border-radius: 12px; background: linear-gradient(#54391c, #35214c); box-shadow: inset 0 0 0 2px #ffd34d; text-align: left; font: 900 12px/1 system-ui; color: #ffd34d; letter-spacing: 1px; }
+#betUp:hover:enabled, #betDown:hover { filter: brightness(1.25); }
+#betUp b { display: block; margin-bottom: 5px; font: 900 16px/1 system-ui; letter-spacing: 0; }
+#betUp img { width: 48px; height: 43px; }
+#betDown { width: 30px; border-radius: 12px; background: #4b3a72; font: 900 24px/1 system-ui; color: #ffd34d; }
+#bet small { grid-column: 1 / -1; text-align: center; font: 700 13px/1.3 system-ui; color: #ffe9b8; white-space: nowrap; }
+#fight.bet { padding: 11px 8px; background: linear-gradient(#ffe27a, #ff9a3c); box-shadow: 0 0 14px 2px rgba(255, 154, 60, .8); }
+.kind.bet { background: linear-gradient(90deg, #ffd34d, #ff9a3c); color: #3b2208; }
+.lane button.bet { border-radius: 10px; background: linear-gradient(90deg, rgba(255, 211, 77, .34), rgba(255, 154, 60, .12)); box-shadow: inset 0 0 0 2px #ffd34d; padding-right: 6px; }
+.lane button.new { animation: lured .45s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes lured { from { transform: translateX(70px) scale(1.3); opacity: 0; } }
+.stake { pointer-events: auto; width: 460px; padding: 2px 12px 7px; box-shadow: inset 0 0 0 2px #ffd34d; }
+.stake p { display: flex; gap: 9px; margin: 0; font: 800 14px/23px system-ui; white-space: nowrap; } .stake p b { font-size: 16px; font-weight: 900; color: #ffd34d; }
+.stake div { display: flex; gap: 12px; }
+.stake div span { flex: 1 1 0; max-width: 200px; display: flex; align-items: center; gap: 5px; font: 900 16px/1 system-ui; color: #ffd34d; }
+.stake img { width: 32px; height: 29px; }
+.stake u { flex: 1; position: relative; height: 9px; overflow: hidden; border-radius: 5px; background: #42233c; } .stake u i { position: absolute; left: 0; top: 0; bottom: 0; width: calc(var(--k, 1) * 100%); background: linear-gradient(#ffe27a, #ff9a3c); }
+.stake .wait { opacity: .5; } .stake .gone { color: #ff8aa4; } .stake .gone img { filter: grayscale(1); }
+.stake.lost { box-shadow: inset 0 0 0 2px #8a7f9c; } .stake.lost p, .stake.lost p b { color: #ffb0c0; }
+.betline { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 14px; padding: 5px 18px; font-size: 16px; font-weight: 700; color: #ffe9b8; box-shadow: inset 0 0 0 2px #ffd34d; }
+.betline b { font-size: 19px; font-weight: 900; color: #ffd34d; } .betline img { width: 32px; height: 32px; }
+.betline.lost { box-shadow: inset 0 0 0 2px #8a7f9c; } .betline.lost b { color: #ffb0c0; }
 .seat.guest { border-color: #7fd0ff; }
 .seat i { position: absolute; left: 3px; bottom: 2px; font: 900 10px/1.4 system-ui; padding: 0 4px; border-radius: 6px; background: #2b6f9a; color: #fff; }
 #mid { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; position: relative; }
@@ -329,7 +354,7 @@ img.pi.pi { width: 16px; height: 16px; flex: none; margin: 0; }
 .nums b { display: block; font-size: 32px; color: #fff; line-height: 1.2; }
 #turn { display: none; }
 .kind.elite { background: linear-gradient(90deg, #b0761a, #8a3a9a); }
-.lane [data-elite] img { width: 58px; height: 52px; }
+.lane [data-elite] img { width: calc(58px * var(--k, 1)); height: calc(52px * var(--k, 1)); }
 #menu { position: relative; }
 #ui.home > :not(#sheet):not(#toasts) { display: none; }
 #toasts { position: absolute; z-index: 9; right: 14px; bottom: 284px; display: grid; gap: 6px; pointer-events: none; }
@@ -686,7 +711,7 @@ button.have-it:disabled { box-shadow: none; cursor: default; }
 .how { display: block; columns: 3; column-gap: 12px; width: 1140px; } .how div { break-inside: avoid; margin-bottom: 9px; }
 @media (orientation: portrait) and (max-width: 700px) { #turn { display: grid; place-content: center; position: fixed; inset: 0; z-index: 20; background: #1c1230; text-align: center; font-size: 20px; font-weight: 800; } }
 @media (max-aspect-ratio: 8/5) { #shop .card { grid-template-columns: 50px minmax(0, 1fr); column-gap: 5px; padding: 4px 6px 5px; } #shop .card > img { width: 50px; } .cost span { display: none; } .flag { font-size: 13px; padding-right: 24px; } }
-@media (prefers-reduced-motion: reduce) { #shop { transition: none; } .slot.up::before, .sheen::before, .spark, .stage canvas, .stage::before { animation: none; } .sheen { display: none; } }
+@media (prefers-reduced-motion: reduce) { #shop { transition: none; } .lane button.new { animation: none; } .slot.up::before, .sheen::before, .spark, .stage canvas, .stage::before { animation: none; } .sheen { display: none; } }
 </style>
 </head>
 <body>
@@ -719,7 +744,7 @@ button.have-it:disabled { box-shadow: none; cursor: default; }
         <div id="offers"></div>
         <div id="sell" hidden></div>
       </div>
-      <div class="side"><div id="cap"></div><div id="omen" role="status" hidden></div><button id="fight" class="big go" type="button">開打</button></div>
+      <div class="side"><div id="cap"></div><div id="omen" role="status" hidden></div><button id="fight" class="big go" type="button">開打</button><div id="bet" hidden><button id="betDown" type="button" aria-label="加碼少引一隻">−</button><button id="betUp" type="button"></button><small></small></div></div>
     </div>
     <div id="battle" hidden>
       <div id="lasting"></div>
@@ -730,6 +755,6 @@ button.have-it:disabled { box-shadow: none; cursor: default; }
     <div id="toasts" role="status"></div>
   </div>
 </div>
-<script type="module" src="main.js?v=ec33bfd1"></script>
+<script type="module" src="main.js?v=6257fa20"></script>
 </body>
 </html>

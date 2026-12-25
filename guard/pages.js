@@ -1,7 +1,7 @@
 // 主頁和暫停選單打開的頁面：本場招募池和圖鑑、招募、戰績、怎麼玩。只管畫面；規則在 camp.js，疊畫面和畫圖的工具由 main.js 給
-import { CUT, BOSSES, ELITES, FIVE, FOES, GIFTED, IDS, KIN, KINDS, NEW, PACTS, RARITY, REGIONS, RELICS, T, UNITS, foeName, needOf, oddsAt, rarityOf, tierName, typeOf, ultOf } from './sim.js?v=ec33bfd1';
-import * as home from './camp.js?v=ec33bfd1';
-import { setup } from './board.js?v=ec33bfd1';
+import { CUT, BOSSES, ELITES, FIVE, FOES, GIFTED, IDS, KIN, KINDS, NEW, PACTS, RARITY, REGIONS, RELICS, T, UNITS, foeName, needOf, oddsAt, rarityOf, tierName, typeOf, ultOf } from './sim.js?v=6257fa20';
+import * as home from './camp.js?v=6257fa20';
+import { setup } from './board.js?v=6257fa20';
 
 
 export function makePages(k) {
@@ -516,12 +516,13 @@ export function makePages(k) {
         ['隊長等級', `守住一波 ${home.LEVEL.wave} 點經驗、打贏 Boss ${home.LEVEL.boss} 點、通關 ${home.LEVEL.win} 點，挑戰也算。升級送 ${home.LEVEL.dust} 霧晶，前 ${home.OPENS.trial.lv} 級一樣一樣開放新的東西。等級不會讓夥伴變強，也不會擋住夥伴`],
         ['出擊準備', '出發前看招募池、封鎖一種怪。盟約試煉有三階，條件自己挑，越難霧晶越多', 'prep'],
         ['擺位置，看他們守', `先看得到怪從哪條路來。擋路的放路上，遠攻的放高台，打架是自動的。漏掉一隻扣 1 顆心，菁英怪扣 ${T.elite.leak} 顆，Boss 扣 ${T.bossLeak} 顆`],
-        ['頭目出招', `頭目出招前會站著準備 ${T.cast.time} 秒，地上亮出打得到的範圍。停住或推開牠就能打斷，牠還會露出弱點。「控制」的夥伴會自己去打斷，每人 ${T.cast.rest} 秒一次；四星的大招也可以選「頭目出招」時再放。被打斷過一次，牠會有防備（頭上有記號）：下一次打不斷，要靠擋和補血`],
+        ['頭目出招', `頭目出招前會站著準備 ${T.cast.time} 秒，地上亮出打得到的範圍。停住或推開牠就能打斷，牠還會露出弱點。「控制」的夥伴會自己去打斷，每人 ${T.cast.rest} 秒一次。被打斷過一次，牠會有防備（頭上有記號）：下一次打不斷，要靠擋和補血`],
         ['衝鋒和護盾', `第 ${T.ram.since} 波起，有的快跑怪會衝過來撞人：用擋得住 2 隻以上的夥伴接，牠會自己撞暈。第 ${T.link.since} 波起，有的厚血怪會用護盾連著旁邊的怪：先停住、推開或打倒帶盾的`],
         ['看說明', '打架的時候，滑鼠移到（手機點一下）夥伴、怪和上面的頭目，就看得到他們身上有什麼、會做什麼'],
-        ['越來越稀有', '招募池裡的夥伴第 1 波就可能來。越稀有一開始越少，每一波多一點，機率寫在金幣下面。打贏 Boss，下一批一定有一張：第一隻給稀有、第二隻給罕見、之後都給史詩以上'],
+        ['越來越稀有', '越稀有的夥伴一開始越少，每一波多一點，機率寫在金幣下面。打贏 Boss，下一批一定有一張：第一隻給稀有、第二隻給罕見、之後都給史詩以上'],
         ['湊盟約', '牌的最上面是盟約。場上湊到 2 種不一樣的夥伴就有效果；同一個地區湊滿 4 種，快守不住時全隊會放絕技，一波一次。左邊看得到還差幾種'],
         ['選停靠站', '打完一波，選下一站：招募站買最多牌，鍛造站強化招式，盟約站讓一個盟約本波多算 1 種，補給站補心和偵查'],
+        ['加碼', `沒有 Boss 的波，開打前可以多引 1～${T.bet.hp.length} 隻強怪，一隻比一隻硬。這一波全部擋住：每隻給 ${T.bet.gold} 金幣，每 ${T.bet.chest} 隻開一個寶箱`],
         ['王關獎勵', `打贏 Boss：先從寶箱挑一件寶物，到下一站再花 ${T.pact.boost} 金幣強化一個地區的絕技，每一波多放一次。兩個都持續到本場結束。寶箱會開到什麼，在營地的寶物頁自己決定`],
         ['四星和五星', `每隻 Boss 給 1 顆星核。三星的用 1 顆，或兩個一樣的三星合在一起，變閃耀：多一個大招，點他可以選什麼時候放。史詩以上再用 ${T.five.cost} 顆星核變五星，從自己的三種效果選一種`],
         ['永久天賦', '在營地用霧晶升級，每一場都有效，隨時能全部退回來。通過盟約試煉會送大型專精，一場帶一個。每日挑戰和約戰不算', 'camp'],

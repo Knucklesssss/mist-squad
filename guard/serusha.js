@@ -2,7 +2,7 @@
 import { any, both, box, chain, dots, every, limb, not, oval, poly, stamp } from '../squad/js/art/grid.js';
 import { shoe } from '../squad/js/art/body.js';
 import { GOLD, PINK, leaf, lit } from '../squad/js/art/shade.js';
-import { BASH, CAST, LASH, SWING, back, bodice, cape, hair, held, patch, skirt, stick } from './wear.js?v=ec33bfd1';
+import { BASH, CAST, LASH, SWING, back, bodice, cape, hair, held, patch, skirt, stick } from './wear.js?v=6257fa20';
 
 const TAN = { skin: '#f0bd8e', skinD: '#d08f66', skinLine: '#7c452f', chin: '#6e3b2e', blush: '#ee8a72' }; // 曬過的膚色
 const SAND = { f: '#f6dca8', d: '#d8b076', l: '#fff3d0', line: '#7a5230' };

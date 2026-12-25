@@ -1,6 +1,6 @@
 // 夥伴示範：點一個夥伴，小視窗自動播一段他擅長的仗，把招式關掉就看得出差在哪。
 // 前半是關卡和結果，沒有碰畫面，測試直接跑；後半是小視窗。第一次點夥伴的時候才載，不算進第一次載入
-import { T, UNITS, cellAt, createFight, foeNow, step, ultOf } from './sim.js?v=ec33bfd1';
+import { T, UNITS, cellAt, createFight, foeNow, step, ultOf } from './sim.js?v=6257fa20';
 
 const g = (id, n, from, gap, route = 0) => ({ id, n, from, gap, route });
 const FOES = {

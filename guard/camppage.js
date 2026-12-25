@@ -1,7 +1,7 @@
 // 營地的畫面：天賦（策略、永久）、寶物（解鎖、寶箱候選池）、外觀。點了營地才載。規則在 camp.js，工具由 main.js 給
-import { PACTS, REGIONS, RELICS, T, rarityOf, typeOf } from './sim.js?v=ec33bfd1';
-import * as home from './camp.js?v=ec33bfd1';
-import { TRIALS } from './board.js?v=ec33bfd1';
+import { PACTS, REGIONS, RELICS, T, rarityOf, typeOf } from './sim.js?v=6257fa20';
+import * as home from './camp.js?v=6257fa20';
+import { TRIALS } from './board.js?v=6257fa20';
 import { drawHero } from '../squad/js/render/figure.js';
 
 export function makeCamp(k) {
